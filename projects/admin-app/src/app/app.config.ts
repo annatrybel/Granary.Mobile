@@ -5,12 +5,12 @@ import {
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { authInterceptor } from '@granary/shared';
-import { routes } from './app.routes';
+import { ADMIN_ROUTES } from './admin.routes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes),
+    provideRouter(ADMIN_ROUTES),
     provideHttpClient(withInterceptors([authInterceptor])),
   ],
 };

@@ -7,7 +7,10 @@ export const ADMIN_ROUTES: Routes = [
     path: 'login',
     loadComponent: () => import('./login/admin-login.component').then(m => m.AdminLoginComponent)
   },
-
+  {
+    path: 'reset-password',
+    loadComponent: () => import('./login/admin-reset-password.component').then(m => m.AdminResetPasswordComponent)
+  },
   {
     path: '',
     component: AdminLayoutComponent,

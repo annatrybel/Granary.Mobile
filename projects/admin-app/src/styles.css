@@ -1,5 +1,9 @@
-@import "tailwindcss" source(none);
+@import "tailwindcss";
 @import "../../shared/src/theme.css";
+
+html.dark {
+  color-scheme: dark;
+}
 
 @source "./app";
 @source "../../shared/src";
