@@ -48,23 +48,45 @@ import { TranslatePipe } from '@granary/shared';
           <button 
             type="button" 
             class="w-6 h-6 flex items-center justify-center rounded-full bg-app-surface border border-app-border text-app-text shadow-2xs active:scale-90 transition-transform cursor-pointer"
-            (click)="changeQty.emit(-1)"
+            (click)="changeQuantity(-1)"
             aria-label="Zmniejsz">
             <svg lucideMinus [size]="10" ></svg>
           </button>
           
-          <span class="text-xs font-bold text-app-text px-2 select-none min-w-12 text-center">
-            {{ item().quantity }} {{ item().unit }}
-          </span>
+          <div class="flex items-center justify-center gap-1 px-1">
+            <input
+              type="number"
+              inputmode="decimal"
+              [value]="item().quantity"
+              [min]="minimumQuantity()"
+              [step]="quantityStep()"
+              (change)="onQuantityChange($event)"
+              class="w-12 text-center text-xs font-bold text-app-text bg-transparent border-none outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+          </div>
 
           <button 
             type="button" 
             class="w-6 h-6 flex items-center justify-center rounded-full bg-app-surface border border-app-border text-app-text shadow-2xs active:scale-90 transition-transform cursor-pointer"
-            (click)="changeQty.emit(1)"
+            (click)="changeQuantity(1)"
             aria-label="Zwiększ">
             <svg lucidePlus [size]="10" ></svg>
           </button>
         </div>
+
+        @if (allowedUnits().length > 1) {
+          <div class="flex h-7 items-center rounded-full border border-app-border bg-app-surface-variant px-2">
+            <select
+              [value]="item().unit"
+              (change)="onUnitChange($event)"
+              class="max-w-12 text-xs font-bold text-app-text bg-transparent border-none outline-none cursor-pointer">
+              @for (unit of allowedUnits(); track unit) {
+                <option [value]="unit">{{ unit }}</option>
+              }
+            </select>
+          </div>
+        } @else {
+          <span class="min-w-8 text-center text-xs font-bold text-app-text select-none">{{ item().unit }}</span>
+        }
 
         <button 
           type="button" 
@@ -81,6 +103,80 @@ import { TranslatePipe } from '@granary/shared';
 export class ShoppingItemCardComponent {
   item = input.required<ShoppingListItem>();
   toggle = output<string>();
-  changeQty = output<number>();
+  quantityChange = output<{ quantity: number; unit: string }>();
   delete = output<void>();
+
+  allowedUnits(): string[] {
+    if (!this.item().productId) {
+      return ['szt.', 'g', 'kg', 'ml', 'l', 'op.'];
+    }
+
+    const unit = this.normalizedUnit(this.item().unit);
+    if (unit === 'g' || unit === 'kg') return ['g', 'kg'];
+    if (unit === 'ml' || unit === 'l') return ['ml', 'l'];
+    return [this.item().unit];
+  }
+
+  quantityStep(): number {
+    const unit = this.normalizedUnit(this.item().unit);
+    if (unit === 'g' || unit === 'ml') return 50;
+    if (unit === 'kg' || unit === 'l') return 0.5;
+    return 1;
+  }
+
+  private normalizedUnit(unit: string): string {
+    return unit.toLowerCase().replace('.', '').trim();
+  }
+
+  minimumQuantity(): number {
+    return this.quantityStep() >= 1 ? 1 : 0.1;
+  }
+
+  changeQuantity(direction: number): void {
+    const step = this.quantityStep();
+    const currentQuantity = Number(this.item().quantity) || 1;
+    let nextQuantity = currentQuantity + direction * step;
+
+    if (currentQuantity === 1 && direction > 0 && step >= 50) {
+      nextQuantity = step;
+    }
+
+    this.emitQuantity(Math.max(
+      this.minimumQuantity(),
+      Math.round(nextQuantity * 100) / 100
+    ));
+  }
+
+  onQuantityChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const value = Number.parseFloat(input.value.replace(',', '.'));
+    const quantity = Number.isFinite(value) && value > 0
+      ? Math.max(this.minimumQuantity(), Math.round(value * 100) / 100)
+      : this.minimumQuantity();
+
+    input.value = String(quantity);
+    this.emitQuantity(quantity);
+  }
+
+  onUnitChange(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const previousUnit = this.normalizedUnit(this.item().unit);
+    const nextUnit = select.value;
+    const currentQuantity = Number(this.item().quantity) || 1;
+    let quantity = currentQuantity;
+
+    if ((previousUnit === 'g' && nextUnit === 'kg') ||
+        (previousUnit === 'ml' && nextUnit === 'l')) {
+      quantity = Math.max(0.1, Math.round((currentQuantity / 1000) * 100) / 100);
+    } else if ((previousUnit === 'kg' && nextUnit === 'g') ||
+               (previousUnit === 'l' && nextUnit === 'ml')) {
+      quantity = Math.round(currentQuantity * 1000);
+    }
+
+    this.quantityChange.emit({ quantity, unit: nextUnit });
+  }
+
+  private emitQuantity(quantity: number): void {
+    this.quantityChange.emit({ quantity, unit: this.item().unit });
+  }
 }

@@ -128,15 +128,10 @@
 
   </div>
 
-  <!-- Arkusze i Modale -->
-  @if (activeRecipeDetail(); as detail) {
-  <app-recipe-detail-sheet [recipe]="detail" [isFavorite]="detail.isFavorite"
-    (toggleFavorite)="toggleFavorite(detail.id)" (closeSheet)="onCloseRecipeDetail()" />
-  }
-
   @if (isFilterSheetOpen()) {
-  <app-recipe-filter-sheet [filters]="activeFilters()" [defaultDiet]="defaultDiet()" [filteredCount]="recipes().length"
-    (closeSheet)="isFilterSheetOpen.set(false)" (apply)="onFiltersApplied($event)" (reset)="onFiltersReset()" />
+  <app-recipe-filter-sheet [filters]="activeFilters()" [defaultDietId]="defaultDietId()" [diets]="diets()"
+    [filteredCount]="recipes().length" (closeSheet)="isFilterSheetOpen.set(false)" (apply)="onFiltersApplied($event)"
+    (reset)="onFiltersReset()" />
   }
 
   @if (isAddRecipeOpen()) {
@@ -146,8 +141,14 @@
 
   @if (recipeToDelete(); as recipe) {
   <div class="relative z-[120]">
-    <app-confirm-delete-modal [productName]="recipe.title" contextText="z Twoich przepisów"
-      (cancel)="cancelDeleteRecipe()" (confirm)="confirmDeleteRecipe()" />
+    <app-confirm-modal
+      [title]="'confirmModal.title' | t:'Usunąć produkt?'"
+      [message]="('confirmModal.descPrefix' | t:'Czy na pewno chcesz usunąć') + ' „' + recipe.title + '” z Twoich przepisów?'"
+      [confirmText]="'confirmModal.confirm' | t:'Usuń'"
+      [cancelText]="'confirmModal.cancel' | t:'Anuluj'"
+      [isDestructive]="true"
+      (cancel)="cancelDeleteRecipe()"
+      (confirm)="confirmDeleteRecipe()" />
   </div>
   }
 
@@ -247,5 +248,11 @@
 
   @if (successMessage(); as message) {
   <app-success-check-overlay [message]="message" (closed)="successMessage.set(null)" />
+  }
+
+  @if (activeRecipeDetail(); as detail) {
+  <app-recipe-detail-sheet [recipe]="detail" [isFavorite]="detail.isFavorite"
+    (toggleFavorite)="toggleFavorite(detail.id)" (closeSheet)="onCloseRecipeDetail()"
+    (recipeCooked)="onRecipeCooked($event)" />
   }
 </main>

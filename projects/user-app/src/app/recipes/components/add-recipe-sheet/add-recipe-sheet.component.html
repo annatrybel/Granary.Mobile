@@ -106,7 +106,6 @@
           </div>
         </div>
 
-        <!-- Kalorie (Kcal) - Nowe pole opcjonalne -->
         <div class="flex flex-col gap-1">
           <label class="text-xs font-bold text-app-text flex items-center justify-between" for="recipe-calories">
             <span class="flex items-center gap-1.5">
@@ -126,17 +125,19 @@
 
       </section>
 
-      <!-- Preferencja dietetyczna -->
       <section class="flex flex-col gap-2 pt-2 border-t border-app-border">
         <label class="text-xs font-bold text-app-text" for="custom-recipe-diet">
           {{ 'recipeFilters.diet' | t:'Dieta' }}
         </label>
         <select id="custom-recipe-diet"
           class="h-11 w-full px-3 rounded-xl border border-app-border bg-app-surface-variant text-[13px] font-semibold text-app-text outline-none focus:border-app-brand"
-          [value]="dietaryPreference()"
-          (change)="setDietaryPreference($any($event.target).value)">
-          @for (option of dietaryPreferenceOptions; track option.value) {
-          <option [value]="option.value">{{ option.key | t:option.label }}</option>
+          [ngModel]="selectedDietId()"
+          (ngModelChange)="selectedDietId.set($event)">
+          <option [ngValue]="null">
+            {{ 'diet.none' | t:'Brak / Standardowa' }}
+          </option>
+          @for (d of diets(); track d.id) {
+          <option [ngValue]="d.id">{{ d.name }}</option>
           }
         </select>
       </section>
@@ -255,7 +256,12 @@
 </div>
 
 @if (ingredientToDelete(); as target) {
-<app-confirm-delete-modal [productName]="target.name"
-  [contextText]="'addRecipe.deleteIngredientContext' | t:'z tego przepisu'" (cancel)="cancelDeleteIngredient()"
+<app-confirm-modal
+  [title]="'confirmModal.title' | t:'Usunąć produkt?'"
+  [message]="('confirmModal.descPrefix' | t:'Czy na pewno chcesz usunąć') + ' „' + target.name + '” ' + ('addRecipe.deleteIngredientContext' | t:'z tego przepisu') + '?'"
+  [confirmText]="'confirmModal.confirm' | t:'Usuń'"
+  [cancelText]="'confirmModal.cancel' | t:'Anuluj'"
+  [isDestructive]="true"
+  (cancel)="cancelDeleteIngredient()"
   (confirm)="confirmDeleteIngredient()" />
 }

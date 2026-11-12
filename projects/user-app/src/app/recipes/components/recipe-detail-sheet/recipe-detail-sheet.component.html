@@ -21,7 +21,7 @@
   <div class="flex-1 min-h-0 overflow-y-auto px-6 py-2 pb-8 flex flex-col gap-5 overscroll-contain">
 
     <div class="bg-app-surface-variant border border-app-border rounded-2xl p-2.5 flex flex-col gap-2">
-      <div class="relative w-full h-40 rounded-xl overflow-hidden bg-app-surface border border-app-border shadow-2xs">
+      <div class="relative w-full h-44 rounded-xl overflow-hidden bg-app-surface border border-app-border shadow-2xs">
         <img [src]="(r.imageUrl | mediaUrl) || '/icons/food-placeholder.svg'" referrerpolicy="no-referrer"
           (error)="$any($event.target).onerror = null; $any($event.target).src = '/icons/food-placeholder.svg'"
           [alt]="r.title" class="w-full h-full object-cover" loading="lazy" />
@@ -37,48 +37,68 @@
         }
       </div>
 
-      <div class="flex flex-col gap-2 px-1 pt-1">
+      <div class="flex flex-col gap-2.5 px-1 pt-1">
         <h3 class="m-0 text-base font-bold text-app-text leading-6">
           {{ r.title }}
         </h3>
 
         <div class="flex flex-wrap items-center gap-2">
+          
           @for (item of metaItems(); track item.icon) {
           <div
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-app-surface border border-app-border text-xs font-semibold text-app-text">
             @switch (item.icon) {
-            @case ('clock') { <svg lucideClock [size]="14" class="text-app-brand shrink-0"></svg> }
-            @case ('users') { <svg lucideUsers [size]="14" class="text-app-brand shrink-0"></svg> }
-            @case ('flame') { <svg lucideFlame [size]="14" class="text-app-brand shrink-0"></svg> }
+            @case ('clock') { <svg lucideClock [size]="13" class="text-app-brand shrink-0"></svg> }
+            @case ('users') { <svg lucideUsers [size]="13" class="text-app-brand shrink-0"></svg> }
+            @case ('flame') { <svg lucideFlame [size]="13" class="text-amber-500 shrink-0"></svg> }
             }
             <span>{{ item.text }}</span>
           </div>
           }
 
-          @if (getDietaryPreferenceLabel(r.dietaryPreference); as diet) {
-          <span class="inline-flex items-center px-3 py-1.5 rounded-full bg-app-surface border border-app-border text-xs font-semibold text-app-text">
-            {{ diet.key | t:diet.label }}
+          @for (diet of r.diets; track diet.id) {
+          <span
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 text-xs font-bold shadow-2xs">
+            <span>🌿</span>
+            <span>{{ diet.name }}</span>
           </span>
           }
 
-          <button type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border cursor-pointer active:scale-95 transition-all outline-none"
-            [class.bg-app-brand/15]="isLiked()" [class.border-app-brand]="isLiked()" [class.text-app-brand]="isLiked()"
-            [class.bg-app-surface]="!isLiked()" [class.border-app-border]="!isLiked()"
-            [class.text-app-text]="!isLiked()" (click)="toggleLike()"
-            [attr.aria-label]="'recipeDetail.likeTooltip' | t:'Polub przepis'">
-            <svg lucideThumbsUp [size]="14"
-              [class]="isLiked() ? 'text-app-brand shrink-0 fill-current' : 'text-app-brand shrink-0'"></svg>
-            <span class="text-xs font-semibold">{{ likesCount() }}</span>
-          </button>
+          <div class="inline-flex items-center rounded-full border border-app-border bg-app-surface p-0.5 shadow-2xs">
+  
+            <button type="button" (click)="vote(true)"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer active:scale-95 transition-all border-none bg-transparent"
+              [class.bg-app-brand/15]="userVote() === true"
+              [class.text-app-brand]="userVote() === true"
+              [class.text-app-muted]="userVote() !== true"
+              [attr.aria-label]="'Polub przepis'">
+              <svg lucideThumbsUp [size]="13" [class.fill-current]="userVote() === true"></svg>
+              <span>{{ likesCount() }}</span>
+            </button>
+
+            <div class="w-px h-3.5 bg-app-border/80"></div>
+
+            <!-- Przycisk Dislike -->
+            <button type="button" (click)="vote(false)"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer active:scale-95 transition-all border-none bg-transparent"
+              [class.bg-rose-500/15]="userVote() === false"
+              [class.text-rose-600]="userVote() === false"
+              [class.text-app-muted]="userVote() !== false"
+              [attr.aria-label]="'Odrzuć przepis'">
+              <svg lucideThumbsDown [size]="13" [class.fill-current]="userVote() === false"></svg>
+              <span>{{ dislikesCount() }}</span>
+            </button>
+          </div>
+
         </div>
       </div>
     </div>
 
-    <!-- Składniki -->
+    <!-- SKŁADNIKI -->
     <div class="flex flex-col gap-3">
       <div class="flex items-center justify-between">
-        <h2 class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px] m-0">{{ 'recipeDetail.ingredients' | t:'Składniki' }}</h2>
+        <h2 class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px] m-0">{{ 'recipeDetail.ingredients' |
+          t:'Składniki' }}</h2>
         @if (r.ingredients.length) {
         <span class="text-xs font-semibold text-app-muted">{{ r.ingredients.length }} {{ 'recipeDetail.itemsCount' |
           t:'pozycji' }}</span>
@@ -91,7 +111,7 @@
           class="bg-app-surface-variant rounded-2xl p-3 px-4 border border-app-border flex items-center justify-between shadow-2xs">
           <div class="flex flex-col gap-0.5">
             <span class="font-bold text-sm text-app-text">{{ ing.productName }}</span>
-            <span class="text-xs text-app-muted font-medium">{{ ing.quantity }} {{ ing.unit }}</span>
+            <span class="text-xs text-app-muted font-medium">{{ ing.quantity | prettyUnit:ing.unit }}</span>
           </div>
 
           <div class="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border"
@@ -114,8 +134,10 @@
       </div>
     </div>
 
+    <!-- SPOSÓB PRZYGOTOWANIA -->
     <div class="flex flex-col gap-3">
-      <h2 class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px] m-0">{{ 'recipeDetail.instructions' | t:'Sposób przygotowania' }}</h2>
+      <h2 class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px] m-0">{{ 'recipeDetail.instructions' |
+        t:'Sposób przygotowania' }}</h2>
 
       <div class="relative flex flex-col gap-5 ml-1">
         <div class="absolute left-[15px] top-3.5 bottom-3.5 w-0.5 bg-app-border z-[1]"></div>
@@ -137,13 +159,18 @@
       </div>
     </div>
 
-    <!-- Przycisk ugotowania -->
     <div class="pt-2 flex justify-center w-full">
       <button type="button"
-        class="w-full h-12 rounded-full bg-app-brand hover:brightness-110 text-white text-sm font-bold shadow-[0_4px_12px_rgba(83,101,0,0.2)] flex items-center justify-center cursor-pointer border-none transition-all active:scale-[0.98]"
-        (click)="cookRecipe()">
+        class="w-full h-12 rounded-full bg-app-brand hover:brightness-110 text-white text-sm font-bold shadow-[0_4px_12px_rgba(83,101,0,0.2)] flex items-center justify-center cursor-pointer border-none transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+        [disabled]="isCooking()" (click)="cookRecipe()">
+        @if (isCooking()) {
+        <span
+          class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
+        <span>{{ 'recipeDetail.cooking' | t:'Odliczanie ze spiżarni...' }}</span>
+        } @else {
         <svg lucideUtensils [size]="18" class="text-white mr-2"></svg>
         <span>{{ 'recipeDetail.cookBtn' | t:'Ugotowane! Odlicz z magazynu' }}</span>
+        }
       </button>
     </div>
 

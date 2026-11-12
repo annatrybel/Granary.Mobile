@@ -104,7 +104,7 @@
             <app-shopping-item-card 
               [item]="item"
               (toggle)="onToggleCheck($event)"
-              (changeQty)="onChangeQuantity(item.id, $event)"
+              (quantityChange)="onChangeQuantity(item.id, $event)"
               (delete)="askRemoveItem(item)" />
           } @empty {
             <div class="text-center py-10 px-4 text-xs font-medium text-app-muted leading-relaxed">
@@ -178,9 +178,12 @@
 
   @if (itemToDelete(); as item) {
     <div class="relative z-[120]">
-      <app-confirm-delete-modal
-        [productName]="item.name"
-        [contextText]="'shopping.deleteContext' | t:'z listy zakupów'"
+      <app-confirm-modal
+        [title]="'confirmModal.title' | t:'Usunąć produkt?'"
+        [message]="('confirmModal.descPrefix' | t:'Czy na pewno chcesz usunąć') + ' „' + item.name + '” ' + ('shopping.deleteContext' | t:'z listy zakupów') + '?'"
+        [confirmText]="'confirmModal.confirm' | t:'Usuń'"
+        [cancelText]="'confirmModal.cancel' | t:'Anuluj'"
+        [isDestructive]="true"
         (cancel)="cancelDelete()"
         (confirm)="confirmDelete()" />
     </div>
@@ -188,10 +191,12 @@
 
   @if (listToDelete(); as list) {
     <div class="relative z-[120]">
-      <app-confirm-delete-modal
+      <app-confirm-modal
         [title]="'shopping.deleteListConfirmTitle' | t:'Usunąć listę?'"
-        [productName]="list.name"
-        [contextText]="'shopping.deleteListContext' | t:'z Twoich list zakupów'"
+        [message]="('confirmModal.descPrefix' | t:'Czy na pewno chcesz usunąć') + ' „' + list.name + '” ' + ('shopping.deleteListContext' | t:'z Twoich list zakupów') + '?'"
+        [confirmText]="'confirmModal.confirm' | t:'Usuń'"
+        [cancelText]="'confirmModal.cancel' | t:'Anuluj'"
+        [isDestructive]="true"
         (cancel)="cancelDeleteList()"
         (confirm)="confirmDeleteList()" />
     </div>

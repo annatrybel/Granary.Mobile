@@ -4,14 +4,10 @@
   (click)="cardClick.emit()">
 
   <div class="relative w-full h-[120px] bg-app-surface-variant overflow-hidden shrink-0">
-    <img 
-      [src]="(r.imageUrl | mediaUrl) || '/icons/food-placeholder.svg'" 
-      [alt]="r.title"
-      referrerpolicy="no-referrer" 
+    <img [src]="(r.imageUrl | mediaUrl) || '/icons/food-placeholder.svg'" [alt]="r.title" referrerpolicy="no-referrer"
       class="w-full h-full object-cover"
       (error)="$any($event.target).onerror = null; $any($event.target).src = '/icons/food-placeholder.svg'"
-      loading="lazy" 
-    />
+      loading="lazy" />
 
     @if (!r.isCustom) {
     <button type="button"
@@ -51,20 +47,30 @@
       {{ r.title }}
     </h3>
 
-    @if (getDietaryPreferenceLabel(r.dietaryPreference); as diet) {
-    <span class="w-fit rounded-full border border-app-border px-2 py-0.5 text-[9.5px] font-semibold text-app-muted">
-      {{ diet.key | t:diet.label }}
-    </span>
-    }
+    <div class="flex flex-wrap gap-1 items-center">
+      @for (diet of (r.diets || []).slice(0, 2); track diet.id) {
+      <span
+        class="w-fit rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-400">
+        {{ diet.name }}
+      </span>
+      }
+      @if ((r.diets?.length || 0) > 2) {
+      <span class="text-[9px] font-bold text-app-muted">
+        +{{ (r.diets?.length || 0) - 2 }}
+      </span>
+      }
+    </div>
 
     <div class="flex items-center gap-2.5">
       <div class="flex items-center gap-1">
         <svg lucideClock [size]="12" class="text-app-muted shrink-0"></svg>
-        <span class="text-[10.5px] font-semibold text-app-muted">{{ r.prepTimeMinutes }} {{ 'common.min' | t:'min' }}</span>
+        <span class="text-[10.5px] font-semibold text-app-muted">{{ r.prepTimeMinutes }} {{ 'common.min' | t:'min'
+          }}</span>
       </div>
       <div class="flex items-center gap-1">
         <svg lucideUsers [size]="12" class="text-app-muted shrink-0"></svg>
-        <span class="text-[10.5px] font-semibold text-app-muted">{{ r.servings }} {{ 'common.servingsPlural' | t:'porcje' }}</span>
+        <span class="text-[10.5px] font-semibold text-app-muted">{{ r.servings }} {{ 'common.servingsPlural' |
+          t:'porcje' }}</span>
       </div>
     </div>
 

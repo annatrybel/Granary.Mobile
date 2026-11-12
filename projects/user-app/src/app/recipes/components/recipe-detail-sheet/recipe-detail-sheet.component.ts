@@ -6,30 +6,33 @@ import {
   computed,
   inject,
   viewChild,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef
+  effect,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { getDietaryPreferenceLabel, RecipeDetailDto, APP_ICONS, SwipeToCloseDirective } from '@granary/shared';
-import { RecipeService } from '../../../core/services/recipe.service';
+import { RecipeDetailDto, APP_ICONS, SwipeToCloseDirective, PrettyUnitPipe } from '@granary/shared';
+import { RecipeService, DeductedIngredientDto } from '../../services/recipe.service';
 import { TranslatePipe } from '@granary/shared';
 import { TranslationService } from '@granary/shared';
 import { MediaUrlPipe } from '@granary/shared';
 
-
 @Component({
   selector: 'app-recipe-detail-sheet',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, MediaUrlPipe, APP_ICONS, SwipeToCloseDirective],
+  imports: [
+    CommonModule, 
+    TranslatePipe, 
+    MediaUrlPipe, 
+    PrettyUnitPipe, 
+    APP_ICONS, 
+    SwipeToCloseDirective
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './recipe-detail-sheet.component.html',
   styleUrl: './recipe-detail-sheet.component.scss'
 })
 export class RecipeDetailSheetComponent {
-  protected readonly getDietaryPreferenceLabel = getDietaryPreferenceLabel;
-
   private readonly recipeService = inject(RecipeService);
-  private readonly cdr = inject(ChangeDetectorRef);
   protected readonly translationService = inject(TranslationService);
 
   recipe = input.required<RecipeDetailDto>();
@@ -37,22 +40,25 @@ export class RecipeDetailSheetComponent {
 
   closeSheet = output<void>();
   toggleFavorite = output<void>();
+  recipeCooked = output<DeductedIngredientDto[]>();
 
   private readonly sheet = viewChild(SwipeToCloseDirective);
-  userVoteOverride = signal<boolean | null | undefined>(undefined);
-  likesCountDelta = signal<number>(0);
+  readonly isCooking = signal<boolean>(false);
 
-  readonly fallbackSvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='300' fill='%23F3F4F6' viewBox='0 0 24 24'><rect width='24' height='24' rx='2' fill='%23F3F4F6'/><path d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z' fill='%239CA3AF'/></svg>";
+  readonly userVote = signal<boolean | null>(null);
+  readonly likesCount = signal<number>(0);
+  readonly dislikesCount = signal<number>(0);
 
-  isLiked = computed(() => {
-    const override = this.userVoteOverride();
-    return override !== undefined ? override === true : (this.recipe()?.userVote === true);
-  });
-
-  likesCount = computed(() => {
-    const base = this.recipe()?.likesCount || 0;
-    return Math.max(0, base + this.likesCountDelta());
-  });
+  constructor() {
+    effect(() => {
+      const r = this.recipe();
+      if (r) {
+        this.userVote.set(r.userVote ?? null);
+        this.likesCount.set(r.likesCount ?? 0);
+        this.dislikesCount.set(r.dislikesCount ?? 0);
+      }
+    });
+  }
 
   metaItems = computed(() => {
     const r = this.recipe();
@@ -86,32 +92,39 @@ export class RecipeDetailSheetComponent {
     return lines.map(s => s.replace(/^\d+[\.\)]\s*/, '').trim());
   });
 
-  toggleLike(): void {
+  vote(isLike: boolean): void {
     const r = this.recipe();
     if (!r) return;
 
-    const previouslyLiked = this.isLiked();
-    const newLiked = !previouslyLiked;
-    const delta = newLiked ? 1 : -1;
+    const prevVote = this.userVote();
+    const newVote = prevVote === isLike ? null : isLike;
 
-    this.userVoteOverride.set(newLiked ? true : null);
-    this.likesCountDelta.update(d => d + delta);
+    let likes = this.likesCount();
+    let dislikes = this.dislikesCount();
 
-    this.recipeService.voteRecipe(r.id, true).subscribe({
+    if (prevVote === true) likes--;
+    if (prevVote === false) dislikes--;
+
+    if (newVote === true) likes++;
+    if (newVote === false) dislikes++;
+
+    this.userVote.set(newVote);
+    this.likesCount.set(Math.max(0, likes));
+    this.dislikesCount.set(Math.max(0, dislikes));
+
+    this.recipeService.voteRecipe(r.id, isLike).subscribe({
       next: (res: any) => {
         const result = res?.data ?? res?.result ?? res;
-        if (result && typeof result.likesCount === 'number') {
-          r.likesCount = result.likesCount;
-          r.userVote = result.userVote;
-          this.userVoteOverride.set(undefined);
-          this.likesCountDelta.set(0);
-          this.cdr.markForCheck();
+        if (result) {
+          this.userVote.set(result.userVote);
+          this.likesCount.set(result.likesCount);
+          this.dislikesCount.set(result.dislikesCount);
         }
       },
       error: () => {
-        this.userVoteOverride.set(previouslyLiked ? true : null);
-        this.likesCountDelta.update(d => d - delta);
-        this.cdr.markForCheck();
+        this.userVote.set(prevVote);
+        this.likesCount.set(r.likesCount ?? 0);
+        this.dislikesCount.set(r.dislikesCount ?? 0);
       }
     });
   }
@@ -122,8 +135,30 @@ export class RecipeDetailSheetComponent {
   }
 
   cookRecipe(): void {
-    alert('Ugotowano przepis! Składniki zostaną odliczone z magazynu.');
-    const sheet = this.sheet();
-    if (sheet) sheet.requestClose(); else this.closeSheet.emit();
+    const r = this.recipe();
+    if (!r || this.isCooking()) return;
+
+    this.isCooking.set(true);
+    const currentLang = this.translationService.currentLang() || 'pl';
+
+    this.recipeService.cookRecipe(r.id, currentLang).subscribe({
+      next: (deductedItems) => {
+        this.isCooking.set(false);
+        this.recipeCooked.emit(deductedItems);
+        
+        const sheet = this.sheet();
+        if (sheet) sheet.requestClose();
+        else this.closeSheet.emit();
+      },
+      error: () => {
+        this.isCooking.set(false);
+        alert(
+          this.translationService.translate(
+            'recipeDetail.cookError',
+            'Nie udało się zaktualizować stanu spiżarni.'
+          )
+        );
+      }
+    });
   }
 }

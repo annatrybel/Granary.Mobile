@@ -5,21 +5,16 @@ import {
   signal,
   inject,
   OnInit,
-  AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RecipeService } from '../../../core/services/recipe.service';
-import { CreateCustomRecipePayload, DietaryPreference, DIETARY_PREFERENCE_OPTIONS, RecipeDetailDto, APP_ICONS, SwipeToCloseDirective } from '@granary/shared';
+import { FormsModule } from '@angular/forms';
+import { RecipeService } from '../../services/recipe.service';
+import { CreateCustomRecipePayload, DietDto, RecipeDetailDto, APP_ICONS, SwipeToCloseDirective, ConfirmModalComponent, TranslatePipe, MediaUrlPipe, compressAndConvertToJpeg, readFileAsDataUrl, extractApiError } from '@granary/shared';
 
 import { CatalogProductDto } from '@granary/shared';
 import { CatalogSearchBarComponent } from '../../../shared/components/catalog-search-bar/catalog-search-bar.component';
-import { ConfirmDeleteModalComponent } from '@granary/shared';
-
-import { TranslatePipe } from '@granary/shared';
-import { MediaUrlPipe } from '@granary/shared';
-import { compressAndConvertToJpeg } from '../../../core/utils/image-compressor.util';
 
 export interface FormIngredientItem {
   id: string;
@@ -39,8 +34,9 @@ export interface FormStepItem {
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     CatalogSearchBarComponent,
-    ConfirmDeleteModalComponent,
+    ConfirmModalComponent,
     TranslatePipe,
     MediaUrlPipe,
     APP_ICONS,
@@ -50,12 +46,11 @@ export interface FormStepItem {
   templateUrl: './add-recipe-sheet.component.html',
   styleUrl: './add-recipe-sheet.component.scss'
 })
-export class AddRecipeSheetComponent implements OnInit, AfterViewInit {
+export class AddRecipeSheetComponent implements OnInit {
   private readonly recipeService = inject(RecipeService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   recipeToEdit = input<RecipeDetailDto | null>(null);
-  isOpen = input<boolean>(true);
   closeSheet = output<void>();
   save = output<CreateCustomRecipePayload>();
 
@@ -63,8 +58,10 @@ export class AddRecipeSheetComponent implements OnInit, AfterViewInit {
   servings = signal<number>(1);
   prepTimeMinutes = signal<number>(20);
   calories = signal<number | null>(null);
-  dietaryPreference = signal<DietaryPreference>(DietaryPreference.Standard);
-  readonly dietaryPreferenceOptions = DIETARY_PREFERENCE_OPTIONS;
+
+  diets = signal<DietDto[]>([]);
+  selectedDietId = signal<string | null>(null);
+
   imageUrl = signal<string | null>(null);
   isGeneratingImage = signal<boolean>(false);
 
@@ -79,14 +76,27 @@ export class AddRecipeSheetComponent implements OnInit, AfterViewInit {
   ]);
 
   ngOnInit(): void {
+    this.recipeService.getDiets().subscribe({
+      next: (diets) => {
+        this.diets.set(diets);
+        if (!this.selectedDietId()) {
+          const std = diets.find(d => d.code.toLowerCase() === 'standard');
+          if (std) this.selectedDietId.set(std.id);
+        }
+      },
+      error: () => this.diets.set([])
+    });
+
     const edit = this.recipeToEdit();
     if (edit) {
       this.title.set(edit.title || '');
       this.servings.set(edit.servings || 1);
       this.prepTimeMinutes.set(edit.prepTimeMinutes || 20);
       this.calories.set(edit.calories ?? null);
-      this.dietaryPreference.set(edit.dietaryPreference ?? DietaryPreference.Standard);
       this.imageUrl.set(edit.imageUrl || null);
+
+      const editDietId = edit.diets?.[0]?.id ?? null;
+      if (editDietId) this.selectedDietId.set(editDietId);
 
       if (edit.ingredients && edit.ingredients.length > 0) {
         this.ingredients.set(edit.ingredients.map(i => ({
@@ -112,10 +122,6 @@ export class AddRecipeSheetComponent implements OnInit, AfterViewInit {
     }
   }
 
-  ngAfterViewInit(): void {
-    this.cdr.detectChanges();
-  }
-
   changeServings(delta: number): void {
     this.servings.update(s => Math.max(1, s + delta));
     this.cdr.markForCheck();
@@ -135,11 +141,6 @@ export class AddRecipeSheetComponent implements OnInit, AfterViewInit {
     }
     const parsed = parseInt(val, 10);
     this.calories.set(!isNaN(parsed) && parsed >= 0 ? parsed : null);
-  }
-
-  setDietaryPreference(value: string): void {
-    const option = DIETARY_PREFERENCE_OPTIONS.find(item => item.value === value);
-    if (option) this.dietaryPreference.set(option.value);
   }
 
   onSelectCatalogProduct(prod: CatalogProductDto): void {
@@ -259,13 +260,8 @@ export class AddRecipeSheetComponent implements OnInit, AfterViewInit {
 
     try {
       const compressedFile = await compressAndConvertToJpeg(file);
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        this.imageUrl.set(e.target?.result as string);
-        this.cdr.markForCheck();
-      };
-      reader.readAsDataURL(compressedFile);
+      this.imageUrl.set(await readFileAsDataUrl(compressedFile));
+      this.cdr.markForCheck();
     } catch (error) {
       console.error('Błąd kompresji zdjęcia przepisu:', error);
       alert('Nie udało się przetworzyć wybranego zdjęcia.');
@@ -284,16 +280,17 @@ export class AddRecipeSheetComponent implements OnInit, AfterViewInit {
     this.isGeneratingImage.set(true);
 
     this.recipeService.generateRecipeImage(titleVal).subscribe({
-      next: (res: any) => {
+      next: (res) => {
         this.isGeneratingImage.set(false);
-        if (res.success && res.imageUrl) {
+        if (res.imageUrl) {
           this.imageUrl.set(res.imageUrl);
         }
         this.cdr.markForCheck();
       },
       error: (err: any) => {
         this.isGeneratingImage.set(false);
-        const msg = err.error?.message || 'Nie udało się wygenerować zdjęcia (nazwa nie jest potrawą lub narusza zasady).';
+        // HandleServiceResult umieszcza opis błędu w polu detail
+        const msg = extractApiError(err, 'Nie udało się wygenerować zdjęcia.');
         alert(msg);
         this.imageUrl.set('/icons/food-placeholder.svg');
         this.cdr.markForCheck();
@@ -319,7 +316,7 @@ export class AddRecipeSheetComponent implements OnInit, AfterViewInit {
 
     this.save.emit({
       title: titleVal,
-      dietaryPreference: this.dietaryPreference(),
+      dietIds: this.selectedDietId() ? [this.selectedDietId()!] : [],
       servings: this.servings(),
       prepTimeMinutes: this.prepTimeMinutes(),
       calories: this.calories() ?? undefined,

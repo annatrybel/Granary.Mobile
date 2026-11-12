@@ -12,14 +12,14 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
-import { ShoppingListService } from '../core/services/shopping-list.service';
-import { PantryService } from '../core/services/pantry.service';
+import { ShoppingListService } from './services/shopping-list.service';
+import { PantryService } from '../inventory/services/pantry.service';
 import { SyncService } from '../core/services/sync.service';
 import { 
   TranslationService, 
   APP_ICONS, 
   TranslatePipe, 
-  ConfirmDeleteModalComponent,
+  ConfirmModalComponent,
   ShoppingListItem, 
   RestockSuggestion, 
   CatalogProductDto, 
@@ -36,7 +36,7 @@ import { ShoppingItemCardComponent } from './components/shopping-item-card/shopp
   standalone: true,
   imports: [
     CommonModule,
-    ConfirmDeleteModalComponent,
+    ConfirmModalComponent,
     CatalogSearchBarComponent,
     RestockSuggestionsComponent,
     ShoppingItemCardComponent,
@@ -232,7 +232,16 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     }).subscribe({
       next: res => {
         if (res?.id) {
+          const currentItem = this.items().find(item => item.id === tempId);
           this.items.update(c => c.map(it => it.id === tempId ? { ...it, id: res.id } : it));
+          if (currentItem && (currentItem.quantity !== quantity || currentItem.unit !== unit)) {
+            this.shoppingService.updateItem(list.id, res.id, {
+              quantity: currentItem.quantity,
+              unit: currentItem.unit
+            }).subscribe({
+              error: error => console.error('Nie udało się zaktualizować ilości produktu:', error)
+            });
+          }
         }
       },
       error: () => this.items.update(c => c.filter(it => it.id !== tempId))
@@ -261,13 +270,19 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     }
   }
 
-  onChangeQuantity(id: string, delta: number): void {
+  onChangeQuantity(id: string, change: { quantity: number; unit: string }): void {
     const list = this.currentList();
-    let qty = 1;
-    this.items.update(items => items.map(i => i.id === id ? { ...i, quantity: (qty = Math.max(1, i.quantity + delta)) } : i));
+    this.items.update(items => items.map(item => item.id === id
+      ? { ...item, quantity: change.quantity, unit: change.unit }
+      : item));
 
     if (list && !id.startsWith('temp-')) {
-      this.shoppingService.updateItem(list.id, id, { quantity: qty }).subscribe();
+      this.shoppingService.updateItem(list.id, id, {
+        quantity: change.quantity,
+        unit: change.unit
+      }).subscribe({
+        error: error => console.error('Nie udało się zaktualizować ilości produktu:', error)
+      });
     }
   }
 

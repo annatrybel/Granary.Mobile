@@ -1,7 +1,7 @@
 import { Component, input, output, signal, viewChild, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { APP_ICONS, DietaryPreference, DIETARY_PREFERENCE_OPTIONS, parseDietaryPreference, RecipeFilters, SwipeToCloseDirective } from '@granary/shared';
+import { APP_ICONS, DietDto, RecipeFilters, SwipeToCloseDirective } from '@granary/shared';
 import { TranslatePipe } from '@granary/shared';
 
 @Component({
@@ -15,7 +15,8 @@ import { TranslatePipe } from '@granary/shared';
 export class RecipeFilterSheetComponent implements OnInit {
   filters = input.required<RecipeFilters>();
   filteredCount = input<number>(0);
-  defaultDiet = input<DietaryPreference>(DietaryPreference.Standard);
+  defaultDietId = input<string | null>(null);
+  diets = input<DietDto[]>([]);
 
   closeSheet = output<void>();
   apply = output<RecipeFilters>();
@@ -25,8 +26,7 @@ export class RecipeFilterSheetComponent implements OnInit {
 
   maxTime = signal<number | null>(null);
   sortBy = signal<'match' | 'time' | 'calories' | 'rating'>('match');
-  diet = signal<DietaryPreference | null>(null);
-  readonly dietOptions = DIETARY_PREFERENCE_OPTIONS;
+  dietId = signal<string | null>(null);
 
   readonly sortOptions = [
     { id: 'match', label: 'Dopasowanie spiżarni' },
@@ -46,18 +46,17 @@ export class RecipeFilterSheetComponent implements OnInit {
     const f = this.filters();
     this.maxTime.set(f.maxTime);
     this.sortBy.set(f.sortBy);
-    this.diet.set(f.diet == null ? this.defaultDiet() : parseDietaryPreference(f.diet));
+    this.dietId.set(f.dietId !== undefined ? f.dietId : this.defaultDietId());
   }
 
-  setDiet(value: string): void {
-    const preference = DIETARY_PREFERENCE_OPTIONS.find(option => option.value === value);
-    if (preference) this.diet.set(preference.value);
+  setDiet(value: string | null): void {
+    this.dietId.set(value);
   }
 
   onReset(): void {
     this.maxTime.set(null);
     this.sortBy.set('match');
-    this.diet.set(this.defaultDiet());
+    this.dietId.set(this.defaultDietId());
     this.reset.emit();
   }
 
@@ -65,7 +64,7 @@ export class RecipeFilterSheetComponent implements OnInit {
     this.apply.emit({
       maxTime: this.maxTime(),
       sortBy: this.sortBy(),
-      diet: this.diet()
+      dietId: this.dietId()
     });
     const sheet = this.sheet();
     if (sheet) sheet.requestClose(); else this.closeSheet.emit();
