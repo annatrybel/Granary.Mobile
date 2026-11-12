@@ -1,39 +1,4 @@
-import type { PagedResult } from '../shared/models/common.models';
-
-export enum DietaryPreference {
-  Standard = 'Standard',
-  Vegetarian = 'Vegetarian',
-  Vegan = 'Vegan',
-  Pescetarian = 'Pescetarian',
-  Keto = 'Keto'
-}
-
-export const DIETARY_PREFERENCE_OPTIONS = [
-  { value: DietaryPreference.Standard, key: 'dietary.standard', label: 'Standard' },
-  { value: DietaryPreference.Vegetarian, key: 'dietary.vegetarian', label: 'Wegetariańska' },
-  { value: DietaryPreference.Vegan, key: 'dietary.vegan', label: 'Wegańska' },
-  { value: DietaryPreference.Pescetarian, key: 'dietary.pescetarian', label: 'Pescetariańska' },
-  { value: DietaryPreference.Keto, key: 'dietary.keto', label: 'Keto' }
-] as const;
-
-export function getDietaryPreferenceLabel(preference?: DietaryPreference | null) {
-  if (preference == null || preference === DietaryPreference.Standard) return null;
-  return DIETARY_PREFERENCE_OPTIONS.find(option => option.value === preference) ?? null;
-}
-
-export function parseDietaryPreference(value: unknown): DietaryPreference {
-  const stringValue = typeof value === 'string' ? value.toLowerCase() : null;
-  const option = DIETARY_PREFERENCE_OPTIONS.find(item =>
-    item.value === value || item.value.toLowerCase() === stringValue
-  );
-  if (option) return option.value;
-
-  if (typeof value === 'number' && Number.isInteger(value)) {
-    return DIETARY_PREFERENCE_OPTIONS[value]?.value ?? DietaryPreference.Standard;
-  }
-
-  return DietaryPreference.Standard;
-}
+import type { PagedResult } from './common.models';
 
 export interface MissingIngredientDto {
   productId: string;
@@ -51,6 +16,12 @@ export interface RecipeIngredientDto {
   isOwnedInPantry: boolean;
 }
 
+export interface DietDto {
+  id: string;
+  code: string;
+  name: string;
+}
+
 export interface RecipeMatchDto {
   recipeId: string;
   title: string;
@@ -58,7 +29,7 @@ export interface RecipeMatchDto {
   prepTimeMinutes: number;
   servings: number;
   calories?: number | null;
-  dietaryPreference: DietaryPreference;
+  diets?: DietDto[];
   matchPercentage: number;
   ownedIngredientsCount: number;
   totalIngredientsCount: number;
@@ -78,7 +49,7 @@ export interface RecipeDetailDto {
   prepTimeMinutes: number;
   servings: number;
   calories?: number | null;
-  dietaryPreference: DietaryPreference;
+  diets?: DietDto[];
   isFavorite: boolean;
   isCustom?: boolean;
   likesCount: number;
@@ -102,7 +73,7 @@ export type RecipeTabScope = 'all' | 'favorites' | 'custom';
 export interface RecipeFilters {
   maxTime: number | null;
   sortBy: 'match' | 'time' | 'calories' | 'rating';
-  diet: DietaryPreference | null;
+  dietId: string | null;
 }
 
 export interface RecipeQueryParams {
@@ -110,10 +81,10 @@ export interface RecipeQueryParams {
   page: number;
   pageSize: number;
   query?: string;
-  items?: string; 
+  items?: string;
   maxTime?: number | null;
   sortBy?: 'match' | 'time' | 'calories' | 'rating';
-  diet?: DietaryPreference | null;
+  dietId?: string | null;
 }
 
 export type PagedRecipesResult = PagedResult<RecipeMatchDto>;
@@ -126,7 +97,7 @@ export interface CreateRecipeIngredientPayload {
 
 export interface CreateCustomRecipePayload {
   title: string;
-  dietaryPreference: DietaryPreference;
+  dietIds?: string[];
   servings: number;
   calories?: number | null;
   prepTimeMinutes: number;
@@ -134,3 +105,52 @@ export interface CreateCustomRecipePayload {
   ingredients: CreateRecipeIngredientPayload[];
   steps: string[];
 }
+
+export interface AdminRecipeIngredient {
+  productId: string;
+  productName: string;
+  quantity: number;
+  unit: string;
+  isOptional: boolean;
+}
+
+export interface AdminRecipeItem {
+  id: string;
+  title: string;
+  imageUrl?: string | null;
+  prepTimeMinutes: number;
+  servings: number;
+  calories?: number | null;
+  ingredientsCount: number;
+  diets: DietDto[];
+  likesCount: number;
+  dislikesCount: number;
+  favoritesCount: number;
+  approvalPercentage?: number | null;
+  needsAttention: boolean;
+  createdAt: string;
+}
+
+export interface AdminRecipeKpis {
+  officialRecipesCount: number;
+  communityRecipesCount: number;
+  totalLikes: number;
+  totalDislikes: number;
+  approvalPercentage?: number | null;
+  totalFavoritesCount: number;
+  needsAttentionCount: number;
+}
+
+export interface AdminRecipeEdit {
+  id: string;
+  title: string;
+  imageUrl: string | null;
+  servings: number;
+  prepTimeMinutes: number;
+  calories: number | null;
+  dietIds: string[];
+  steps: string[];
+  ingredients: AdminRecipeIngredient[];
+}
+
+export type AdminRecipeEditPayload = Omit<AdminRecipeEdit, 'id'>;

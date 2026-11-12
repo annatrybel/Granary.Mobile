@@ -1,5 +1,3 @@
-import type { DietaryPreference } from '../recipes/recipe.models';
-
 export interface UserProfileDto {
   id: string;
   userName?: string;
@@ -8,7 +6,7 @@ export interface UserProfileDto {
   avatarUrl?: string | null;
   darkMode?: boolean;
   language?: string;
-  dietaryPreference?: DietaryPreference;
+  dietId?: string | null;
   expiryNotifications?: boolean;
 }
 

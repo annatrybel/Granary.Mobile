@@ -8,7 +8,6 @@ export const USER_ROUTES: Routes = [
     redirectTo: 'pulpit',
     pathMatch: 'full'
   },
-
   {
     path: 'auth',
     loadComponent: () => import('./auth/auth.component').then(m => m.AuthComponent)
@@ -23,14 +22,21 @@ export const USER_ROUTES: Routes = [
   },
   {
     path: 'reset-password',
-    loadComponent: () => import('./auth/reset-password/reset-password.component').then(m => m.ResetPasswordComponent)
+    loadComponent: () => import('./auth/components/reset-password/reset-password.component').then(m => m.ResetPasswordComponent)
+  },
+  {
+    path: 'confirm-email',
+    loadComponent: () => import('./auth/components/confirm-email/confirm-email.component').then(m => m.ConfirmEmailComponent)
+  },
+  {
+    path: 'join/:id',
+    loadComponent: () => import('./profile/components/join-household/join-household.component').then(m => m.JoinHouseholdComponent)
   },
   {
     path: 'profil',
     canActivate: [authGuard],
     loadComponent: () => import('./profile/profile.component').then(m => m.ProfileComponent)
   },
-
   {
     path: '',
     component: UserLayoutComponent, 
@@ -53,5 +59,9 @@ export const USER_ROUTES: Routes = [
         loadComponent: () => import('./shopping-list/shopping-list.component').then(m => m.ShoppingListComponent)
       }
     ]
+  },
+  {
+    path: '**',
+    redirectTo: 'pulpit'
   }
 ];

@@ -8,13 +8,13 @@ import {
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
-import { routes } from './app.routes';
+import { USER_ROUTES  } from './user.routes';
 import { authInterceptor, provideAppConfig, LOGOUT_CLEANUP } from '@granary/shared';
 import { AppDatabase } from './core/db/app-database';
 import { SyncService } from './core/services/sync.service';
-import { ThemeService } from './core/services/theme.service';
+import { ThemeService } from '@granary/shared';
 import { PwaInstallService } from './core/services/pwa-install.service';
-import { ProfilePreferencesService } from './core/services/profile-preferences.service';
+import { ProfilePreferencesService } from './profile/services/profile-preferences.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -32,7 +32,7 @@ export const appConfig: ApplicationConfig = {
         };
       }
     },
-    provideRouter(routes),
+    provideRouter(USER_ROUTES),
     provideHttpClient(
       withInterceptors([authInterceptor])
     ),
