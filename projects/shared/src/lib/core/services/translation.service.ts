@@ -1,7 +1,7 @@
 import { Injectable, signal, inject, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { API_BASE_URL } from '../tokens/api-base-url.token';
-import { LanguageDto } from '../models/language.models';
+import { LanguageDto } from '../../models/language.models';
 import { ProfileService } from './profile.service';
 
 const FALLBACK_LANGUAGES: LanguageDto[] = [

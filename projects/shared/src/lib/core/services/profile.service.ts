@@ -2,8 +2,7 @@ import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../tokens/api-base-url.token';
-import { UserProfileDto, UpdateProfileResponseDto } from '../../profile/profile.models';
-import type { DietaryPreference } from '../../recipes/recipe.models';
+import { UserProfileDto, UpdateProfileResponseDto } from '../../models/profile.models';
 
 export interface ContactMessageDto {
   name: string;
@@ -53,7 +52,7 @@ export class ProfileService {
   }
 
   markNotificationAsRead(id: string): Observable<boolean> {
-   
+
     this.notifications.update(list => list.filter(n => n.id !== id));
 
     return this.http.patch<boolean>(`${this.baseUrl}/notifications/${id}/read`, {});
@@ -88,8 +87,8 @@ export class ProfileService {
     return this.http.patch<void>(`${this.baseUrl}/language`, { language });
   }
 
-  updateDietaryPreference(dietaryPreference: DietaryPreference): Observable<void> {
-    return this.http.patch<void>(`${this.baseUrl}/dietary-preference`, { dietaryPreference });
+  updateDietaryPreference(dietId: string | null): Observable<boolean> {
+    return this.http.patch<boolean>(`${this.apiBaseUrl}/profile/dietary-preference`, { dietId });
   }
 
   inviteHouseholdMember(recipientEmail: string, pantryName: string): Observable<boolean> {

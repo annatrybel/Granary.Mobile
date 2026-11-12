@@ -1,4 +1,15 @@
-import { InjectionToken } from '@angular/core';
+import { EnvironmentProviders, InjectionToken, makeEnvironmentProviders } from '@angular/core';
 
-/** Hooks run on logout so apps can wipe user-scoped data they keep locally (e.g. IndexedDB). */
-export const LOGOUT_CLEANUP = new InjectionToken<(() => unknown)[]>('LOGOUT_CLEANUP');
+export type LogoutCleanupFn = () => unknown | Promise<unknown>;
+
+export const LOGOUT_CLEANUP = new InjectionToken<LogoutCleanupFn>('LOGOUT_CLEANUP');
+
+export function provideLogoutCleanup(cleanupFn: LogoutCleanupFn): EnvironmentProviders {
+  return makeEnvironmentProviders([
+    {
+      provide: LOGOUT_CLEANUP,
+      useValue: cleanupFn,
+      multi: true,
+    },
+  ]);
+}

@@ -1,17 +1,17 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { Observable, throwError } from 'rxjs';
+import { tap, catchError, shareReplay, finalize } from 'rxjs/operators';
 import { API_BASE_URL } from '../tokens/api-base-url.token';
 import { APP_CONFIG } from '../tokens/app-config.token';
 import { LOGOUT_CLEANUP } from '../tokens/logout-cleanup.token';
-
 import {
   LoginDto,
   RegisterDto,
+  ConfirmEmailDto,
   AuthResponseDto,
   ResetPasswordDto,
-} from '../../auth/auth.models';
+} from '../../models/auth.models';
 
 @Injectable({
   providedIn: 'root'
@@ -20,20 +20,28 @@ export class AuthService {
   private http = inject(HttpClient);
   private readonly apiBaseUrl = inject(API_BASE_URL);
   private readonly config = inject(APP_CONFIG);
-  private readonly logoutCleanups = inject(LOGOUT_CLEANUP, { optional: true }) ?? [];
+
+private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true }) ?? []).flat();
   
   private readonly tokenKey = 'granary_token';
+  private readonly refreshTokenKey = 'granary_refresh_token';
   private readonly userKey = 'granary_user';
   private readonly pendingLoginKey = 'granary_pending_external_login';
   private readonly pendingLoginTtlMs = 10 * 60 * 1000;
 
-  readonly token = signal<string | null>(localStorage.getItem(this.tokenKey));
+  readonly token = signal<string | null>(this.getStoredItem(this.tokenKey));
+  readonly refreshTokenSignal = signal<string | null>(this.getStoredItem(this.refreshTokenKey));
   readonly isAuthenticated = computed<boolean>(() => !!this.token());
-
   readonly currentUser = signal<any | null>(this.getStoredUser());
+
+  private refreshInProgress$: Observable<AuthResponseDto> | null = null;
 
   getToken(): string | null {
     return this.token();
+  }
+
+  getRefreshToken(): string | null {
+    return this.refreshTokenSignal();
   }
 
   hasUnexpiredToken(): boolean {
@@ -52,6 +60,7 @@ export class AuthService {
       claims['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'],
       claims['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/role'],
     ];
+
     const roles = roleClaims.flatMap(value =>
       typeof value === 'string'
         ? [value]
@@ -89,14 +98,20 @@ export class AuthService {
     }
   }
 
-  setToken(token: string): void {
-    localStorage.setItem(this.tokenKey, token);
-    this.token.set(token);
+  setTokens(accessToken: string, refreshToken: string): void {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(this.tokenKey, accessToken);
+      localStorage.setItem(this.refreshTokenKey, refreshToken);
+    }
+    this.token.set(accessToken);
+    this.refreshTokenSignal.set(refreshToken);
   }
 
   saveCurrentUser(user: any): void {
     try {
-      localStorage.setItem(this.userKey, JSON.stringify(user));
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(this.userKey, JSON.stringify(user));
+      }
       this.currentUser.set(user);
     } catch (e) {
       console.error('Błąd zapisu profilu w localStorage:', e);
@@ -105,6 +120,7 @@ export class AuthService {
 
   private getStoredUser(): any | null {
     try {
+      if (typeof localStorage === 'undefined') return null;
       const data = localStorage.getItem(this.userKey);
       return data ? JSON.parse(data) : null;
     } catch {
@@ -112,33 +128,83 @@ export class AuthService {
     }
   }
 
+  private getStoredItem(key: string): string | null {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+  }
+
   login(credentials: LoginDto): Observable<AuthResponseDto> {
     return this.http.post<AuthResponseDto>(`${this.apiBaseUrl}/authentication/login`, credentials).pipe(
       tap(response => {
-        if (response?.token) {
-          this.setToken(response.token);
+        if (response?.token && response?.refreshToken) {
+          this.setTokens(response.token, response.refreshToken);
         }
       })
     );
   }
 
-  register(dto: RegisterDto): Observable<any> {
-    return this.http.post(`${this.apiBaseUrl}/authentication/register`, dto);
+  adminLogin(credentials: LoginDto): Observable<AuthResponseDto> {
+    return this.http.post<AuthResponseDto>(`${this.apiBaseUrl}/authentication/admin-login`, credentials).pipe(
+      tap(response => {
+        if (response?.token && response?.refreshToken) {
+          this.setTokens(response.token, response.refreshToken);
+        }
+      })
+    );
   }
 
-  requestPasswordReset(email: string): Observable<any> {
-    return this.http.post(`${this.apiBaseUrl}/authentication/forgot-password`, {
+  refreshToken(): Observable<AuthResponseDto> {
+    if (this.refreshInProgress$) {
+      return this.refreshInProgress$;
+    }
+
+    const currentRefreshToken = this.getRefreshToken();
+    if (!currentRefreshToken) {
+      this.logout();
+      return throwError(() => new Error('Brak tokena odświeżającego.'));
+    }
+
+    this.refreshInProgress$ = this.http.post<AuthResponseDto>(`${this.apiBaseUrl}/authentication/refresh-token`, {
+      refreshToken: currentRefreshToken
+    }).pipe(
+      tap(response => {
+        this.setTokens(response.token, response.refreshToken);
+      }),
+      catchError(err => {
+        this.logout();
+        return throwError(() => err);
+      }),
+      finalize(() => {
+        this.refreshInProgress$ = null;
+      }),
+      shareReplay(1)
+    );
+
+    return this.refreshInProgress$;
+  }
+
+  register(dto: RegisterDto): Observable<void> {
+    const payload = {
+      ...dto,
+      frontendOrigin: typeof window !== 'undefined' ? window.location.origin : undefined
+    };
+    return this.http.post<void>(`${this.apiBaseUrl}/authentication/register`, payload);
+  }
+
+  confirmEmail(dto: ConfirmEmailDto): Observable<void> {
+    return this.http.post<void>(`${this.apiBaseUrl}/authentication/confirm-email`, dto);
+  }
+
+  requestPasswordReset(email: string): Observable<void> {
+    return this.http.post<void>(`${this.apiBaseUrl}/authentication/forgot-password`, {
       email,
-      frontendOrigin: window.location.origin
+      frontendOrigin: typeof window !== 'undefined' ? window.location.origin : undefined
     });
   }
 
-  resetPassword(dto: ResetPasswordDto): Observable<any> {
-    return this.http.post(`${this.apiBaseUrl}/authentication/reset-password`, dto);
+  resetPassword(dto: ResetPasswordDto): Observable<void> {
+    return this.http.post<void>(`${this.apiBaseUrl}/authentication/reset-password`, dto);
   }
 
-  // The OAuth correlation cookie must be set and read on the same host, so the flow
-  // has to start on the backend origin instead of going through a frontend proxy.
   startExternalLogin(provider: string): void {
     sessionStorage.setItem(this.pendingLoginKey, String(Date.now()));
     const url = `${this.config.backendOrigin}${this.apiBaseUrl}/authentication/external-login`;
@@ -149,31 +215,41 @@ export class AuthService {
     window.location.href = `${url}?${params.toString()}`;
   }
 
-  /**
-   * Accepts a token returned by the external-login redirect only when this browser tab started the
-   * flow recently. This blocks login CSRF, where a crafted link would sign the user in as an attacker.
-   */
-  completeExternalLogin(token: string): boolean {
+  completeExternalLogin(token: string, refreshToken?: string): boolean {
     const startedAt = Number(sessionStorage.getItem(this.pendingLoginKey));
     sessionStorage.removeItem(this.pendingLoginKey);
 
     if (!startedAt || Date.now() - startedAt > this.pendingLoginTtlMs) return false;
 
-    this.setToken(token);
+    if (refreshToken) {
+      this.setTokens(token, refreshToken);
+    } else {
+      this.token.set(token);
+    }
     return true;
   }
 
   logout(): void {
-    localStorage.removeItem(this.tokenKey);
-    localStorage.removeItem(this.userKey);
+    const currentRefreshToken = this.getRefreshToken();
+    if (currentRefreshToken) {
+      this.http.post(`${this.apiBaseUrl}/authentication/revoke-token`, { refreshToken: currentRefreshToken })
+        .subscribe({ error: () => undefined });
+    }
+
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(this.tokenKey);
+      localStorage.removeItem(this.refreshTokenKey);
+      localStorage.removeItem(this.userKey);
+    }
+
     this.token.set(null);
+    this.refreshTokenSignal.set(null);
     this.currentUser.set(null);
 
     for (const cleanup of this.logoutCleanups) {
       try {
         Promise.resolve(cleanup()).catch(() => undefined);
       } catch {
-        // A failing cleanup must not block logout.
       }
     }
   }
