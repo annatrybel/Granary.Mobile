@@ -131,9 +131,12 @@
 
 @if (memberToRemove(); as member) {
   <div class="relative z-[120]">
-    <app-confirm-delete-modal
-      [productName]="member.name"
-      [contextText]="'householdInvite.deleteContext' | t:'z gospodarstwa domowego'"
+    <app-confirm-modal
+      [title]="'confirmModal.title' | t:'Usunąć produkt?'"
+      [message]="('confirmModal.descPrefix' | t:'Czy na pewno chcesz usunąć') + ' „' + member.name + '” ' + ('householdInvite.deleteContext' | t:'z gospodarstwa domowego') + '?'"
+      [confirmText]="'confirmModal.confirm' | t:'Usuń'"
+      [cancelText]="'confirmModal.cancel' | t:'Anuluj'"
+      [isDestructive]="true"
       (cancel)="cancelRemoveMember()"
       (confirm)="confirmRemoveMember()" />
   </div>

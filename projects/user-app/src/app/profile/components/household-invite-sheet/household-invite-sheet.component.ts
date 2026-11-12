@@ -12,11 +12,10 @@ import {
 import { CommonModule } from '@angular/common';
 import * as QRCode from 'qrcode';
 
-import { ConfirmDeleteModalComponent, APP_ICONS, SwipeToCloseDirective } from '@granary/shared';
+import { ConfirmModalComponent, APP_ICONS, SwipeToCloseDirective } from '@granary/shared';
 import { TranslatePipe } from '@granary/shared';
 import { TranslationService } from '@granary/shared';
 import { AuthService } from '@granary/shared';
-
 
 export interface HouseholdDetailMember {
   id: string;
@@ -29,7 +28,7 @@ export interface HouseholdDetailMember {
 @Component({
   selector: 'app-household-invite-sheet',
   standalone: true,
-  imports: [CommonModule, ConfirmDeleteModalComponent, TranslatePipe, APP_ICONS, SwipeToCloseDirective],
+  imports: [CommonModule, ConfirmModalComponent, TranslatePipe, APP_ICONS, SwipeToCloseDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './household-invite-sheet.component.html',
   styleUrl: './household-invite-sheet.component.scss'
@@ -45,9 +44,9 @@ export class HouseholdInviteSheetComponent implements OnInit {
 
   readonly inviteUrl = computed(() => {
     const user = this.authService.currentUser();
-    const host = typeof window !== 'undefined' ? window.location.host : 'granary.app';
-    const userId = user?.id || 'pantry';
-    return `${host}/join/${userId}`;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:4200';
+    const userId = user?.id || '';
+    return `${origin}/join/${userId}`;
   });
 
   isCopied = signal<boolean>(false);
@@ -92,10 +91,8 @@ export class HouseholdInviteSheetComponent implements OnInit {
     return name.slice(0, 2).toUpperCase();
   }
 
-  private async generateQrCode(url: string): Promise<void> {
+  private async generateQrCode(fullUrl: string): Promise<void> {
     try {
-      const fullUrl = `https://${url}`;
-      
       const dataUrl = await QRCode.toDataURL(fullUrl, {
         width: 140,
         margin: 1, 
@@ -114,22 +111,24 @@ export class HouseholdInviteSheetComponent implements OnInit {
   }
 
   copyLink(): void {
-    navigator.clipboard.writeText(`https://${this.inviteUrl()}`);
-    this.isCopied.set(true);
-    setTimeout(() => {
-      this.isCopied.set(false);
-      this.cdr.markForCheck();
-    }, 2000);
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(this.inviteUrl());
+      this.isCopied.set(true);
+      setTimeout(() => {
+        this.isCopied.set(false);
+        this.cdr.markForCheck();
+      }, 2000);
+    }
   }
 
   shareViaApps(): void {
     const shareData = {
       title: this.translationService.translate('householdInvite.shareTitle', 'Dołącz do mojej spiżarni w Smart Pantry'),
       text: this.translationService.translate('householdInvite.shareText', 'Wspólnie zarządzajmy domowymi zapasami i listą zakupów!'),
-      url: `https://${this.inviteUrl()}`
+      url: this.inviteUrl()
     };
 
-    if (navigator.share) {
+    if (typeof navigator !== 'undefined' && navigator.share) {
       navigator.share(shareData).catch(() => {});
     } else {
       this.copyLink();

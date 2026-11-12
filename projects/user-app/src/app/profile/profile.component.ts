@@ -1,27 +1,37 @@
 import {
   Component,
   signal,
+  computed,
   inject,
   OnInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
-  effect
+  effect,
+  untracked
 } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { ProfileService, APP_ICONS } from '@granary/shared';
-import { AuthService } from '@granary/shared';
-import { ThemeService } from '../core/services/theme.service';
-import { UserProfileDto, HouseholdMember, DietaryPreference, DIETARY_PREFERENCE_OPTIONS } from '@granary/shared';
+import { 
+  ProfileService, 
+  APP_ICONS, 
+  AuthService, 
+  UserProfileDto, 
+  HouseholdMember, 
+  DietDto, 
+  TranslationService, 
+  TranslatePipe, 
+  MediaUrlPipe,
+  ConfirmModalComponent,
+  ThemeService,
+  compressAndConvertToJpeg,
+  readFileAsDataUrl
+} from '@granary/shared';
 import { HouseholdInviteSheetComponent } from './components/household-invite-sheet/household-invite-sheet.component';
 import { HelpFaqSheetComponent } from './components/help-faq-sheet/help-faq-sheet.component';
-import { TranslationService } from '@granary/shared';
-import { TranslatePipe } from '@granary/shared';
-import { MediaUrlPipe } from '@granary/shared';
 import { PwaInstallService } from '../core/services/pwa-install.service';
 import { PushNotificationService } from '../core/services/push-notification.service';
-import { ProfilePreferencesService } from '../core/services/profile-preferences.service';
-import { compressAndConvertToJpeg } from '../core/utils/image-compressor.util';
+import { ProfilePreferencesService } from './services/profile-preferences.service';
+import { RecipeService } from '../recipes/services/recipe.service';
 
 @Component({
   selector: 'app-profile',
@@ -33,6 +43,7 @@ import { compressAndConvertToJpeg } from '../core/utils/image-compressor.util';
     HelpFaqSheetComponent,
     TranslatePipe,
     MediaUrlPipe,
+    ConfirmModalComponent,
     APP_ICONS,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +54,7 @@ export class ProfileComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly profileService = inject(ProfileService);
   private readonly profilePreferencesService = inject(ProfilePreferencesService);
+  private readonly recipeService = inject(RecipeService);
   private readonly authService = inject(AuthService);
   protected readonly themeService = inject(ThemeService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -66,20 +78,30 @@ export class ProfileComponent implements OnInit {
   isHouseholdSheetOpen = signal<boolean>(false);
   isHelpSheetOpen = signal<boolean>(false);
 
+  isLogoutModalOpen = signal<boolean>(false);
+
   expiryNotifications = signal<boolean>(true);
-  dietaryPreference = signal<DietaryPreference>(DietaryPreference.Standard);
-  readonly dietaryPreferenceOptions = DIETARY_PREFERENCE_OPTIONS;
-  get selectedDietaryPreferenceOption() {
-    return this.dietaryPreferenceOptions.find(option => option.value === this.dietaryPreference())
-      ?? this.dietaryPreferenceOptions[0];
-  }
+
+  readonly diets = signal<DietDto[]>([]);
+  readonly selectedDietId = signal<string | null>(null);
+
+  readonly selectedDietLabel = computed(() => {
+    const currentId = this.selectedDietId();
+    if (!currentId) return 'Standard';
+    const found = this.diets().find(d => d.id === currentId);
+    return found ? found.name : 'Standard';
+  });
 
   readonly fallbackAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' fill='%23FAF9F5' viewBox='0 0 24 24'><rect width='24' height='24' fill='%23FAF9F5'/><circle cx='12' cy='8' r='4' fill='%23D4D4D4'/><path d='M4 20c0-4 4-6 8-6s8 2 8 6' fill='%23D4D4D4'/></svg>";
 
   constructor() {
     effect(() => {
+      const currentLang = this.translationService.currentLang();
       this.translationService.dictionary();
-      this.translationService.currentLang();
+      
+      untracked(() => {
+        this.loadDiets(currentLang);
+      });
       this.cdr.markForCheck();
     });
   }
@@ -91,10 +113,24 @@ export class ProfileComponent implements OnInit {
       this.name.set(initialName);
       this.email.set(cachedUser.email || '');
       this.avatarUrl.set(cachedUser.avatarUrl || null);
+      if (cachedUser.dietId !== undefined) {
+        this.selectedDietId.set(cachedUser.dietId);
+      }
       this.isLoading.set(false);
     }
 
+    this.loadDiets(this.translationService.currentLang() || 'pl');
     this.loadUserProfile();
+  }
+
+  loadDiets(lang = 'pl'): void {
+    this.recipeService.getDiets(lang).subscribe({
+      next: (diets) => {
+        this.diets.set(diets || []);
+        this.cdr.markForCheck();
+      },
+      error: () => this.diets.set([])
+    });
   }
 
   loadUserProfile(): void {
@@ -106,7 +142,12 @@ export class ProfileComponent implements OnInit {
           this.email.set(data.email || '');
 
           if (data.avatarUrl) this.avatarUrl.set(data.avatarUrl);
-          if (data.dietaryPreference !== undefined) this.dietaryPreference.set(data.dietaryPreference);
+
+          const userDietId = data.dietId ?? null;
+          if (userDietId !== undefined) {
+            this.selectedDietId.set(userDietId);
+          }
+
           if (data.expiryNotifications !== undefined) this.expiryNotifications.set(data.expiryNotifications);
           if (this.expiryNotifications()) void this.pushService.syncIfGranted();
 
@@ -123,7 +164,6 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  // --- OBSŁUGA EDYCJI NAZWY ---
   startEditName(): void {
     this.editNameValue.set(this.name());
     this.isEditingName.set(true);
@@ -171,14 +211,8 @@ export class ProfileComponent implements OnInit {
     const previousAvatarUrl = this.avatarUrl();
     try {
       const compressedFile = await compressAndConvertToJpeg(file);
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        if (typeof e.target?.result === 'string') {
-          this.avatarUrl.set(e.target.result);
-        }
-        this.cdr.markForCheck();
-      };
-      reader.readAsDataURL(compressedFile);
+      this.avatarUrl.set(await readFileAsDataUrl(compressedFile));
+      this.cdr.markForCheck();
 
       const formData = new FormData();
       formData.append('avatar', compressedFile);
@@ -257,14 +291,15 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  updateDietaryPreference(value: string): void {
-    const option = DIETARY_PREFERENCE_OPTIONS.find(item => item.value === value);
-    if (!option) return;
-
-    const preference = option.value;
-    this.profileService.updateDietaryPreference(preference).subscribe({
+  updateDietaryPreference(dietId: string | null): void {
+    this.profileService.updateDietaryPreference(dietId).subscribe({
       next: () => {
-        this.dietaryPreference.set(preference);
+        this.selectedDietId.set(dietId);
+        const user = this.authService.currentUser();
+        if (user) {
+          user.dietId = dietId;
+          this.authService.saveCurrentUser(user);
+        }
         this.cdr.markForCheck();
       },
       error: (err) => {
@@ -278,8 +313,8 @@ export class ProfileComponent implements OnInit {
     this.isDietaryPreferenceDropdownOpen.update(v => !v);
   }
 
-  selectDietaryPreference(value: string): void {
-    this.updateDietaryPreference(value);
+  selectDietaryPreference(dietId: string | null): void {
+    this.updateDietaryPreference(dietId);
     this.isDietaryPreferenceDropdownOpen.set(false);
   }
 
@@ -295,13 +330,20 @@ export class ProfileComponent implements OnInit {
     this.isInstallHelpOpen.update(v => !v);
   }
 
-  logout(): void {
-    if (confirm('Czy na pewno chcesz się wylogować?')) {
-      this.profileService.logout().subscribe({
-        next: () => this.finalizeLogout(),
-        error: () => this.finalizeLogout()
-      });
-    }
+  openLogoutModal(): void {
+    this.isLogoutModalOpen.set(true);
+  }
+
+  closeLogoutModal(): void {
+    this.isLogoutModalOpen.set(false);
+  }
+
+  performLogout(): void {
+    this.isLogoutModalOpen.set(false);
+    this.profileService.logout().subscribe({
+      next: () => this.finalizeLogout(),
+      error: () => this.finalizeLogout()
+    });
   }
 
   private finalizeLogout(): void {

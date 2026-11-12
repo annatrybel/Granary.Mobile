@@ -19,8 +19,6 @@
 
     <!-- SEKCJA AWATARA I EDYCJI NAZWY -->
     <section class="flex flex-col items-center pt-4 pb-2 gap-3">
-
-      <!-- Awatar ze znacznikiem aparatu -->
       <div class="relative w-[88px] h-[88px]">
         <img [src]="(avatarUrl() | mediaUrl) || fallbackAvatar" (error)="onImgError($event)" [alt]="name()"
           referrerpolicy="no-referrer"
@@ -33,7 +31,6 @@
         </label>
       </div>
 
-      <!-- Nazwa użytkownika z trybem edycji (Ołówek) -->
       <div class="flex flex-col items-center gap-0.5 w-full">
         @if (isLoading()) {
         <div class="h-7 w-48 bg-app-border animate-pulse rounded-full my-1"></div>
@@ -41,7 +38,6 @@
         } @else {
 
         @if (isEditingName()) {
-        <!-- Formularz zmiany nazwy: Input + Zapisz + Anuluj -->
         <div class="flex items-center gap-1.5 my-0.5 animate-in fade-in zoom-in-95">
           <input type="text" [value]="editNameValue()" (input)="editNameValue.set($any($event.target).value)"
             (keydown.enter)="saveName()" (keydown.escape)="cancelEditName()" maxlength="30"
@@ -59,7 +55,6 @@
           </button>
         </div>
         } @else {
-        <!-- Wyświetlanie nazwy z ikoną edycji (Ołówek) -->
         <div class="flex items-center gap-1.5 justify-center">
           <h2 class="m-0 text-app-text text-center text-2xl font-extrabold leading-8 tracking-tight">{{ name() }}</h2>
           <button type="button" (click)="startEditName()"
@@ -75,7 +70,6 @@
       </div>
     </section>
 
-    <!-- Karta 1: SPIŻARNIA I DOM -->
     <section
       class="relative p-4 flex flex-col gap-3 w-full rounded-3xl border border-app-border bg-app-surface shadow-sm backdrop-blur-md transition-colors duration-200"
       [class.z-50]="isDietaryPreferenceDropdownOpen()">
@@ -157,7 +151,7 @@
           <span class="flex items-center gap-2">
             <span
               class="px-2.5 py-0.5 rounded-full border border-app-border bg-app-bg text-app-text text-xs font-bold flex items-center gap-1.5 shadow-2xs">
-              {{ selectedDietaryPreferenceOption.key | t:selectedDietaryPreferenceOption.label }}
+              {{ selectedDietLabel() }}
             </span>
             <svg lucideChevronRight [size]="14" class="text-app-muted transition-transform duration-200"
               [class.rotate-90]="isDietaryPreferenceDropdownOpen()"></svg>
@@ -170,21 +164,23 @@
         <div
           class="absolute right-0 top-12 z-40 w-48 bg-app-surface border border-app-border rounded-2xl shadow-xl p-1.5 flex flex-col gap-1 animate-in fade-in zoom-in-95"
           (click)="$event.stopPropagation()">
-          @for (option of dietaryPreferenceOptions; track option.value) {
-          <button type="button" (click)="selectDietaryPreference(option.value)"
+          @for (diet of diets(); track diet.id) {
+          <button type="button" (click)="selectDietaryPreference(diet.id)"
             class="flex items-center justify-between px-3 py-2 rounded-xl border-none text-xs font-semibold cursor-pointer transition-all active:scale-98"
-            [class.bg-app-brand/15]="dietaryPreference() === option.value"
-            [class.text-app-brand]="dietaryPreference() === option.value"
-            [class.font-bold]="dietaryPreference() === option.value"
-            [class.bg-transparent]="dietaryPreference() !== option.value"
-            [class.text-app-text]="dietaryPreference() !== option.value"
-            [class.hover:bg-app-surface-variant]="dietaryPreference() !== option.value"
-            [attr.aria-pressed]="dietaryPreference() === option.value">
-            <span>{{ option.key | t:option.label }}</span>
-            @if (dietaryPreference() === option.value) {
+            [class.bg-app-brand/15]="selectedDietId() === diet.id"
+            [class.text-app-brand]="selectedDietId() === diet.id"
+            [class.font-bold]="selectedDietId() === diet.id"
+            [class.bg-transparent]="selectedDietId() !== diet.id"
+            [class.text-app-text]="selectedDietId() !== diet.id"
+            [class.hover:bg-app-surface-variant]="selectedDietId() !== diet.id"
+            [attr.aria-pressed]="selectedDietId() === diet.id">
+            <span>{{ diet.name }}</span>
+            @if (selectedDietId() === diet.id) {
             <svg lucideCheck [size]="14" class="text-app-brand"></svg>
             }
           </button>
+          } @empty {
+          <span class="px-3 py-2 text-xs text-app-muted">Ładowanie diet...</span>
           }
         </div>
         }
@@ -218,6 +214,7 @@
         </button>
       </div>
 
+      <!-- Wybór języka -->
       <div class="relative w-full">
         <div class="flex items-center justify-between w-full py-1 cursor-pointer select-none"
           (click)="toggleLanguageDropdown($event)">
@@ -274,25 +271,6 @@
         }
       </div>
 
-      <!-- Jednostki miar -->
-      <div class="flex items-center justify-between w-full py-1 cursor-pointer" routerLink="/jednostki">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-app-brand/15 flex items-center justify-center shrink-0">
-            <svg lucideRuler [size]="18" class="text-app-brand"></svg>
-          </div>
-          <span class="text-sm font-semibold text-app-text">
-            {{ 'profile.units' | t:'Jednostki miar' }}
-          </span>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-full border border-app-border bg-app-bg text-app-text text-xs font-bold">
-            {{ 'profile.unitsMetric' | t:'Metryczne' }}
-          </span>
-          <svg lucideChevronRight [size]="14" class="text-app-muted"></svg>
-        </div>
-      </div>
-
       <!-- Zainstaluj aplikację (PWA) -->
       @if (pwaInstall.canShowInstall()) {
       <div class="flex flex-col w-full">
@@ -347,8 +325,6 @@
         {{ 'profile.sectionHelp' | t:'POMOC I KONTO' }}
       </span>
 
-      <!-- PRZED: <div ... routerLink="/pomoc"> -->
-      <!-- PO: Otwiera nasz nowy arkusz -->
       <div class="flex items-center justify-between w-full py-1 cursor-pointer" (click)="isHelpSheetOpen.set(true)">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-app-brand/15 flex items-center justify-center shrink-0">
@@ -374,10 +350,10 @@
       </div>
     </section>
 
-    <!-- Przycisk wylogowania -->
+    <!-- Przycisk wylogowania otwierający modal -->
     <button type="button"
       class="h-12 w-full rounded-full border border-rose-200 dark:border-rose-500/20 bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-100/90 dark:hover:bg-rose-900/40 text-rose-800 dark:text-rose-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer mt-1 active:scale-[0.98] transition-all"
-      (click)="logout()">
+      (click)="openLogoutModal()">
       <svg lucideLogOut [size]="16" class="text-rose-800 dark:text-rose-200"></svg>
       <span>{{ 'profile.logout' | t:'Wyloguj się' }}</span>
     </button>
@@ -389,5 +365,17 @@
   }
   @if (isHelpSheetOpen()) {
   <app-help-faq-sheet [userEmail]="email()" [userName]="name()" (closeSheet)="isHelpSheetOpen.set(false)" />
+  }
+
+  @if (isLogoutModalOpen()) {
+  <app-confirm-modal
+    [title]="'profile.logoutTitle' | t:'Wylogowanie'"
+    [message]="'profile.logoutMessage' | t:'Czy na pewno chcesz się wylogować ze spiżarni?'"
+    [confirmText]="'profile.logoutConfirm' | t:'Wyloguj się'"
+    [cancelText]="'common.cancel' | t:'Anuluj'"
+    [isDestructive]="true"
+    (confirm)="performLogout()"
+    (cancel)="closeLogoutModal()"
+  />
   }
 </main>
