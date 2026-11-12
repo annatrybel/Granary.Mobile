@@ -10,15 +10,13 @@ import {
   ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ProductItem } from '../../../core/db/app-database';
-import { ProductDetailUpdatePayload, APP_ICONS, SwipeToCloseDirective } from '@granary/shared';
-import { PantryService } from '../../../core/services/pantry.service';
+import { ProductDetailUpdatePayload, APP_ICONS, SwipeToCloseDirective, compressAndConvertToJpeg, readFileAsDataUrl, extractApiError } from '@granary/shared';
+import { PantryService } from '../../services/pantry.service';
 import { TranslatePipe } from '@granary/shared';
 import { TranslationService } from '@granary/shared';
 import { MediaUrlPipe } from '@granary/shared';
-import { getHttpErrorMessage } from '../../../core/utils/http-error-message.util';
-
-import { compressAndConvertToJpeg } from '../../../core/utils/image-compressor.util';
 
 export interface LocationOption {
   key: 'Lodówka' | 'Zamrażarka' | 'Spiżarnia';
@@ -40,7 +38,7 @@ export interface ProductDetailSheetSavePayload extends ProductDetailUpdatePayloa
 @Component({
   selector: 'app-product-detail-sheet',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, MediaUrlPipe, APP_ICONS, SwipeToCloseDirective],
+  imports: [CommonModule, FormsModule, TranslatePipe, MediaUrlPipe, APP_ICONS, SwipeToCloseDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-detail-sheet.component.html',
   styleUrl: './product-detail-sheet.component.scss'
@@ -78,10 +76,33 @@ export class ProductDetailSheetComponent implements OnInit {
   detailImageUrl = signal<string | null>(null);
   isGeneratingImage = signal<boolean>(false);
   showImageActions = signal<boolean>(false);
+
+  get isCustomProduct(): boolean {
+    return this.product().isCustom;
+  }
+
+  readonly allowedUnits = computed(() => {
+    if (this.isCustomProduct) {
+      return ['szt.', 'g', 'ml', 'op.', 'kg', 'l'];
+    }
+    const base = (this.product().unit || 'szt.').toLowerCase().replace('.', '').trim();
+    if (base === 'g' || base === 'kg') return ['g', 'kg'];
+    if (base === 'ml' || base === 'l') return ['ml', 'l'];
+    return [this.product().unit || 'szt.'];
+  });
+
+  readonly quantityStep = computed(() => {
+    const u = this.detailUnit().toLowerCase().replace('.', '').trim();
+    if (u === 'g' || u === 'ml') return 50;
+    if (u === 'kg' || u === 'l') return 0.5;
+    return 1;
+  });
+
   readonly selectedCategory = computed(() => {
     const categoryName = this.detailCategoryName().toLowerCase();
     return this.categories().find(category => category.name.toLowerCase() === categoryName) ?? null;
   });
+
   readonly categoryImageUrl = computed(() => {
     const selectedCategory = this.selectedCategory();
     if (selectedCategory) return selectedCategory.imageUrl ?? null;
@@ -90,11 +111,8 @@ export class ProductDetailSheetComponent implements OnInit {
       ? this.product().categoryImageUrl ?? null
       : null;
   });
-  readonly hasDisplayedImage = computed(() => !!(this.detailImageUrl() || this.categoryImageUrl()));
 
-  get isCustomProduct(): boolean {
-    return this.product().isCustom;
-  }
+  readonly hasDisplayedImage = computed(() => !!(this.detailImageUrl() || this.categoryImageUrl()));
 
   ngOnInit(): void {
     if (this.categories().length === 0) {
@@ -111,9 +129,6 @@ export class ProductDetailSheetComponent implements OnInit {
     this.detailLocation.set(loc);
 
     this.detailCategoryName.set(item.categoryName || 'Inne');
-    this.detailQuantity.set(Number(item.quantity) || 1);
-    this.detailUnit.set(item.unit || 'szt.');
-
     this.detailImageUrl.set(item.imageUrl || null);
 
     if (item.expirationDate) {
@@ -123,10 +138,76 @@ export class ProductDetailSheetComponent implements OnInit {
       d.setDate(d.getDate() + (item.expiryDays ?? 7));
       this.detailExpirationDate.set(d.toISOString().split('T')[0]);
     }
+
+    const rawQty = Number(item.quantity) || 1;
+    const baseUnit = (item.unit || 'szt.').toLowerCase().replace('.', '').trim();
+
+    if (baseUnit === 'g' && rawQty >= 1000) {
+      this.detailQuantity.set(Math.round((rawQty / 1000) * 100) / 100);
+      this.detailUnit.set('kg');
+    } else if (baseUnit === 'ml' && rawQty >= 1000) {
+      this.detailQuantity.set(Math.round((rawQty / 1000) * 100) / 100);
+      this.detailUnit.set('l');
+    } else {
+      this.detailQuantity.set(rawQty);
+      this.detailUnit.set(item.unit || 'szt.');
+    }
   }
 
-  changeQuantity(delta: number): void {
-    this.detailQuantity.update(q => Math.max(1, q + delta));
+  changeQuantity(direction: number): void {
+    const step = this.quantityStep();
+    this.detailQuantity.update(q => {
+      let next = q + (direction * step);
+
+      if (q === 1 && direction > 0 && step >= 50) {
+        next = step;
+      }
+
+      const min = step >= 1 ? 1 : 0.1;
+      return Math.max(min, Math.round(next * 100) / 100);
+    });
+  }
+
+  onQuantityInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const val = parseFloat(input.value.replace(',', '.'));
+    if (!isNaN(val) && val > 0) {
+      this.detailQuantity.set(val);
+    }
+  }
+
+  onQuantityBlur(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const val = parseFloat(input.value.replace(',', '.'));
+    const min = this.quantityStep() >= 1 ? 1 : 0.1;
+    if (isNaN(val) || val <= 0) {
+      this.detailQuantity.set(min);
+      input.value = min.toString();
+    } else {
+      const rounded = Math.round(val * 100) / 100;
+      this.detailQuantity.set(rounded);
+      input.value = rounded.toString();
+    }
+  }
+
+  onUnitChange(newUnit: string): void {
+    const oldUnit = this.detailUnit().toLowerCase().replace('.', '').trim();
+    const nextUnit = newUnit.toLowerCase().replace('.', '').trim();
+    if (oldUnit === nextUnit) return;
+
+    const currentVal = this.detailQuantity();
+
+    if (oldUnit === 'g' && nextUnit === 'kg') {
+      this.detailQuantity.set(Math.max(0.1, Math.round((currentVal / 1000) * 100) / 100));
+    } else if (oldUnit === 'kg' && nextUnit === 'g') {
+      this.detailQuantity.set(Math.round(currentVal * 1000));
+    } else if (oldUnit === 'ml' && nextUnit === 'l') {
+      this.detailQuantity.set(Math.max(0.1, Math.round((currentVal / 1000) * 100) / 100));
+    } else if (oldUnit === 'l' && nextUnit === 'ml') {
+      this.detailQuantity.set(Math.round(currentVal * 1000));
+    }
+
+    this.detailUnit.set(newUnit);
   }
 
   addDaysToExpiry(days: number): void {
@@ -158,7 +239,7 @@ export class ProductDetailSheetComponent implements OnInit {
       },
       error: (err) => {
         this.isGeneratingImage.set(false);
-        const msg = getHttpErrorMessage(err, 'Nie udało się wygenerować zdjęcia produktu.');
+        const msg = extractApiError(err, 'Nie udało się wygenerować zdjęcia produktu.');
         alert(msg);
         this.cdr.markForCheck();
       }
@@ -195,16 +276,9 @@ export class ProductDetailSheetComponent implements OnInit {
 
     try {
       const compressedFile = await compressAndConvertToJpeg(file);
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        if (typeof e.target?.result === 'string') {
-          this.detailImageUrl.set(e.target.result);
-          this.showImageActions.set(false);
-        }
-        this.cdr.markForCheck();
-      };
-      reader.readAsDataURL(compressedFile);
+      this.detailImageUrl.set(await readFileAsDataUrl(compressedFile));
+      this.showImageActions.set(false);
+      this.cdr.markForCheck();
     } catch (error) {
       console.error('Błąd kompresji zdjęcia w szczegółach produktu:', error);
       alert('Nie udało się przetworzyć wybranego zdjęcia.');
@@ -214,11 +288,25 @@ export class ProductDetailSheetComponent implements OnInit {
   }
 
   onSave(): void {
+    let finalQty = this.detailQuantity();
+    const currentUnit = this.detailUnit().toLowerCase().replace('.', '').trim();
+    let finalUnit = this.detailUnit();
+
+    if (!this.isCustomProduct) {
+      if (currentUnit === 'kg') {
+        finalQty = Math.round(finalQty * 1000);
+        finalUnit = 'g';
+      } else if (currentUnit === 'l') {
+        finalQty = Math.round(finalQty * 1000);
+        finalUnit = 'ml';
+      }
+    }
+
     const selectedCategory = this.selectedCategory();
     this.save.emit({
       locationName: this.detailLocation(),
-      quantity: this.detailQuantity(),
-      unit: this.detailUnit(),
+      quantity: finalQty,
+      unit: finalUnit,
       expirationDate: this.detailExpirationDate(),
       categoryName: this.detailCategoryName(),
       categoryId: selectedCategory?.id,

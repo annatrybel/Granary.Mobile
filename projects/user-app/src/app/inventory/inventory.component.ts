@@ -1,32 +1,30 @@
-import { Component, signal, computed, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Component, signal, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { PantryService } from '../core/services/pantry.service';
+import { PantryService } from './services/pantry.service';
 import { ProductItem } from '../core/db/app-database';
-import { CatalogProductDto, APP_ICONS } from '@granary/shared';
-import { compressAndConvertToJpeg } from '../core/utils/image-compressor.util';
+import { APP_ICONS, ConfirmModalComponent, TranslatePipe } from '@granary/shared';
 
-import { ConfirmDeleteModalComponent } from '@granary/shared';
-import { CatalogSearchBarComponent } from '../shared/components/catalog-search-bar/catalog-search-bar.component';
 import { InventoryCardComponent } from './components/inventory-card/inventory-card.component';
 import { InventoryRecipeBarComponent } from './components/inventory-recipe-bar/inventory-recipe-bar.component';
 import {
   ProductDetailSheetComponent,
   ProductDetailSheetSavePayload
 } from './components/product-detail-sheet/product-detail-sheet.component';
-import { TranslatePipe } from '@granary/shared';
-import { getHttpErrorMessage } from '../core/utils/http-error-message.util';
+import { CatalogBrowseSheetComponent } from './components/catalog-browse-sheet/catalog-browse-sheet.component';
 
 @Component({
   selector: 'app-inventory',
   standalone: true,
   imports: [
     CommonModule,
-    ConfirmDeleteModalComponent,
-    CatalogSearchBarComponent,
+    FormsModule,
+    ConfirmModalComponent,
     InventoryCardComponent,
     InventoryRecipeBarComponent,
     ProductDetailSheetComponent,
+    CatalogBrowseSheetComponent,
     TranslatePipe,
     APP_ICONS,
   ],
@@ -34,15 +32,14 @@ import { getHttpErrorMessage } from '../core/utils/http-error-message.util';
   templateUrl: './inventory.component.html'
 })
 export class InventoryComponent {
-  private router = inject(Router);
-  private pantryService = inject(PantryService);
-  private cdr = inject(ChangeDetectorRef);
+  private readonly router = inject(Router);
+  protected readonly pantryService = inject(PantryService);
 
-  selectedLocation = signal<string>('all');
-  selectedIds = signal<Set<string>>(new Set());
+  readonly searchQuery = signal<string>('');
+  readonly selectedLocation = signal<string>('all');
+  readonly selectedIds = signal<Set<string>>(new Set());
 
-  // Stan analizy zdjęcia przez Groq AI
-  isAnalyzingImage = signal<boolean>(false);
+  readonly isCatalogSheetOpen = signal<boolean>(false);
 
   readonly locationFilters = [
     { key: 'all', label: 'Wszystko' },
@@ -51,21 +48,30 @@ export class InventoryComponent {
     { key: 'Spiżarnia', label: 'Spiżarnia' }
   ];
 
-  productToDelete = signal<ProductItem | null>(null);
-  activeProductForDetails = signal<ProductItem | null>(null);
+  readonly productToDelete = signal<ProductItem | null>(null);
+  readonly activeProductForDetails = signal<ProductItem | null>(null);
 
-  products = this.pantryService.products;
+  readonly products = this.pantryService.products;
 
-  filteredItems = computed(() => {
+  readonly filteredItems = computed(() => {
     const loc = this.selectedLocation();
-    const all = this.products();
-    if (loc === 'all') return all;
-    return all.filter(item => item.locationName === loc);
+    const query = this.searchQuery().trim().toLowerCase();
+    let items = this.products();
+
+    if (loc !== 'all') {
+      items = items.filter(item => item.locationName === loc);
+    }
+
+    if (query) {
+      items = items.filter(p => p.name.toLowerCase().includes(query));
+    }
+
+    return items;
   });
 
-  selectedCount = computed(() => this.selectedIds().size);
+  readonly selectedCount = computed(() => this.selectedIds().size);
 
-  selectedNames = computed(() => {
+  readonly selectedNames = computed(() => {
     const ids = this.selectedIds();
     return this.products()
       .filter(item => ids.has(item.id))
@@ -75,86 +81,6 @@ export class InventoryComponent {
 
   setLocation(key: string): void {
     this.selectedLocation.update(current => current === key && key !== 'all' ? 'all' : key);
-  }
-
-  async onPhotoCaptured(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    this.isAnalyzingImage.set(true);
-    this.cdr.markForCheck();
-
-    try {
-      const preparedFile = await compressAndConvertToJpeg(file);
-
-      this.pantryService.recognizeProductFromImage(preparedFile).subscribe({
-        next: (recognized) => {
-          this.isAnalyzingImage.set(false);
-
-          this.pantryService.addProduct({
-            name: recognized.name,
-            isCustom: true,
-            category: recognized.categoryName.toLowerCase(),
-            categoryName: recognized.categoryName,
-            locationName: recognized.suggestedLocation || 'Lodówka',
-            imageUrl: recognized.imageUrl, // Zapisane na serwerze zdjęcie
-            quantity: 1,
-            unit: recognized.defaultUnit || 'szt.',
-            expiryDays: recognized.estimatedExpiryDays || 7
-          });
-
-          input.value = '';
-          this.cdr.markForCheck();
-        },
-        error: (err: unknown) => {
-          this.isAnalyzingImage.set(false);
-          input.value = '';
-          this.cdr.markForCheck();
-          alert(getHttpErrorMessage(err, 'Nie udało się rozpoznać produktu na zdjęciu.'));
-        }
-      });
-    } catch (compressionError) {
-      console.error('Błąd kompresji zdjęcia:', compressionError);
-      this.isAnalyzingImage.set(false);
-      input.value = '';
-      this.cdr.markForCheck();
-      alert('Nie udało się przygotować formatu zdjęcia do wysłania.');
-    }
-  }
-
-  onSelectSuggestion(product: CatalogProductDto): void {
-    this.pantryService.addProduct({
-      catalogProductId: product.id,
-      isCustom: false,
-      name: product.name,
-      category: 'ogolne',
-      categoryName: product.categoryName || 'Inne',
-      categoryImageUrl: product.categoryImageUrl ?? null,
-      locationName: this.selectedLocation() !== 'all' ? this.selectedLocation() : 'Lodówka',
-      imageUrl: product.imageUrl,
-      quantity: 1,
-      unit: product.defaultUnit || 'szt.',
-      expiryDays: 7
-    });
-  }
-
-  onAddCustomProduct(name?: string): void {
-    const customName = (name || '').trim();
-    if (!customName) return;
-
-    this.pantryService.addProduct({
-      name: customName,
-      isCustom: true, 
-      catalogProductId: null,
-      category: 'ogolne',
-      categoryName: 'Inne',
-      locationName: this.selectedLocation() !== 'all' ? this.selectedLocation() : 'Lodówka',
-      imageUrl: null,
-      quantity: 1,
-      unit: 'szt.',
-      expiryDays: 7
-    });
   }
 
   isSelected(id: string): boolean {
@@ -209,10 +135,7 @@ export class InventoryComponent {
   }
 
   deleteProductFromDetails(item: ProductItem): void {
-    void this.pantryService.deleteProduct(item.id).then(() => this.closeDetails()).catch(error => {
-      console.error('Nie udało się usunąć produktu:', error);
-      alert('Nie udało się usunąć produktu. Spróbuj ponownie.');
-    });
+    this.productToDelete.set(item);
   }
 
   askRemoveItem(item: ProductItem, event?: Event): void {
@@ -228,12 +151,19 @@ export class InventoryComponent {
   confirmDelete(): void {
     const item = this.productToDelete();
     if (item) {
-      this.pantryService.deleteProduct(item.id);
+      void this.pantryService.deleteProduct(item.id).then(() => {
+        this.closeDetails(); 
+      }).catch(error => {
+        console.error('Nie udało się usunąć produktu:', error);
+        alert('Nie udało się usunąć produktu. Spróbuj ponownie.');
+      });
+
       this.selectedIds.update(ids => {
         const copy = new Set(ids);
         copy.delete(item.id);
         return copy;
       });
+
       this.productToDelete.set(null);
     }
   }

@@ -1,0 +1,21 @@
+:host {
+  --sheet-z-backdrop: 70;
+  --sheet-z: 80;
+  --sheet-max-width: 560px;
+  --sheet-height: 85vh;
+  --sheet-min-height: 85vh;
+  --sheet-max-height: 85vh;
+}
+
+:host ::ng-deep .sheet-container,
+.sheet-container {
+  height: 85vh !important;
+  min-height: 85vh !important;
+  max-height: 85vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.sheet-header {
+  touch-action: none;
+}

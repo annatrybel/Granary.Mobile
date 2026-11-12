@@ -1,14 +1,12 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ProductItem } from '../../../core/db/app-database';
-import { TranslatePipe, APP_ICONS } from '@granary/shared';
-import { MediaUrlPipe } from '@granary/shared';
-
+import { TranslatePipe, APP_ICONS, MediaUrlPipe, PrettyUnitPipe } from '@granary/shared';
 
 @Component({
   selector: 'app-inventory-card',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, MediaUrlPipe, APP_ICONS],
+  imports: [CommonModule, TranslatePipe, MediaUrlPipe, PrettyUnitPipe, APP_ICONS],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './inventory-card.component.html'
 })
@@ -31,7 +29,6 @@ export class InventoryCardComponent {
       image.src = categoryImageUrl;
       return;
     }
-    image.dataset['imageSource'] = 'placeholder';
     image.dataset['imageSource'] = 'placeholder';
     image.src = '/icons/food-placeholder.svg';
   }
