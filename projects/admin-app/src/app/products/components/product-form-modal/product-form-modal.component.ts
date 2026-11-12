@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, inject, input, output, signal, OnIn
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminModalComponent } from '../../../shared/components/admin-modal/admin-modal.component';
 import { AdminImagePickerComponent } from '../../../shared/components/admin-image-picker/admin-image-picker.component';
-import { extractApiError } from '../../../shared/utils/api-error';
+import { extractApiError } from '@granary/shared';
 import { AdminProductsService, CatalogProductDto, CategoryDto } from '../../services/admin-products.service';
 
 type ProductControl = 'name' | 'defaultUnit' | 'defaultShelfLifeDays' | 'categoryId';

@@ -9,6 +9,7 @@ export interface UserDto {
   roleId: string;
   roleName: string;
   isLocked: boolean;
+  emailConfirmed?: boolean;
   invitationCode?: string;
 }
 
@@ -49,4 +50,6 @@ export class AdminUsersService {
 
   lockUser = (id: string) => this.http.post(`${this.url}/lock-user/${id}`, {});
   unlockUser = (id: string) => this.http.post(`${this.url}/unlock-user/${id}`, {});
+
+  resendSetupLink = (id: string) => this.http.post(`${this.url}/resend-setup-link/${id}`, {});
 }

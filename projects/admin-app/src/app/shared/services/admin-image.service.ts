@@ -3,12 +3,6 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { API_BASE_URL } from '@granary/shared';
 
-interface GenerateImageResponse {
-  success: boolean;
-  imageUrl?: string;
-  message?: string;
-}
-
 export type AdminImageKind = 'product' | 'recipe';
 
 @Injectable({ providedIn: 'root' })
@@ -18,15 +12,23 @@ export class AdminImageService {
 
   generate(kind: AdminImageKind, name: string): Observable<string> {
     if (kind === 'product') {
-      return this.http.post<string>(`${this.apiBaseUrl}/pantry/items/generate-product-image`, { name });
+      return this.http.post<any>(`${this.apiBaseUrl}/pantry/items/generate-product-image`, { name }).pipe(
+        map(res => {
+          const url = res?.imageUrl || (typeof res === 'string' ? res : null);
+          if (!url) throw new Error(res?.message || 'Nie udało się wygenerować zdjęcia produktu.');
+          return url;
+        })
+      );
     }
 
-    return this.http.post<GenerateImageResponse>(`${this.apiBaseUrl}/recipes/generate-image`, { title: name }).pipe(
+    return this.http.post<any>(`${this.apiBaseUrl}/recipes/generate-image`, { title: name }).pipe(
       map(res => {
-        if (!res.success || !res.imageUrl) {
-          throw new Error(res.message || 'Nie udało się wygenerować obrazu.');
+        // Obsługujemy zarówno { imageUrl: "..." } jak i zwykły string
+        const url = res?.imageUrl || (typeof res === 'string' ? res : null);
+        if (!url) {
+          throw new Error(res?.message || 'Nie udało się wygenerować obrazu.');
         }
-        return res.imageUrl;
+        return url;
       })
     );
   }

@@ -1,7 +1,6 @@
 import { Component, ChangeDetectionStrategy, inject, input, output, signal } from '@angular/core';
-import { APP_ICONS, MediaUrlPipe } from '@granary/shared';
+import { APP_ICONS, MediaUrlPipe, extractApiError, readFileAsDataUrl, validateImageFile } from '@granary/shared';
 import { AdminImageKind, AdminImageService } from '../../services/admin-image.service';
-import { extractApiError } from '../../utils/api-error';
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -74,33 +73,26 @@ export class AdminImagePickerComponent {
   readonly isGenerating = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
-  onFileChange(event: Event): void {
+  async onFileChange(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
 
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      this.errorMessage.set('Wybierz plik graficzny.');
-      return;
-    }
-
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      this.errorMessage.set('Plik jest za duży (maksymalnie 5 MB).');
+    const validationError = validateImageFile(file, MAX_FILE_SIZE_BYTES);
+    if (validationError) {
+      this.errorMessage.set(validationError);
       return;
     }
 
     this.errorMessage.set(null);
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        this.valueChange.emit(reader.result);
-      }
-    };
-    reader.onerror = () => this.errorMessage.set('Nie udało się odczytać pliku.');
-    reader.readAsDataURL(file);
+    try {
+      this.valueChange.emit(await readFileAsDataUrl(file));
+    } catch {
+      this.errorMessage.set('Nie udało się odczytać pliku.');
+    }
   }
 
   generate(): void {

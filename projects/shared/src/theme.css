@@ -3,6 +3,7 @@
 @theme {
   --color-app-bg: var(--app-bg);
   --color-app-surface: var(--app-surface);
+  --color-app-surface-hover: var(--app-surface-hover);
   --color-app-surface-variant: var(--app-surface-variant);
   --color-app-border: var(--app-border);
   --color-app-text: var(--app-text);
@@ -11,8 +12,10 @@
 }
 
 :root {
+  color-scheme: light;
   --app-bg: #FAF9F5;
   --app-surface: #FFFFFF;
+  --app-surface-hover: #F7F6F0;
   --app-surface-variant: #F3F1EB;
   --app-border: rgba(229, 229, 229, 0.9);
   --app-text: #171717;
@@ -21,8 +24,10 @@
 }
 
 .dark {
+  color-scheme: dark; /* Automatycznie przyciemnia paski przewijania i natywne kontrolki */
   --app-bg: #22251E;
   --app-surface: #2D3128;
+  --app-surface-hover: #353A2F;
   --app-surface-variant: #383D32;
   --app-border: rgba(255, 255, 255, 0.12);
   --app-text: #F7F8F4;

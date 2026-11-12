@@ -8,12 +8,14 @@ export interface AdminCategory {
   name: string;
   imageUrl: string | null;
   displayOrder: number;
+  isPantryStaple: boolean; 
 }
 
 export interface AdminCategoryUpdate {
   name: string;
   displayOrder: number;
   imageUrl: string | null;
+  isPantryStaple: boolean; 
 }
 
 @Injectable({ providedIn: 'root' })
@@ -35,6 +37,7 @@ export class AdminCategoriesService {
     formData.append('Name', value.name);
     formData.append('DisplayOrder', String(value.displayOrder));
     formData.append('ImageUrl', value.imageUrl ?? '');
+    formData.append('IsPantryStaple', String(value.isPantryStaple)); // <-- PRZEKAZANIE DO BACKENDU
     formData.append('ImageFile', imageFile);
     return this.http.put<AdminCategory>(`${this.categoriesUrl}/${id}`, formData);
   }

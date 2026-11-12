@@ -1,17 +1,27 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AdminProductsService, CatalogProductDto, CategoryDto } from './services/admin-products.service';
+import { 
+  AdminProductsService, 
+  CatalogProductDto, 
+  CategoryDto, 
+  ProductOriginFilter 
+} from './services/admin-products.service';
 import { AdminSearchBarComponent } from '../shared/components/admin-search-bar/admin-search-bar.component';
 import { ProductFormModalComponent } from './components/product-form-modal/product-form-modal.component';
-import { extractApiError } from '../shared/utils/api-error';
-import { APP_ICONS } from '@granary/shared';
-
+import { APP_ICONS, extractApiError, ConfirmModalComponent } from '@granary/shared'; 
 
 @Component({
   selector: 'app-admin-products',
   standalone: true,
-  imports: [CommonModule, FormsModule, AdminSearchBarComponent, ProductFormModalComponent, APP_ICONS],
+  imports: [
+    CommonModule, 
+    FormsModule, 
+    AdminSearchBarComponent, 
+    ProductFormModalComponent, 
+    ConfirmModalComponent,
+    APP_ICONS
+  ],
   templateUrl: './admin-products.component.html',
   styleUrl: './admin-products.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -26,11 +36,14 @@ export class AdminProductsComponent implements OnInit {
   readonly isLoading = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
 
-  /** `undefined` = modal zamknięty, `null` = dodawanie, obiekt = edycja. */
   readonly editedProduct = signal<CatalogProductDto | null | undefined>(undefined);
+  
+  readonly productToDelete = signal<CatalogProductDto | null>(null);
 
   readonly searchQuery = signal<string>('');
   readonly selectedCategoryId = signal<string>('all');
+  readonly selectedProductType = signal<ProductOriginFilter>('all');
+
   readonly pageNumber = signal<number>(1);
   readonly pageSize = signal<number>(10);
 
@@ -40,7 +53,7 @@ export class AdminProductsComponent implements OnInit {
       val: this.totalCount(),
       sub: 'Zgodne z aktualnymi filtrami',
       icon: 'package',
-      iconBg: 'bg-emerald-50 text-emerald-700'
+      iconBg: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800/40'
     },
     {
       label: 'Produkty użytkowników',
@@ -48,7 +61,7 @@ export class AdminProductsComponent implements OnInit {
       sub: 'Własne pozycje dodane przez użytkowników',
       badge: 'Własne',
       icon: 'clock',
-      iconBg: 'bg-amber-50 text-amber-700'
+      iconBg: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-100 dark:border-amber-800/40'
     }
   ]);
 
@@ -89,18 +102,16 @@ export class AdminProductsComponent implements OnInit {
     this.errorMessage.set(null);
 
     this.productsService
-      .getProducts(this.pageNumber(), this.pageSize(), this.searchQuery().trim(), this.selectedCategoryId())
+      .getProducts(
+        this.pageNumber(), 
+        this.pageSize(), 
+        this.searchQuery().trim(), 
+        this.selectedCategoryId(),
+        this.selectedProductType()
+      )
       .subscribe({
         next: (result) => {
           this.isLoading.set(false);
-
-          const lastPage = Math.max(1, Math.ceil(result.totalCount / this.pageSize()));
-          if (this.pageNumber() > lastPage) {
-            this.pageNumber.set(lastPage);
-            this.loadProducts();
-            return;
-          }
-
           this.products.set(result.items ?? []);
           this.totalCount.set(result.totalCount ?? 0);
           this.customProductsCount.set(result.customProductsCount ?? 0);
@@ -153,24 +164,27 @@ export class AdminProductsComponent implements OnInit {
     this.loadProducts();
   }
 
-  deleteProduct(product: CatalogProductDto): void {
-    if (!confirm(`Czy na pewno usunąć "${product.name}" z katalogu?`)) return;
+  askDeleteProduct(product: CatalogProductDto): void {
+    this.productToDelete.set(product);
+  }
 
-    this.productsService.deleteProduct(product.id).subscribe({
-      next: () => this.loadProducts(),
-      error: (err) => alert(extractApiError(err, 'Błąd usuwania produktu.'))
+  cancelDelete(): void {
+    this.productToDelete.set(null);
+  }
+
+  confirmDelete(): void {
+    const target = this.productToDelete();
+    if (!target) return;
+
+    this.productsService.deleteProduct(target.id).subscribe({
+      next: () => {
+        this.productToDelete.set(null);
+        this.loadProducts();
+      },
+      error: (err) => {
+        this.productToDelete.set(null);
+        this.errorMessage.set(extractApiError(err, 'Błąd usuwania produktu.'));
+      }
     });
-  }
-
-  getCategoryBadgeClass(categoryName?: string): string {
-    const c = categoryName?.toLowerCase() || '';
-    if (c.includes('nabiał')) return 'bg-purple-100 text-purple-800 border-purple-200';
-    if (c.includes('pieczywo')) return 'bg-amber-100 text-amber-800 border-amber-200';
-    if (c.includes('warzyw') || c.includes('owoc')) return 'bg-[#BEEB1E]/40 text-[#364900] border-[#BEEB1E]';
-    if (c.includes('przetwory')) return 'bg-rose-100 text-rose-800 border-rose-200';
-    return 'bg-neutral-100 text-neutral-700 border-neutral-200';
-  }
-  exportDatabase(): void {
-    console.log('Eksportowanie bazy produktów do CSV...');
   }
 }

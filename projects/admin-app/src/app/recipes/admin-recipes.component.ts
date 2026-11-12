@@ -1,16 +1,27 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AdminRecipesService, AdminRecipeItem, AdminRecipeKpis } from './services/admin-recipes.service';
-import { ConfirmDeleteModalComponent, APP_ICONS, DietaryPreference, DIETARY_PREFERENCE_OPTIONS } from '@granary/shared';
+import { 
+  AdminRecipesService, 
+  AdminRecipeItem, 
+  AdminRecipeKpis, 
+  DietDto 
+} from './services/admin-recipes.service';
+import { ConfirmModalComponent, APP_ICONS } from '@granary/shared';
 import { AdminSearchBarComponent } from '../shared/components/admin-search-bar/admin-search-bar.component';
 import { RecipeFormModalComponent } from './components/recipe-form-modal/recipe-form-modal.component';
-
 
 @Component({
   selector: 'app-admin-recipes',
   standalone: true,
-  imports: [CommonModule, FormsModule, ConfirmDeleteModalComponent, AdminSearchBarComponent, RecipeFormModalComponent, APP_ICONS],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ConfirmModalComponent,
+    AdminSearchBarComponent,
+    RecipeFormModalComponent,
+    APP_ICONS
+  ],
   templateUrl: './admin-recipes.component.html',
   styleUrl: './admin-recipes.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -20,6 +31,7 @@ export class AdminRecipesComponent implements OnInit {
 
   readonly kpis = signal<AdminRecipeKpis | null>(null);
   readonly recipes = signal<AdminRecipeItem[]>([]);
+  readonly diets = signal<DietDto[]>([]);
   readonly totalCount = signal(0);
   readonly isLoading = signal(false);
   readonly errorMessage = signal<string | null>(null);
@@ -28,40 +40,11 @@ export class AdminRecipesComponent implements OnInit {
   readonly recipeIdToEdit = signal<string | null | undefined>(undefined);
 
   readonly searchQuery = signal('');
-  readonly selectedDiet = signal<DietaryPreference | null>(null);
-  readonly dietOptions = DIETARY_PREFERENCE_OPTIONS;
-  readonly selectedStatus = signal('all');
+  readonly selectedDietId = signal<string | null>(null);
+  readonly onlyNeedsAttention = signal(false);
+
   readonly pageNumber = signal(1);
   readonly pageSize = signal(10);
-
-  readonly kpiCards = computed(() => {
-    const k = this.kpis();
-    if (!k) return [];
-    return [
-      { 
-        label: 'Łącznie przepisów', 
-        val: k.totalRecipes, 
-        sub: `${k.officialRecipes} oficjalnych, ${k.communityRecipes} społeczności`, 
-        icon: 'book-open', 
-        iconBg: 'bg-emerald-50 text-emerald-700' 
-      },
-      { 
-        label: 'Średnia ocen', 
-        val: `${k.averageRating} / 5.0`, 
-        sub: `Na bazie ${k.totalReviews} opinii w aplikacji`, 
-        icon: 'star', 
-        iconBg: 'bg-amber-50 text-amber-600' 
-      },
-      { 
-        label: 'Do weryfikacji', 
-        val: k.pendingVerification, 
-        sub: 'Nowe propozycje od użytkowników', 
-        badge: 'Wymaga decyzji', 
-        icon: 'check-circle', 
-        iconBg: 'bg-amber-50 text-amber-700' 
-      }
-    ];
-  });
 
   readonly totalPages = computed(() => Math.ceil(this.totalCount() / this.pageSize()) || 1);
 
@@ -84,8 +67,16 @@ export class AdminRecipesComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.loadDiets();
     this.loadKpis();
     this.loadRecipes();
+  }
+
+  loadDiets(): void {
+    this.recipesService.getDiets().subscribe({
+      next: (data) => this.diets.set(data),
+      error: () => this.diets.set([])
+    });
   }
 
   loadKpis(): void {
@@ -101,8 +92,8 @@ export class AdminRecipesComponent implements OnInit {
 
     this.recipesService.getRecipes({
       search: this.searchQuery().trim(),
-      diet: this.selectedDiet(),
-      status: this.selectedStatus(),
+      dietId: this.selectedDietId(),
+      needsAttention: this.onlyNeedsAttention() ? true : null,
       pageNumber: this.pageNumber(),
       pageSize: this.pageSize()
     }).subscribe({
@@ -113,7 +104,7 @@ export class AdminRecipesComponent implements OnInit {
       },
       error: (err) => {
         this.isLoading.set(false);
-        this.errorMessage.set(err?.error?.detail || err?.error?.message || 'Błąd pobierania bazy przepisów.');
+        this.errorMessage.set(err?.error?.detail || err?.error?.message || 'Błąd pobierania bazy dań.');
       }
     });
   }
@@ -121,6 +112,11 @@ export class AdminRecipesComponent implements OnInit {
   onFilterChange(): void {
     this.pageNumber.set(1);
     this.loadRecipes();
+  }
+
+  toggleNeedsAttentionFilter(): void {
+    this.onlyNeedsAttention.update(v => !v);
+    this.onFilterChange();
   }
 
   goToPage(page: number | string): void {
@@ -154,6 +150,7 @@ export class AdminRecipesComponent implements OnInit {
 
   onRecipeSaved(): void {
     this.closeRecipeModal();
+    this.loadKpis();
     this.loadRecipes();
   }
 
@@ -174,20 +171,28 @@ export class AdminRecipesComponent implements OnInit {
         this.recipes.update(list => list.filter(r => r.id !== target.id));
         this.totalCount.update(c => Math.max(0, c - 1));
         this.recipeToDelete.set(null);
+        this.loadKpis();
       },
       error: (err) => {
-        alert(err?.error?.detail || 'Błąd usuwania przepisu.');
+        alert(err?.error?.detail || 'Błąd usuwania dania.');
         this.recipeToDelete.set(null);
       }
     });
-  }
-
-  exportDatabase(): void {
-    console.log('Eksportowanie bazy...');
   }
 
   openCreateRecipe(): void {
     this.recipeIdToEdit.set(null);
   }
 
+  getDietBadgeClass(code: string): string {
+    switch (code.toLowerCase()) {
+      case 'vegan': return 'bg-emerald-100 text-emerald-800';
+      case 'vegetarian': return 'bg-lime-100 text-lime-800';
+      case 'pescetarian': return 'bg-amber-100 text-amber-800';
+      case 'keto': return 'bg-purple-100 text-purple-800';
+      case 'gluten_free': return 'bg-sky-100 text-sky-800';
+      case 'lactose_free': return 'bg-orange-100 text-orange-800';
+      default: return 'bg-neutral-100 text-neutral-600';
+    }
+  }
 }

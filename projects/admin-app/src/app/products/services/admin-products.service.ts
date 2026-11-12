@@ -21,8 +21,9 @@ export interface CatalogProductsPage extends PagedResult<CatalogProductDto> {
 export interface CategoryDto {
   id: string;
   name: string;
-  iconName?: string;
+  imageUrl?: string | null;
   displayOrder?: number;
+  isPantryStaple?: boolean;
 }
 
 export interface ProductFormValue {
@@ -32,6 +33,8 @@ export interface ProductFormValue {
   defaultShelfLifeDays: number;
   categoryId: string;
 }
+
+export type ProductOriginFilter = 'all' | 'system' | 'custom';
 
 @Injectable({
   providedIn: 'root'
@@ -43,10 +46,30 @@ export class AdminProductsService {
   private readonly adminCatalogUrl = `${this.apiBaseUrl}/admin/catalog-products`;
   private readonly categoriesUrl = `${this.apiBaseUrl}/catalog-products/categories`;
 
-  getProducts(page: number, pageSize: number, search = '', categoryId?: string): Observable<CatalogProductsPage> {
-    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
-    if (search) params = params.set('search', search);
-    if (categoryId && categoryId !== 'all') params = params.set('categoryId', categoryId);
+  getProducts(
+    page: number, 
+    pageSize: number, 
+    search = '', 
+    categoryId?: string,
+    productType: ProductOriginFilter = 'all'
+  ): Observable<CatalogProductsPage> {
+    let params = new HttpParams()
+      .set('page', page.toString())
+      .set('pageSize', pageSize.toString());
+
+    if (search && search.trim()) {
+      params = params.set('search', search.trim());
+    }
+
+    if (categoryId && categoryId !== 'all') {
+      params = params.set('categoryId', categoryId);
+    }
+
+    if (productType === 'custom') {
+      params = params.set('isCustom', 'true');
+    } else if (productType === 'system') {
+      params = params.set('isCustom', 'false');
+    }
 
     return this.http.get<CatalogProductsPage>(this.adminCatalogUrl, { params });
   }
@@ -63,7 +86,7 @@ export class AdminProductsService {
     return this.http.put<CatalogProductDto>(`${this.adminCatalogUrl}/${id}`, value);
   }
 
-  deleteProduct(id: string): Observable<any> {
-    return this.http.delete(`${this.adminCatalogUrl}/${id}`);
+  deleteProduct(id: string): Observable<boolean> {
+    return this.http.delete<boolean>(`${this.adminCatalogUrl}/${id}`);
   }
 }

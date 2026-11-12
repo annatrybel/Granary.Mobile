@@ -1,0 +1,271 @@
+<app-admin-modal
+  [title]="isEdit() ? 'Edytuj danie' : 'Dodaj nowe oficjalne danie'"
+  [subtitle]="isEdit() ? form.controls.title.value : 'Przepis zostanie dodany do katalogu oficjalnego Granary.'"
+  [maxWidth]="760"
+  (close)="cancel.emit()">
+
+  @if (isLoading()) {
+    <div class="py-12 text-center text-xs font-bold text-[#536500]">
+      Ładowanie dania…
+    </div>
+  } @else if (loadError()) {
+    <div class="flex flex-col gap-4">
+      <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+        {{ loadError() }}
+      </div>
+      <div class="flex justify-end">
+        <button type="button" (click)="cancel.emit()"
+          class="h-10 px-4 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-700 font-bold text-xs cursor-pointer">
+          Zamknij
+        </button>
+      </div>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-5" novalidate>
+
+      <!-- 1. Tytuł dania -->
+      <div class="flex flex-col gap-1.5">
+        <label for="recipe-title" class="text-xs font-bold text-neutral-700">Nazwa dania</label>
+        <input id="recipe-title" type="text" formControlName="title" autocomplete="off"
+               class="h-11 px-3.5 rounded-xl border bg-neutral-50 text-sm outline-none transition-colors focus:bg-white focus:border-[#536500]"
+               [class.border-rose-400]="isInvalid(form.controls.title)"
+               [class.border-neutral-200]="!isInvalid(form.controls.title)" />
+        @if (isInvalid(form.controls.title)) {
+          <span class="text-[11px] font-semibold text-rose-600">Nazwa jest wymagana (maks. 200 znaków).</span>
+        }
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold text-neutral-700">Dopasowane diety (kliknij, aby zaznaczyć)</label>
+        <div class="flex flex-wrap gap-1.5 p-2 rounded-xl border border-neutral-200 bg-neutral-50/60 min-h-[44px] items-center">
+          @for (d of diets(); track d.id) {
+            <button type="button" (click)="toggleDiet(d.id)"
+              class="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+              [ngClass]="selectedDietIds().includes(d.id)
+                ? 'bg-[#536500] text-white shadow-xs'
+                : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200/80'">
+              <span>{{ d.name }}</span>
+              @if (selectedDietIds().includes(d.id)) {
+                <svg lucideCheck [size]="13"></svg>
+              }
+            </button>
+          } @empty {
+            <span class="text-xs text-neutral-400">Ładowanie słownika diet…</span>
+          }
+        </div>
+      </div>
+
+      <!-- 3. Zdjęcie kulinarne -->
+      <app-admin-image-picker
+        label="Zdjęcie dania"
+        kind="recipe"
+        [prompt]="form.controls.title.value"
+        [value]="imageUrl()"
+        (valueChange)="imageUrl.set($event)" />
+
+      <!-- 4. Parametry: porcje, czas, kalorie -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="recipe-servings" class="text-xs font-bold text-neutral-700">Porcje</label>
+          <input id="recipe-servings" type="number" formControlName="servings" min="1" max="100"
+                 class="h-11 px-3.5 rounded-xl border bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500]"
+                 [class.border-rose-400]="isInvalid(form.controls.servings)"
+                 [class.border-neutral-200]="!isInvalid(form.controls.servings)" />
+          @if (isInvalid(form.controls.servings)) {
+            <span class="text-[11px] font-semibold text-rose-600">Od 1 do 100.</span>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="recipe-time" class="text-xs font-bold text-neutral-700">Czas przygotowania (min)</label>
+          <input id="recipe-time" type="number" formControlName="prepTimeMinutes" min="1" max="1440"
+                 class="h-11 px-3.5 rounded-xl border bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500]"
+                 [class.border-rose-400]="isInvalid(form.controls.prepTimeMinutes)"
+                 [class.border-neutral-200]="!isInvalid(form.controls.prepTimeMinutes)" />
+          @if (isInvalid(form.controls.prepTimeMinutes)) {
+            <span class="text-[11px] font-semibold text-rose-600">Od 1 do 1440 min.</span>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="recipe-calories" class="text-xs font-bold text-neutral-700">Kalorie (kcal)</label>
+          <input id="recipe-calories" type="number" formControlName="calories" min="0" max="10000"
+                 class="h-11 px-3.5 rounded-xl border bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500]"
+                 [class.border-rose-400]="isInvalid(form.controls.calories)"
+                 [class.border-neutral-200]="!isInvalid(form.controls.calories)" />
+          @if (isInvalid(form.controls.calories)) {
+            <span class="text-[11px] font-semibold text-rose-600">Wartość od 0 do 10000.</span>
+          }
+        </div>
+      </div>
+
+      <!-- 5. Składniki oficjalne z obsługą szybkiego dodawania -->
+      <section class="flex flex-col gap-2.5">
+        <h3 class="text-xs font-extrabold text-neutral-700 uppercase tracking-wider m-0">Składniki oficjalne</h3>
+
+        <app-admin-product-picker 
+          (selected)="addIngredient($event)" 
+          (createRequested)="openQuickAddProduct($event)" />
+
+        @if (ingredientNotice()) {
+          <span class="text-[11px] font-semibold text-amber-700">{{ ingredientNotice() }}</span>
+        }
+
+        <datalist id="recipe-units">
+          @for (unit of units; track unit) { <option [value]="unit"></option> }
+        </datalist>
+
+        <ul class="flex flex-col gap-2 list-none p-0 m-0">
+          @for (group of ingredients.controls; track group.controls.productId.value; let i = $index) {
+            <li [formGroup]="group" 
+                class="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 rounded-xl border border-neutral-200 bg-neutral-50/70">
+              
+              <span class="flex-1 min-w-[140px] text-xs font-bold text-neutral-900 truncate">
+                {{ group.controls.productName.value }}
+              </span>
+
+              <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
+                <input type="number" formControlName="quantity" min="0.01" step="any" aria-label="Ilość"
+                       class="w-20 h-9 px-2.5 rounded-lg border bg-white text-xs outline-none focus:border-[#536500]"
+                       [class.border-rose-400]="isInvalid(group.controls.quantity)"
+                       [class.border-neutral-200]="!isInvalid(group.controls.quantity)" />
+
+                <input type="text" formControlName="unit" list="recipe-units" aria-label="Jednostka" maxlength="20"
+                       class="w-24 h-9 px-2.5 rounded-lg border bg-white text-xs outline-none focus:border-[#536500]"
+                       [class.border-rose-400]="isInvalid(group.controls.unit)"
+                       [class.border-neutral-200]="!isInvalid(group.controls.unit)" />
+
+                <label class="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-500 cursor-pointer select-none">
+                  <input type="checkbox" formControlName="isOptional" class="accent-[#536500] w-3.5 h-3.5" />
+                  opcjonalny
+                </label>
+
+                <button type="button" (click)="removeIngredient(i)" title="Usuń składnik"
+                        class="w-8 h-8 rounded-lg text-neutral-400 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center cursor-pointer border-none bg-transparent transition-colors">
+                  <svg lucideTrash [size]="15"></svg>
+                </button>
+              </div>
+            </li>
+          } @empty {
+            <li class="text-xs text-neutral-400 py-3 text-center border border-dashed border-neutral-200 rounded-xl">
+              Brak składników – wyszukaj produkt z oficjalnego katalogu powyżej.
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- 6. Kroki przygotowania -->
+      <section class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold text-neutral-700 uppercase tracking-wider m-0">Kroki przygotowania</h3>
+          <button type="button" (click)="addStep()"
+                  class="h-8 px-3 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-700 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-2xs">
+            <svg lucidePlus [size]="14"></svg>
+            <span>Dodaj krok</span>
+          </button>
+        </div>
+
+        <ol class="flex flex-col gap-2.5 list-none p-0 m-0">
+          @for (step of steps.controls; track step; let i = $index) {
+            <li class="flex items-start gap-2.5">
+              <span class="w-7 h-7 mt-1.5 shrink-0 rounded-full bg-[#536500]/10 text-[#536500] text-xs font-extrabold flex items-center justify-center select-none">
+                {{ i + 1 }}
+              </span>
+              <textarea [formControl]="step" rows="2" [attr.aria-label]="'Krok ' + (i + 1)"
+                        class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-neutral-200 bg-neutral-50 text-sm outline-none transition-colors focus:bg-white focus:border-[#536500] resize-y"></textarea>
+              <button type="button" (click)="removeStep(i)" title="Usuń krok"
+                      class="w-8 h-8 mt-1.5 rounded-lg text-neutral-400 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center cursor-pointer border-none bg-transparent transition-colors">
+                <svg lucideTrash [size]="15"></svg>
+              </button>
+            </li>
+          }
+        </ol>
+      </section>
+
+      @if (errorMessage()) {
+        <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <!-- Pasek akcji na dole -->
+      <div class="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2">
+        <button type="button" (click)="cancel.emit()" [disabled]="isSaving()"
+                class="w-full sm:w-auto h-11 px-5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-700 font-bold text-xs cursor-pointer disabled:opacity-50">
+          Anuluj
+        </button>
+        <button type="submit" [disabled]="isSaving()"
+                class="w-full sm:w-auto h-11 px-6 rounded-xl bg-[#536500] hover:bg-[#435200] text-white font-bold text-xs shadow-md shadow-[#536500]/20 cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2">
+          <span>{{ isSaving() ? 'Zapisywanie…' : (isEdit() ? 'Zapisz zmiany' : 'Dodaj oficjalne danie') }}</span>
+        </button>
+      </div>
+
+    </form>
+  }
+
+  @if (quickAddProductName() !== null) {
+    <div class="fixed inset-0 z-[60] bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4 animate-in fade-in duration-150"
+         (click)="closeQuickAdd()">
+      <div class="w-full max-w-md bg-white rounded-2xl border border-neutral-200 shadow-2xl p-6 flex flex-col gap-4 animate-in zoom-in-95 duration-150"
+           (click)="$event.stopPropagation()">
+        
+        <div class="flex items-center justify-between pb-2 border-b border-neutral-100">
+          <div class="flex items-center gap-2 text-[#536500]">
+            <svg lucidePackage [size]="18"></svg>
+            <h3 class="text-base font-extrabold text-neutral-900 m-0">Nowy produkt oficjalny</h3>
+          </div>
+          <button type="button" (click)="closeQuickAdd()" class="w-8 h-8 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 flex items-center justify-center border-none bg-transparent cursor-pointer">
+            <svg lucideX [size]="16"></svg>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-3.5">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-bold text-neutral-700">Nazwa produktu</label>
+            <input type="text" [value]="quickAddProductName()!" (input)="quickAddProductName.set($any($event.target).value)"
+                   class="h-10 px-3 rounded-xl border border-neutral-200 bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500]" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-bold text-neutral-700">Kategoria</label>
+            <select [value]="quickAddCategoryId()" (change)="quickAddCategoryId.set($any($event.target).value)"
+                    class="h-10 px-3 rounded-xl border border-neutral-200 bg-neutral-50 text-xs font-bold text-neutral-800 outline-none focus:bg-white focus:border-[#536500] cursor-pointer">
+              <option value="" disabled>Wybierz kategorię…</option>
+              @for (cat of catalogCategories(); track cat.id) {
+                <option [value]="cat.id">{{ cat.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-bold text-neutral-700">Domyślna jednostka</label>
+            <select [value]="quickAddUnit()" (change)="quickAddUnit.set($any($event.target).value)"
+                    class="h-10 px-3 rounded-xl border border-neutral-200 bg-neutral-50 text-xs font-bold text-neutral-800 outline-none focus:bg-white focus:border-[#536500] cursor-pointer">
+              <option value="szt.">szt. (sztuka)</option>
+              <option value="g">g (gram)</option>
+              <option value="kg">kg (kilogram)</option>
+              <option value="ml">ml (mililitr)</option>
+              <option value="l">l (litr)</option>
+              <option value="op.">op. (opakowanie)</option>
+            </select>
+          </div>
+
+          @if (quickAddError()) {
+            <span class="text-xs font-semibold text-rose-600">{{ quickAddError() }}</span>
+          }
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-neutral-100">
+          <button type="button" (click)="closeQuickAdd()" class="h-10 px-4 rounded-xl border border-neutral-200 bg-white text-xs font-bold text-neutral-700 cursor-pointer">
+            Anuluj
+          </button>
+          <button type="button" (click)="saveQuickProduct()" [disabled]="isSavingQuickProduct()"
+                  class="h-10 px-5 rounded-xl bg-[#536500] hover:bg-[#435200] text-white text-xs font-bold shadow-md cursor-pointer border-none flex items-center gap-1.5 disabled:opacity-50">
+            <span>{{ isSavingQuickProduct() ? 'Zapisywanie…' : 'Utwórz i wstaw jako składnik' }}</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  }
+</app-admin-modal>

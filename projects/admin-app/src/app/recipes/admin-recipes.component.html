@@ -1,154 +1,252 @@
-<div class="flex items-center justify-between">
-  <h1 class="text-2xl font-extrabold text-neutral-900 tracking-tight">Katalog przepisów</h1>
-  <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-neutral-100/80 text-neutral-600 text-xs font-semibold">
-    <svg lucideClock [size]="14" class="text-neutral-500"></svg>
-    <span>Ostatnia synchronizacja: <strong class="text-neutral-800">Przed chwilą</strong></span>
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+  <div>
+    <h1 class="text-xl sm:text-2xl font-black text-neutral-900 dark:text-neutral-100 tracking-tight">Katalog oficjalnych dań</h1>
+    <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">Zarządzanie oficjalną bazą dań i kontrola zadowolenia użytkowników</p>
   </div>
 </div>
 
-@if (kpiCards().length > 0) {
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-  @for (card of kpiCards(); track card.label) {
+@if (kpis(); as k) {
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+
+  <!-- 1. Oficjalne dania -->
   <div
-    class="bg-white p-5 rounded-2xl border border-neutral-200/90 shadow-2xs flex flex-col justify-between hover:shadow-md transition-shadow">
+    class="bg-white dark:bg-neutral-900 p-4 sm:p-5 rounded-2xl border border-neutral-200/90 dark:border-neutral-800 shadow-2xs flex flex-col justify-between transition-colors">
     <div class="flex items-center justify-between">
-      <span class="text-xs font-bold text-neutral-500 uppercase tracking-wider">{{ card.label }}</span>
-      <div class="w-10 h-10 rounded-xl flex items-center justify-center {{ card.iconBg }}">
-        @switch (card.icon) {
-          @case ('book-open') { <svg lucideBookOpen [size]="20"></svg> }
-          @case ('star') { <svg lucideStar [size]="20"></svg> }
-          @case ('check-circle') { <svg lucideCircleCheck [size]="20"></svg> }
-        }
+      <span class="text-xs font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">Oficjalne dania</span>
+      <div
+        class="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
+        <svg lucideBookOpen [size]="18"></svg>
+      </div>
+    </div>
+    <div class="mt-3">
+      <span class="text-2xl font-black text-neutral-900 dark:text-neutral-100 tracking-tight">{{ k.officialRecipesCount }}</span>
+      <p class="text-[11px] text-neutral-400 dark:text-neutral-500 mt-0.5 truncate">+{{ k.communityRecipesCount }} prywatnych u użytkowników</p>
+    </div>
+  </div>
+
+  <div
+    class="bg-white dark:bg-neutral-900 p-4 sm:p-5 rounded-2xl border border-neutral-200/90 dark:border-neutral-800 shadow-2xs flex flex-col justify-between transition-colors">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">Zadowolenie</span>
+      <div
+        class="w-9 h-9 rounded-xl flex items-center justify-center bg-lime-50 text-lime-700 dark:bg-lime-950/60 dark:text-lime-400">
+        <svg lucideThumbsUp [size]="18"></svg>
       </div>
     </div>
     <div class="mt-3">
       <div class="flex items-center gap-2">
-        <span class="text-2xl font-extrabold text-neutral-900 tracking-tight">{{ card.val }}</span>
-        @if (card.badge) {
-        <span class="bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-md">
-          {{ card.badge }}
+        <span class="text-2xl font-black text-neutral-900 dark:text-neutral-100 tracking-tight">
+          {{ k.approvalPercentage !== null ? k.approvalPercentage + '%' : '—' }}
+        </span>
+      </div>
+      <p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">👍 {{ k.totalLikes }} &nbsp;|&nbsp; 👎 {{ k.totalDislikes }}</p>
+    </div>
+  </div>
+
+  <div
+    class="bg-white dark:bg-neutral-900 p-4 sm:p-5 rounded-2xl border border-neutral-200/90 dark:border-neutral-800 shadow-2xs flex flex-col justify-between transition-colors">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">W ulubionych</span>
+      <div
+        class="w-9 h-9 rounded-xl flex items-center justify-center bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
+        <svg lucideHeart [size]="18" class="fill-rose-500 text-rose-500"></svg>
+      </div>
+    </div>
+    <div class="mt-3">
+      <span class="text-2xl font-black text-neutral-900 dark:text-neutral-100 tracking-tight">{{ k.totalFavoritesCount }}</span>
+      <p class="text-[11px] text-neutral-400 dark:text-neutral-500 mt-0.5 truncate">Zapisanych posiłków w domach</p>
+    </div>
+  </div>
+
+  <button type="button" (click)="toggleNeedsAttentionFilter()"
+    [ngClass]="onlyNeedsAttention() 
+      ? 'ring-2 ring-amber-500 bg-amber-50 dark:bg-amber-950/40 border-amber-400 dark:border-amber-600' 
+      : 'bg-white dark:bg-neutral-900 border-neutral-200/90 dark:border-neutral-800 hover:border-amber-400 dark:hover:border-amber-700'"
+    class="p-4 sm:p-5 rounded-2xl border shadow-2xs flex flex-col justify-between text-left cursor-pointer transition-all active:scale-[0.99]">
+    <div class="flex items-center justify-between w-full">
+      <span class="text-xs font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">Wymagają uwagi</span>
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center"
+        [ngClass]="k.needsAttentionCount > 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300' : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400'">
+        <svg lucideAlertTriangle [size]="18"></svg>
+      </div>
+    </div>
+    <div class="mt-3">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl font-black"
+          [ngClass]="k.needsAttentionCount > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-neutral-900 dark:text-neutral-100'">
+          {{ k.needsAttentionCount }}
+        </span>
+        @if (k.needsAttentionCount > 0) {
+        <span
+          class="bg-amber-200 text-amber-900 dark:bg-amber-900/70 dark:text-amber-200 text-[10px] font-extrabold px-2 py-0.5 rounded-md">
+          Alert ocen
         </span>
         }
       </div>
-      <p class="text-xs text-neutral-400 mt-1 truncate">{{ card.sub }}</p>
+      <p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5 font-medium">
+        {{ onlyNeedsAttention() ? '✕ Kliknij, by wyłączyć filtr' : 'Kliknij, aby przefiltrować' }}
+      </p>
     </div>
-  </div>
-  }
+  </button>
+
 </div>
 }
 
 <div
-  class="bg-white p-3.5 sm:p-4 rounded-2xl border border-neutral-200/90 shadow-2xs flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
-  <div class="flex flex-1 flex-wrap items-center gap-2.5">
-    <div class="flex-1 min-w-[240px] sm:min-w-[280px] max-w-md">
-      <app-admin-search-bar
-        [value]="searchQuery()"
-        (valueChange)="searchQuery.set($event)"
-        (searchSubmit)="onFilterChange()"
-        placeholder="Szukaj przepisu po tytule, głównym składniku..." />
+  class="bg-white dark:bg-neutral-900 p-3.5 sm:p-4 rounded-2xl border border-neutral-200/90 dark:border-neutral-800 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 transition-colors">
+
+  <div class="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+    
+    <!-- Pasek wyszukiwania -->
+    <div class="flex-1 min-w-[200px]">
+      <app-admin-search-bar [value]="searchQuery()" (valueChange)="searchQuery.set($event)"
+        (searchSubmit)="onFilterChange()" placeholder="Szukaj dania po tytule lub składniku..." />
     </div>
 
-    <div class="relative">
-      <select [ngModel]="selectedDiet()" (ngModelChange)="selectedDiet.set($event); onFilterChange()"
-        class="appearance-none h-11 pl-4 pr-9 bg-neutral-100/60 hover:bg-neutral-100/90 border border-neutral-200/70 rounded-xl text-xs font-bold text-neutral-800 outline-none cursor-pointer transition-all">
+    <!-- Przycisk Szukaj -->
+    <button
+      type="button"
+      (click)="onFilterChange()"
+      class="w-full sm:w-auto h-11 px-4 rounded-xl bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700/80 border border-neutral-200/80 dark:border-neutral-700 text-neutral-800 dark:text-neutral-100 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0 active:scale-95 shadow-2xs">
+      <svg lucideSearch [size]="15" class="text-neutral-500 dark:text-neutral-400"></svg>
+      <span>Szukaj</span>
+    </button>
+
+    <!-- Wybór diety -->
+    <div class="relative min-w-[170px]">
+      <select [ngModel]="selectedDietId()" (ngModelChange)="selectedDietId.set($event); onFilterChange()"
+        class="w-full appearance-none h-11 pl-3.5 pr-9 bg-neutral-100/70 dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700/80 border border-neutral-200/80 dark:border-neutral-700 rounded-xl text-xs font-bold text-neutral-800 dark:text-neutral-100 outline-none cursor-pointer transition-all">
         <option [ngValue]="null">Wszystkie diety</option>
-        @for (option of dietOptions; track option.value) {
-        <option [ngValue]="option.value">{{ option.label }}</option>
+        @for (diet of diets(); track diet.id) {
+        <option [ngValue]="diet.id">{{ diet.name }}</option>
         }
       </select>
       <svg lucideChevronDown [size]="15"
         class="text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></svg>
-    </div>    
+    </div>
+
+    @if (onlyNeedsAttention()) {
+    <button type="button" (click)="toggleNeedsAttentionFilter()"
+      class="h-11 px-3 rounded-xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+      <span>Tylko z alertami</span>
+      <svg lucideX [size]="14"></svg>
+    </button>
+    }
   </div>
 
-  <div class="flex items-center gap-2.5 shrink-0 self-end xl:self-auto">
-    <button type="button" (click)="exportDatabase()"
-      class="h-11 px-4 rounded-xl border border-neutral-200/80 bg-neutral-100/60 hover:bg-neutral-100 text-neutral-800 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer active:scale-95 shadow-2xs">
-      <svg lucideDownload [size]="15" class="text-neutral-600"></svg>
-      <span>Eksportuj bazę</span>
-    </button>
-
+  <div class="flex items-center gap-2 shrink-0">
     <button type="button" (click)="openCreateRecipe()"
-      class="h-11 px-5 rounded-xl bg-[#536500] hover:bg-[#435200] text-white font-bold text-xs flex items-center gap-2 transition-all cursor-pointer active:scale-95 shadow-md shadow-[#536500]/20">
+      class="w-full sm:w-auto h-11 px-5 rounded-xl bg-[#536500] hover:bg-[#435200] text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95 shadow-md shadow-[#536500]/20">
       <svg lucidePlus [size]="16"></svg>
-      <span>Nowy przepis</span>
+      <span>Nowy oficjalny przepis</span>
     </button>
   </div>
 </div>
 
-<div class="bg-white rounded-2xl border border-neutral-200/90 shadow-2xs overflow-hidden relative">
+<!-- GŁÓWNA LISTA DANYCH -->
+<div
+  class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200/90 dark:border-neutral-800 shadow-2xs overflow-hidden relative transition-colors">
   @if (isLoading()) {
   <div
-    class="absolute inset-0 bg-white/70 backdrop-blur-[1px] flex items-center justify-center z-10 font-bold text-xs text-[#536500]">
-    Ładowanie przepisów...
+    class="absolute inset-0 bg-white/70 dark:bg-neutral-900/75 backdrop-blur-[1px] flex items-center justify-center z-10 font-bold text-xs text-[#536500] dark:text-lime-400">
+    Ładowanie dań...
   </div>
   }
 
-  <div class="overflow-x-auto">
+  <!-- WIDOK 1: DESKTOP TABLE (>= md) -->
+  <div class="hidden md:block overflow-x-auto">
     <table class="w-full text-left border-collapse text-xs">
       <thead>
         <tr
-          class="bg-neutral-50/80 border-b border-neutral-200/80 text-[11px] font-extrabold text-neutral-500 uppercase tracking-wider">
-          <th class="py-3.5 px-6">Przepis</th>
-          <th class="py-3.5 px-6">Składniki</th>
-          <th class="py-3.5 px-6">Czas i porcje</th>
-          <th class="py-3.5 px-6">Popularność</th>
-          <th class="py-3.5 px-6 text-right">Akcje</th>
+          class="bg-neutral-50/80 dark:bg-neutral-800/60 border-b border-neutral-200/80 dark:border-neutral-800 text-[11px] font-extrabold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
+          <th class="py-3.5 px-5">Danie</th>
+          <th class="py-3.5 px-4">Diety</th>
+          <th class="py-3.5 px-4">Czas i porcje</th>
+          <th class="py-3.5 px-4">Oceny społeczności</th>
+          <th class="py-3.5 px-4 text-center">Ulubione</th>
+          <th class="py-3.5 px-5 text-right">Akcje</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-neutral-100">
+      <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
         @for (recipe of recipes(); track recipe.id) {
-        <tr class="hover:bg-neutral-50/60 transition-colors">
+        <tr class="hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40 transition-colors"
+          [ngClass]="{ 'bg-amber-50/40 dark:bg-amber-950/20': recipe.needsAttention }">
 
-          <td class="py-4 px-6 flex items-center gap-3.5">
-            <img [src]="recipe.imageUrl || '/icons/food-placeholder.svg'"
-              class="w-11 h-11 rounded-full object-cover border border-neutral-200 shrink-0" />
-            <div class="flex flex-col min-w-0">
-              <div class="flex items-center gap-2 font-bold text-neutral-900 truncate">
-                {{ recipe.title }}
-                @if (recipe.isNew) {
-                <span class="bg-amber-100 text-amber-900 text-[10px] font-bold px-1.5 py-0.5 rounded">Nowy</span>
-                }
+          <td class="py-3.5 px-5">
+            <div class="flex items-center gap-3.5">
+              <img [src]="recipe.imageUrl || '/icons/food-placeholder.svg'"
+                class="w-11 h-11 rounded-xl object-cover border border-neutral-200 dark:border-neutral-700 shrink-0 bg-neutral-100 dark:bg-neutral-800" />
+              <div class="flex flex-col min-w-0">
+                <span class="font-bold text-neutral-900 dark:text-neutral-100 truncate text-sm">{{ recipe.title }}</span>
+                <div class="flex items-center gap-1.5 mt-0.5 text-neutral-500 dark:text-neutral-400 text-[11px]">
+                  <span>{{ recipe.ingredientsCount }} składników</span>
+                  @if (recipe.calories) {
+                  <span class="text-neutral-300 dark:text-neutral-600">•</span>
+                  <span>{{ recipe.calories }} kcal</span>
+                  }
+                </div>
               </div>
-              <span class="text-neutral-400 text-[11px]">ID: {{ recipe.code }} • {{ recipe.subtitle }}</span>
             </div>
           </td>
 
-          <td class="py-4 px-6">
-            <div class="flex flex-wrap gap-1 max-w-xs">
-              @for (ing of recipe.mainIngredients; track ing) {
-              <span class="bg-neutral-100 text-neutral-700 px-2 py-0.5 rounded text-[11px]">
-                {{ ing }}
+          <td class="py-3.5 px-4">
+            <div class="flex flex-wrap items-center gap-1.5 max-w-[200px]">
+              @for (diet of recipe.diets; track diet.id) {
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap"
+                [ngClass]="getDietBadgeClass(diet.code)">
+                {{ diet.name }}
+              </span>
+              } @empty {
+              <span
+                class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 border border-neutral-200/60 dark:border-neutral-700">
+                Standardowa
               </span>
               }
-              @if (recipe.extraIngredientsCount > 0) {
-              <span class="text-neutral-400 text-[11px] font-bold">+{{ recipe.extraIngredientsCount }}</span>
-              }
             </div>
           </td>
 
-          <td class="py-4 px-6 text-neutral-600 font-medium">
-            {{ recipe.prepTimeMinutes }} min • {{ recipe.servings }} os. • {{ recipe.difficulty }}
+          <td class="py-3.5 px-4 text-neutral-700 dark:text-neutral-300 font-semibold whitespace-nowrap">
+            {{ recipe.prepTimeMinutes }} min • {{ recipe.servings }} os.
           </td>
 
-          <td class="py-4 px-6">
-            <div class="flex items-center gap-1 font-bold text-neutral-900">
-              <svg lucideStar [size]="14" class="text-amber-500 fill-amber-500"></svg>
-              <span>{{ recipe.rating || '—' }}</span>
-              <span class="text-neutral-400 text-[11px] font-normal">({{ recipe.reviewsCount }})</span>
+          <td class="py-3.5 px-4 whitespace-nowrap">
+            <div class="flex flex-col gap-0.5">
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold"
+                  [ngClass]="recipe.needsAttention ? 'text-amber-800 dark:text-amber-400' : 'text-neutral-900 dark:text-neutral-100'">
+                  {{ recipe.approvalPercentage !== null ? recipe.approvalPercentage + '%' : 'Brak ocen' }}
+                </span>
+                @if (recipe.needsAttention) {
+                <span
+                  class="bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300 text-[10px] font-extrabold px-1.5 py-0.5 rounded flex items-center gap-1">
+                  <svg lucideAlertTriangle [size]="11"></svg> Sprawdź
+                </span>
+                }
+              </div>
+              <span class="text-neutral-400 dark:text-neutral-500 text-[11px]">
+                👍 {{ recipe.likesCount }} &nbsp; 👎 {{ recipe.dislikesCount }}
+              </span>
             </div>
           </td>
 
-          <td class="py-4 px-6 text-right">
+          <td class="py-3.5 px-4 text-center whitespace-nowrap">
+            <span
+              class="inline-flex items-center gap-1 text-neutral-700 dark:text-neutral-200 font-bold bg-neutral-100 dark:bg-neutral-800 px-2 py-1 rounded-lg text-xs">
+              <svg lucideHeart [size]="13" class="text-rose-500 fill-rose-500"></svg>
+              {{ recipe.favoritesCount }}
+            </span>
+          </td>
+
+          <td class="py-3.5 px-5 text-right whitespace-nowrap">
             <div class="flex items-center justify-end gap-1.5">
               <button type="button" (click)="editRecipe(recipe)" title="Edytuj przepis"
-                class="w-8 h-8 rounded-lg text-neutral-400 hover:text-[#536500] hover:bg-[#536500]/10 inline-flex items-center justify-center transition-colors cursor-pointer">
-                <svg lucidePencil [size]="15"></svg>
+                class="w-9 h-9 rounded-xl text-neutral-500 dark:text-neutral-400 hover:text-[#536500] dark:hover:text-lime-400 hover:bg-[#536500]/10 dark:hover:bg-lime-500/10 inline-flex items-center justify-center transition-colors cursor-pointer">
+                <svg lucidePencil [size]="16"></svg>
               </button>
 
               <button type="button" (click)="askDeleteRecipe(recipe)" title="Usuń przepis"
-                class="w-8 h-8 rounded-lg text-neutral-400 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center transition-colors cursor-pointer">
-                <svg lucideTrash [size]="15"></svg>
+                class="w-9 h-9 rounded-xl text-neutral-500 dark:text-neutral-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 inline-flex items-center justify-center transition-colors cursor-pointer">
+                <svg lucideTrash [size]="16"></svg>
               </button>
             </div>
           </td>
@@ -156,8 +254,8 @@
         } @empty {
         @if (!isLoading()) {
         <tr>
-          <td colspan="5" class="py-8 text-center text-neutral-400">
-            Brak przepisów w bazie spełniających kryteria.
+          <td colspan="6" class="py-10 text-center text-neutral-400 dark:text-neutral-500">
+            Brak oficjalnych dań spełniających kryteria.
           </td>
         </tr>
         }
@@ -166,17 +264,84 @@
     </table>
   </div>
 
-  <!-- 5. PAGINACJA -->
+  <div class="md:hidden divide-y divide-neutral-100 dark:divide-neutral-800">
+    @for (recipe of recipes(); track recipe.id) {
+    <div class="p-4 flex flex-col gap-3" [ngClass]="{ 'bg-amber-50/30 dark:bg-amber-950/20': recipe.needsAttention }">
+      <div class="flex items-start gap-3">
+        <img [src]="recipe.imageUrl || '/icons/food-placeholder.svg'"
+          class="w-14 h-14 rounded-xl object-cover border border-neutral-200 dark:border-neutral-700 shrink-0 bg-neutral-100 dark:bg-neutral-800" />
+        <div class="flex-1 min-w-0">
+          <h3 class="font-bold text-neutral-900 dark:text-neutral-100 text-sm truncate">{{ recipe.title }}</h3>
+
+          <div class="flex flex-wrap gap-1 mt-1">
+            @for (diet of recipe.diets; track diet.id) {
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold" [ngClass]="getDietBadgeClass(diet.code)">
+              {{ diet.name }}
+            </span>
+            } @empty {
+            <span
+              class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400">
+              Standardowa
+            </span>
+            }
+          </div>
+
+          <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+            {{ recipe.prepTimeMinutes }} min • {{ recipe.servings }} os. • {{ recipe.ingredientsCount }} składników
+          </p>
+
+          @if (recipe.needsAttention) {
+          <span
+            class="inline-flex items-center gap-1 bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded mt-1.5">
+            <svg lucideAlertTriangle [size]="12"></svg> Wymaga weryfikacji
+          </span>
+          }
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between bg-neutral-50 dark:bg-neutral-800/70 p-2.5 rounded-xl text-xs">
+        <div class="flex items-center gap-3 text-neutral-700 dark:text-neutral-300">
+          <span>Zadowolenie: <strong>{{ recipe.approvalPercentage !== null ? recipe.approvalPercentage + '%' : '—' }}</strong></span>
+          <span class="text-neutral-400 dark:text-neutral-500">👍 {{ recipe.likesCount }} | 👎 {{ recipe.dislikesCount }}</span>
+        </div>
+        <span class="inline-flex items-center gap-1 font-bold text-neutral-700 dark:text-neutral-200">
+          <svg lucideHeart [size]="13" class="text-rose-500 fill-rose-500"></svg>
+          {{ recipe.favoritesCount }}
+        </span>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" (click)="editRecipe(recipe)"
+          class="flex-1 h-9 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-700 font-bold text-xs text-neutral-700 dark:text-neutral-200 flex items-center justify-center gap-1.5">
+          <svg lucidePencil [size]="14"></svg>
+          <span>Edytuj</span>
+        </button>
+        <button type="button" (click)="askDeleteRecipe(recipe)"
+          class="h-9 px-3 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold text-xs flex items-center justify-center">
+          <svg lucideTrash [size]="14"></svg>
+        </button>
+      </div>
+    </div>
+    } @empty {
+    @if (!isLoading()) {
+    <div class="p-8 text-center text-neutral-400 dark:text-neutral-500 text-xs">
+      Brak oficjalnych dań spełniających kryteria.
+    </div>
+    }
+    }
+  </div>
+
+  <!-- PAGINACJA -->
   <div
-    class="p-4 px-6 bg-neutral-50/70 border-t border-neutral-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-600">
+    class="p-3.5 sm:px-6 bg-neutral-50/70 dark:bg-neutral-900/80 border-t border-neutral-200/80 dark:border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-600 dark:text-neutral-400">
     <span>
-      Wyświetlono <strong class="text-neutral-900 font-bold">{{ displayRange() }}</strong> przepisów
+      Wyświetlono <strong class="text-neutral-900 dark:text-neutral-100 font-bold">{{ displayRange() }}</strong> dań
     </span>
 
     <div class="flex items-center gap-1.5">
       <button type="button" (click)="prevPage()" [disabled]="pageNumber() === 1"
-        class="w-8 h-8 rounded-xl border border-neutral-200/90 bg-white hover:bg-neutral-100 disabled:opacity-30 disabled:pointer-events-none text-neutral-600 flex items-center justify-center transition-all cursor-pointer shadow-2xs">
-        <svg lucideChevronLeft [size]="15"></svg>
+        class="w-9 h-9 rounded-xl border border-neutral-200/90 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none text-neutral-600 dark:text-neutral-300 flex items-center justify-center transition-all cursor-pointer shadow-2xs">
+        <svg lucideChevronLeft [size]="16"></svg>
       </button>
 
       @for (p of pagesList(); track $index) {
@@ -184,26 +349,33 @@
       <span class="w-7 text-center text-neutral-400 font-bold select-none">...</span>
       } @else {
       <button type="button" (click)="goToPage(p)"
-        class="w-8 h-8 rounded-xl text-xs flex items-center justify-center transition-all cursor-pointer"
+        class="w-9 h-9 rounded-xl text-xs flex items-center justify-center transition-all cursor-pointer"
         [ngClass]="pageNumber() === p 
               ? 'bg-[#536500] text-white font-extrabold shadow-sm' 
-              : 'bg-white hover:bg-neutral-100 border border-neutral-200/80 text-neutral-700 font-semibold shadow-2xs'">
+              : 'bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 border border-neutral-200/80 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 font-semibold shadow-2xs'">
         {{ p }}
       </button>
       }
       }
 
       <button type="button" (click)="nextPage()" [disabled]="pageNumber() >= totalPages()"
-        class="w-8 h-8 rounded-xl border border-neutral-200/90 bg-white hover:bg-neutral-100 disabled:opacity-30 disabled:pointer-events-none text-neutral-600 flex items-center justify-center transition-all cursor-pointer shadow-2xs">
-        <svg lucideChevronRight [size]="15"></svg>
+        class="w-9 h-9 rounded-xl border border-neutral-200/90 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none text-neutral-600 dark:text-neutral-300 flex items-center justify-center transition-all cursor-pointer shadow-2xs">
+        <svg lucideChevronRight [size]="16"></svg>
       </button>
     </div>
   </div>
 
 </div>
 
+<!-- MODALE -->
 @if (recipeToDelete(); as recipe) {
-<app-confirm-delete-modal [productName]="recipe.title" contextText="z bazy przepisów" (cancel)="cancelDelete()"
+<app-confirm-modal
+  title="Usunąć danie?"
+  [message]="'Czy na pewno chcesz usunąć „' + recipe.title + '” z bazy oficjalnych dań?'"
+  confirmText="Usuń"
+  cancelText="Anuluj"
+  [isDestructive]="true"
+  (cancel)="cancelDelete()"
   (confirm)="confirmDelete()" />
 }
 

@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, inject, input, output, signal, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminModalComponent } from '../../../shared/components/admin-modal/admin-modal.component';
-import { extractApiError } from '../../../shared/utils/api-error';
+import { extractApiError } from '@granary/shared';
 import { AdminUsersService, RoleDto, UserDto } from '../../services/admin-users.service';
 
 @Component({
@@ -12,7 +12,7 @@ import { AdminUsersService, RoleDto, UserDto } from '../../services/admin-users.
   template: `
     <app-admin-modal
       [title]="isEdit() ? 'Edytuj użytkownika' : 'Dodaj użytkownika'"
-      [subtitle]="isEdit() ? user()!.email : 'Użytkownik otrzyma e-mail z linkiem do ustawienia hasła.'"
+      [subtitle]="isEdit() ? user()!.email : 'Użytkownik otrzyma e-mail z linkiem do ustawienia hasła (dla roli Administrator – do panelu, dla User – do aplikacji domowej).'"
       (close)="cancel.emit()">
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4" novalidate>
@@ -78,7 +78,6 @@ export class UserFormModalComponent implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly usersService = inject(AdminUsersService);
 
-  /** Użytkownik do edycji; `null` oznacza tryb dodawania. */
   readonly user = input<UserDto | null>(null);
   readonly roles = input<RoleDto[]>([]);
 

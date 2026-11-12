@@ -6,7 +6,6 @@ import { APP_ICONS } from '@granary/shared';
 import { AdminSearchBarComponent } from '../shared/components/admin-search-bar/admin-search-bar.component';
 import { UserFormModalComponent } from './components/user-form-modal/user-form-modal.component';
 
-
 @Component({
   selector: 'app-admin-users',
   standalone: true,
@@ -23,6 +22,8 @@ export class AdminUsersComponent implements OnInit {
   readonly totalRecords = signal<number>(0);
   readonly isLoading = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
+  
+  readonly successMessage = signal<string | null>(null);
 
   readonly editedUser = signal<UserDto | null | undefined>(undefined);
 
@@ -108,6 +109,21 @@ export class AdminUsersComponent implements OnInit {
       },
       error: (err) => {
         alert(err?.error?.message || 'Wystąpił błąd podczas zmiany blokady konta.');
+      }
+    });
+  }
+
+  resendLink(user: UserDto): void {
+    this.successMessage.set(null);
+    this.errorMessage.set(null);
+
+    this.usersService.resendSetupLink(user.userId).subscribe({
+      next: () => {
+        this.successMessage.set(`Wysłano nowy link aktywacyjny na adres: ${user.email}`);
+        setTimeout(() => this.successMessage.set(null), 5000);
+      },
+      error: (err) => {
+        this.errorMessage.set(err?.error?.detail || err?.error?.message || 'Nie udało się wysłać linku.');
       }
     });
   }
