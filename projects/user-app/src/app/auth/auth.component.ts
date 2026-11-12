@@ -2,11 +2,8 @@ import { Component, signal, ChangeDetectionStrategy, inject, OnInit, ChangeDetec
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AuthService, APP_ICONS } from '@granary/shared';
-import { AuthMode } from '@granary/shared';
+import { AuthService, APP_ICONS, AuthMode, TranslatePipe, extractApiError } from '@granary/shared';
 import { ForgotPasswordModalComponent } from './components/forgot-password-modal/forgot-password-modal.component';
-import { TranslatePipe } from '@granary/shared';
-
 
 @Component({
   selector: 'app-auth',
@@ -16,30 +13,34 @@ import { TranslatePipe } from '@granary/shared';
   templateUrl: './auth.component.html'
 })
 export class AuthComponent implements OnInit {
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
-  private authService = inject(AuthService);
-  private cdr = inject(ChangeDetectorRef);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly authService = inject(AuthService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   mode = signal<AuthMode>('login');
   showPassword = signal<boolean>(false);
   rememberMe = signal<boolean>(true);
 
-  name = signal<string>('');
+  identifier = signal<string>('');
   email = signal<string>('');
   password = signal<string>('');
 
   isForgotPasswordOpen = signal<boolean>(false);
   isLoading = signal<boolean>(false);
+  registrationSuccess = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
 
   ngOnInit(): void {
-    // Prefer the URL fragment (never sent to servers or logged); the query is kept for older backends.
+    const modeParam = this.route.snapshot.queryParamMap.get('mode');
+    if (modeParam === 'register' || modeParam === 'login') {
+      this.mode.set(modeParam);
+    }
     const fragmentParams = new URLSearchParams(this.route.snapshot.fragment ?? '');
     const token = fragmentParams.get('token') ?? this.route.snapshot.queryParamMap.get('token');
     if (token) {
       if (this.authService.completeExternalLogin(token)) {
-        this.router.navigate(['/pulpit'], { replaceUrl: true });
+        this.navigateAfterLogin();
       } else {
         this.router.navigate(['/auth'], { replaceUrl: true });
       }
@@ -56,6 +57,7 @@ export class AuthComponent implements OnInit {
   setMode(newMode: AuthMode): void {
     this.mode.set(newMode);
     this.errorMessage.set(null);
+    this.registrationSuccess.set(false);
   }
 
   togglePasswordVisibility(): void {
@@ -68,45 +70,33 @@ export class AuthComponent implements OnInit {
 
     if (this.mode() === 'login') {
       this.authService.login({
-        email: this.email(),
+        identifier: this.identifier().trim(),
         password: this.password()
       }).subscribe({
         next: () => {
           this.isLoading.set(false);
-          this.router.navigate(['/pulpit']);
+          this.navigateAfterLogin();
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
-          const msg = err.error?.message || err.error?.detail || 'Błędny adres e-mail lub hasło.';
+          const msg = extractApiError(err, 'Błędne dane logowania lub konto nieaktywne.');
           this.errorMessage.set(msg);
           this.cdr.markForCheck();
         }
       });
     } else {
+      // Rejestracja Wariant 2: Przekazujemy wyłącznie adres e-mail
       this.authService.register({
-        email: this.email(),
-        password: this.password(),
-        userName: this.name() || this.email()
+        email: this.email().trim()
       }).subscribe({
         next: () => {
-          this.authService.login({
-            email: this.email(),
-            password: this.password()
-          }).subscribe({
-            next: () => {
-              this.isLoading.set(false);
-              this.router.navigate(['/pulpit']);
-            },
-            error: () => {
-              this.isLoading.set(false);
-              this.setMode('login');
-              this.cdr.markForCheck();
-            }
-          });
+          this.isLoading.set(false);
+          this.registrationSuccess.set(true);
+          this.cdr.markForCheck();
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
-          const msg = err.error?.message || err.error?.errors?.[0]?.description || 'Rejestracja nie powiodła się.';
+          const msg = extractApiError(err, 'Nie udało się wysłać linku rejestracyjnego.');
           this.errorMessage.set(msg);
           this.cdr.markForCheck();
         }
@@ -124,5 +114,14 @@ export class AuthComponent implements OnInit {
 
   closeForgotPassword(): void {
     this.isForgotPasswordOpen.set(false);
+  }
+  private navigateAfterLogin(): void {
+    const pendingJoin = localStorage.getItem('granary_pending_join');
+    if (pendingJoin) {
+      localStorage.removeItem('granary_pending_join');
+      this.router.navigate(['/join', pendingJoin], { replaceUrl: true });
+    } else {
+      this.router.navigate(['/pulpit'], { replaceUrl: true });
+    }
   }
 }

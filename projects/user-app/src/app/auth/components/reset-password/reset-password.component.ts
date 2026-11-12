@@ -1,14 +1,15 @@
-import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit, ChangeDetectorRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AuthService, APP_ICONS, TranslatePipe } from '@granary/shared';
+import { AuthService, APP_ICONS, TranslatePipe, extractApiError } from '@granary/shared';
 
 const MIN_PASSWORD_LENGTH = 8;
 
 @Component({
   selector: 'app-reset-password',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, APP_ICONS],
+  imports: [CommonModule, RouterLink, TranslatePipe, APP_ICONS],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reset-password.component.html'
 })
@@ -16,9 +17,11 @@ export class ResetPasswordComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly token = signal<string>('');
   readonly email = signal<string>('');
+  readonly username = signal<string>('');
   readonly password = signal<string>('');
   readonly confirmPassword = signal<string>('');
   readonly showPassword = signal<boolean>(false);
@@ -39,10 +42,14 @@ export class ResetPasswordComponent implements OnInit {
 
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
+    const emailParam = params.get('email') ?? '';
     this.token.set(params.get('token') ?? '');
-    this.email.set(params.get('email') ?? '');
+    this.email.set(emailParam);
 
-    // Token jednorazowy nie powinien zostać w pasku adresu ani w historii przeglądarki.
+    if (emailParam && emailParam.includes('@')) {
+      this.username.set(emailParam.split('@')[0]);
+    }
+
     this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
   }
 
@@ -59,17 +66,18 @@ export class ResetPasswordComponent implements OnInit {
     this.authService.resetPassword({
       email: this.email(),
       token: this.token(),
-      newPassword: this.password()
+      newPassword: this.password(),
+      username: this.username().trim() || undefined
     }).subscribe({
       next: () => {
         this.isLoading.set(false);
         this.isSuccess.set(true);
+        this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
-        this.errorMessage.set(
-          err.error?.detail || err.error?.message || 'Nie udało się ustawić hasła. Link mógł wygasnąć.'
-        );
+        this.errorMessage.set(extractApiError(err, 'Nie udało się zapisać danych. Link mógł wygasnąć.'));
+        this.cdr.markForCheck();
       }
     });
   }

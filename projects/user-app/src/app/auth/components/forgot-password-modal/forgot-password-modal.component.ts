@@ -1,6 +1,6 @@
 import { Component, input, output, signal, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AuthService, APP_ICONS, SwipeToCloseDirective } from '@granary/shared';
+import { AuthService, APP_ICONS, SwipeToCloseDirective, extractApiError } from '@granary/shared';
 import { TranslatePipe } from '@granary/shared';
 
 
@@ -43,7 +43,7 @@ export class ForgotPasswordModalComponent implements OnInit {
       },
       error: (err) => {
         this.isLoading.set(false);
-        this.errorMessage.set(err.error?.message || 'Nie udało się wysłać linku. Spróbuj ponownie.');
+        this.errorMessage.set(extractApiError(err, 'Nie udało się wysłać linku. Spróbuj ponownie.'));
       }
     });
   }

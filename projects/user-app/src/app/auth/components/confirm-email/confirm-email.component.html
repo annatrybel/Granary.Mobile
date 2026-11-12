@@ -1,0 +1,41 @@
+<main class="bg-app-bg text-app-text min-h-screen w-full flex flex-col justify-center pt-safe pb-safe px-4 py-6">
+  <div class="w-full max-w-md mx-auto flex flex-col gap-4">
+
+    <header class="text-center">
+      <div class="w-14 h-14 rounded-2xl bg-app-brand/15 text-app-brand flex items-center justify-center mx-auto shadow-2xs">
+  
+        <svg lucideMail [size]="28" class="text-app-brand"></svg>
+      </div>
+      <h1 class="text-2xl font-extrabold text-app-text tracking-tight mt-3">
+        Aktywacja konta
+      </h1>
+    </header>
+
+    <div class="bg-app-surface border border-app-border rounded-[28px] p-6 shadow-xl flex flex-col gap-4 text-center">
+      @if (isLoading()) {
+        <div class="py-8 flex flex-col items-center gap-3">
+          <span class="inline-block animate-spin border-3 border-app-brand border-t-transparent rounded-full w-8 h-8"></span>
+          <p class="text-sm font-medium text-app-muted">Weryfikujemy Twój link aktywacyjny...</p>
+        </div>
+      } @else if (isSuccess()) {
+        <div class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2.5">
+          <svg lucideCircleCheck [size]="20" class="shrink-0 text-emerald-600"></svg>
+          <span class="leading-snug text-left">Twoje konto zostało pomyślnie aktywowane! Możesz się teraz zalogować.</span>
+        </div>
+        <a routerLink="/auth"
+           class="w-full h-[52px] bg-app-brand hover:brightness-110 text-white rounded-full font-bold text-sm shadow-md flex items-center justify-center no-underline mt-2">
+          Przejdź do logowania
+        </a>
+      } @else {
+        <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2.5">
+          <svg lucideCircleAlert [size]="20" class="shrink-0"></svg>
+          <span class="leading-snug text-left">{{ errorMessage() || 'Link aktywacyjny jest nieprawidłowy lub wygasł.' }}</span>
+        </div>
+        <a routerLink="/auth" class="text-xs font-bold text-app-brand hover:underline mt-2">
+          Wróć do strony logowania
+        </a>
+      }
+    </div>
+
+  </div>
+</main>
