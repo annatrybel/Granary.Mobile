@@ -12,12 +12,19 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 
-import { PantryService, ZeroWasteStats } from '../core/services/pantry.service';
-import { RecipeService } from '../core/services/recipe.service';
+import { PantryService, ZeroWasteStats } from '../inventory/services/pantry.service';
+import { RecipeService } from '../recipes/services/recipe.service';
 import { ProductItem } from '../core/db/app-database';
-import { AuthService, getDietaryPreferenceLabel, RecipeMatchDto, TranslatePipe, TranslationService, APP_ICONS, MediaUrlPipe } from '@granary/shared';
+import { 
+  AuthService, 
+  RecipeMatchDto, 
+  TranslatePipe, 
+  TranslationService, 
+  APP_ICONS, 
+  MediaUrlPipe, 
+  API_BASE_URL 
+} from '@granary/shared';
 import { ExpiringItem, StockSection } from './models/dashboard.models';
-
 
 type StorageKind = 'fridge' | 'pantry' | 'freezer';
 
@@ -44,11 +51,10 @@ const STORAGE_LABELS: Record<StorageKind, { key: string; fallback: string }> = {
   templateUrl: './dashboard.component.html'
 })
 export class DashboardComponent {
-  protected readonly getDietaryPreferenceLabel = getDietaryPreferenceLabel;
-
   private readonly pantryService = inject(PantryService);
   private readonly authService = inject(AuthService);
   private readonly recipeService = inject(RecipeService);
+  private readonly apiBaseUrl = inject(API_BASE_URL);
   protected readonly translationService = inject(TranslationService);
 
   private readonly recipeRequests$ = new Subject<string[]>();
@@ -91,7 +97,7 @@ export class DashboardComponent {
           locationIcon: STORAGE_ICONS[kind],
           timeLeftText: this.formatTimeLeft(daysLeft),
           daysLeft,
-          productImageUrl: product.imageUrl
+          productImageUrl: product.imageUrl ?? null
         };
       });
   });
@@ -135,14 +141,17 @@ export class DashboardComponent {
       tap(() => {
         if (this.recipes().length === 0) this.isLoadingRecipes.set(true);
       }),
-      switchMap(ids =>
-        this.recipeService.getSuggestedRecipes(ids, SUGGESTED_RECIPES_LIMIT).pipe(
+      switchMap(ids => {
+        const user = this.authService.currentUser();
+        const userDietId = user?.dietId ?? null;
+
+        return this.recipeService.getSuggestedRecipes(ids, SUGGESTED_RECIPES_LIMIT, userDietId).pipe(
           catchError(err => {
             console.error('Błąd pobierania przepisów na pulpicie:', err);
             return of<RecipeMatchDto[]>([]);
           })
-        )
-      ),
+        );
+      }),
       takeUntilDestroyed()
     ).subscribe(recipes => {
       this.recipes.set(recipes);
@@ -179,16 +188,19 @@ export class DashboardComponent {
     return `${leftLabel} ${days} ${daysLabel}`;
   }
 
-  onProductImageError(event: Event, categoryImageUrl: string | null): void {
+  onProductImageError(event: Event, fallbackImageUrl?: string | null): void {
     const image = event.target as HTMLImageElement;
     if (image.dataset['imageSource'] === 'placeholder') return;
 
-    if (image.dataset['imageSource'] === 'product' && categoryImageUrl) {
-      image.dataset['imageSource'] = 'category';
-      image.src = categoryImageUrl;
+    if (image.dataset['imageSource'] !== 'product' && fallbackImageUrl) {
+      image.dataset['imageSource'] = 'product';
+      const resolved = (fallbackImageUrl.startsWith('http') || fallbackImageUrl.startsWith('/'))
+        ? fallbackImageUrl
+        : `${this.apiBaseUrl}/${fallbackImageUrl}`;
+      image.src = resolved;
       return;
     }
-    image.dataset['imageSource'] = 'placeholder';
+
     image.dataset['imageSource'] = 'placeholder';
     image.src = '/icons/food-placeholder.svg';
   }
