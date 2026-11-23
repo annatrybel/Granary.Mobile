@@ -20,7 +20,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideAppConfig(),
-    // Czyści dane offline poprzedniego użytkownika (w tym kolejkę synchronizacji) przy wylogowaniu.
+    // Czyści dane offline poprzedniego użytkownika (IndexedDB oraz cache danych Service Workera) przy wylogowaniu.
     {
       provide: LOGOUT_CLEANUP,
       multi: true,
@@ -29,6 +29,18 @@ export const appConfig: ApplicationConfig = {
         return async () => {
           await db.delete();
           await db.open();
+
+          if (typeof caches !== 'undefined') {
+            try {
+              const keys = await caches.keys();
+              await Promise.all(
+                keys
+                  .filter(key => key.startsWith('ngsw:') && key.includes(':data:'))
+                  .map(key => caches.delete(key))
+              );
+            } catch {
+            }
+          }
         };
       }
     },

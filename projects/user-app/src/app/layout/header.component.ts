@@ -143,6 +143,7 @@ export class HeaderComponent implements OnInit {
     ).subscribe((event: NavigationEnd) => {
       this.updateTitleByUrl(event.urlAfterRedirects || event.url);
       this.isNotificationsOpen.set(false);
+      this.profileService.loadNotifications();
     });
 
     this.updateTitleByUrl(this.router.url);
@@ -154,7 +155,11 @@ export class HeaderComponent implements OnInit {
 
   toggleNotifications(event: Event): void {
     event.stopPropagation();
-    this.isNotificationsOpen.update(v => !v);
+    const nextOpen = !this.isNotificationsOpen();
+    this.isNotificationsOpen.set(nextOpen);
+    if (nextOpen) {
+      this.profileService.loadNotifications();
+    }
   }
 
   dismissNotification(id: string): void {

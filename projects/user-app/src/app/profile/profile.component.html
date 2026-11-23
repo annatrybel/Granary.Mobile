@@ -114,21 +114,37 @@
 
       <!-- Powiadomienia -->
       <div class="flex items-center justify-between w-full py-1">
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 min-w-0 pr-3">
           <div class="w-10 h-10 rounded-full bg-app-brand/15 flex items-center justify-center shrink-0">
             <svg lucideBell [size]="18" class="text-app-brand"></svg>
           </div>
-          <span class="text-sm font-semibold text-app-text">
-            {{ 'profile.pushNotifications' | t:'Powiadomienia Push (telefon)' }}
-          </span>
+          <div class="flex flex-col min-w-0">
+            <span class="text-sm font-semibold text-app-text">
+              {{ 'profile.pushNotifications' | t:'Powiadomienia Push (telefon)' }}
+            </span>
+            @if (!pushService.isSupported) {
+              <span class="text-[11px] text-app-muted leading-tight">
+                {{ 'profile.pushRequiresPwa' | t:'Wymaga wersji produkcyjnej (PWA)' }}
+              </span>
+            } @else if (pushService.permission() === 'denied') {
+              <span class="text-[11px] text-red-500 leading-tight">
+                {{ 'profile.pushPermissionDenied' | t:'Zablokowane w ustawieniach przeglądarki' }}
+              </span>
+            } @else if (expiryNotifications() && !pushService.isDeviceSubscribed()) {
+              <span class="text-[11px] text-app-muted leading-tight">
+                {{ 'profile.pushEnableDevice' | t:'Kliknij, aby włączyć na tym urządzeniu' }}
+              </span>
+            }
+          </div>
         </div>
 
         <button type="button"
-          class="w-[42px] h-6 p-0.5 rounded-full flex items-center border-none cursor-pointer transition-colors shadow-xs"
-          [class.bg-app-brand]="expiryNotifications()" [class.bg-app-border]="!expiryNotifications()"
-          (click)="toggleExpiryNotifications()" role="switch" [attr.aria-checked]="expiryNotifications()">
+          class="w-[42px] h-6 p-0.5 rounded-full flex items-center border-none cursor-pointer transition-colors shadow-xs shrink-0 disabled:opacity-60"
+          [disabled]="isUpdatingPush()"
+          [class.bg-app-brand]="isPushSwitchActive()" [class.bg-app-border]="!isPushSwitchActive()"
+          (click)="toggleExpiryNotifications()" role="switch" [attr.aria-checked]="isPushSwitchActive()">
           <div class="w-5 h-5 rounded-full bg-white shadow-xs transition-transform duration-200"
-            [class.translate-x-[18px]]="expiryNotifications()" [class.translate-x-0]="!expiryNotifications()"></div>
+            [class.translate-x-[18px]]="isPushSwitchActive()" [class.translate-x-0]="!isPushSwitchActive()"></div>
         </button>
       </div>
 

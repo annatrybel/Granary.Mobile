@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { 
   ProfileService, 
   APP_ICONS, 
@@ -60,7 +61,7 @@ export class ProfileComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   protected readonly translationService = inject(TranslationService);
   protected readonly pwaInstall = inject(PwaInstallService);
-  private readonly pushService = inject(PushNotificationService);
+  protected readonly pushService = inject(PushNotificationService);
 
   isInstallHelpOpen = signal<boolean>(false);
   isLanguageDropdownOpen = signal<boolean>(false);
@@ -81,6 +82,13 @@ export class ProfileComponent implements OnInit {
   isLogoutModalOpen = signal<boolean>(false);
 
   expiryNotifications = signal<boolean>(true);
+  isUpdatingPush = signal<boolean>(false);
+
+  readonly isPushSwitchActive = computed(() =>
+    this.pushService.isSupported
+      ? this.expiryNotifications() && this.pushService.isDeviceSubscribed()
+      : this.expiryNotifications()
+  );
 
   readonly diets = signal<DietDto[]>([]);
   readonly selectedDietId = signal<string | null>(null);
@@ -115,6 +123,9 @@ export class ProfileComponent implements OnInit {
       this.avatarUrl.set(cachedUser.avatarUrl || null);
       if (cachedUser.dietId !== undefined) {
         this.selectedDietId.set(cachedUser.dietId);
+      }
+      if (cachedUser.expiryNotifications !== undefined) {
+        this.expiryNotifications.set(cachedUser.expiryNotifications);
       }
       this.isLoading.set(false);
     }
@@ -273,22 +284,38 @@ export class ProfileComponent implements OnInit {
     this.themeService.setTheme(nextMode, true);
   }
 
-  toggleExpiryNotifications(): void {
-    const previousValue = this.expiryNotifications();
-    const nextValue = !previousValue;
+  async toggleExpiryNotifications(): Promise<void> {
+    if (this.isUpdatingPush()) return;
 
-    this.expiryNotifications.set(nextValue);
+    const currentlyActive = this.isPushSwitchActive();
+    const nextValue = !currentlyActive;
+    const previousPreference = this.expiryNotifications();
 
-    this.profileService.updateExpiryNotifications(nextValue).subscribe({
-      next: () => {
-        if (nextValue) void this.pushService.subscribe();
-      },
-      error: (err) => {
-        this.expiryNotifications.set(previousValue);
-        this.cdr.markForCheck();
-        console.error('Błąd zapisu preferencji powiadomień:', err);
+    this.isUpdatingPush.set(true);
+    try {
+      if (nextValue && this.pushService.isSupported) {
+        const subscribed = await this.pushService.subscribe();
+        if (!subscribed) {
+          this.cdr.markForCheck();
+          return;
+        }
       }
-    });
+
+      if (this.expiryNotifications() !== nextValue) {
+        this.expiryNotifications.set(nextValue);
+        await firstValueFrom(this.profileService.updateExpiryNotifications(nextValue));
+        const user = this.authService.currentUser();
+        if (user) {
+          this.authService.saveCurrentUser({ ...user, expiryNotifications: nextValue });
+        }
+      }
+    } catch (err) {
+      this.expiryNotifications.set(previousPreference);
+      console.error('Błąd zapisu preferencji powiadomień:', err);
+    } finally {
+      this.isUpdatingPush.set(false);
+      this.cdr.markForCheck();
+    }
   }
 
   updateDietaryPreference(dietId: string | null): void {

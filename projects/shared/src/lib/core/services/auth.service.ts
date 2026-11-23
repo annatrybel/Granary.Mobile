@@ -230,6 +230,13 @@ private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true 
   }
 
   logout(): void {
+    const currentToken = this.getToken();
+    if (currentToken) {
+      this.http.post(`${this.apiBaseUrl}/authentication/logout`, null, {
+        headers: { Authorization: `Bearer ${currentToken}` }
+      }).subscribe({ error: () => undefined });
+    }
+
     const currentRefreshToken = this.getRefreshToken();
     if (currentRefreshToken) {
       this.http.post(`${this.apiBaseUrl}/authentication/revoke-token`, { refreshToken: currentRefreshToken })

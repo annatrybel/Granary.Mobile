@@ -37,9 +37,13 @@ export class AuthComponent implements OnInit {
       this.mode.set(modeParam);
     }
     const fragmentParams = new URLSearchParams(this.route.snapshot.fragment ?? '');
-    const token = fragmentParams.get('token') ?? this.route.snapshot.queryParamMap.get('token');
+    const token = fragmentParams.get('token');
+    const refreshToken = fragmentParams.get('refreshToken') ?? undefined;
     if (token) {
-      if (this.authService.completeExternalLogin(token)) {
+      if (typeof window !== 'undefined') {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+      if (this.authService.completeExternalLogin(token, refreshToken)) {
         this.navigateAfterLogin();
       } else {
         this.router.navigate(['/auth'], { replaceUrl: true });
