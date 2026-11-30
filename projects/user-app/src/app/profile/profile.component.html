@@ -65,7 +65,16 @@
         </div>
         }
 
-        <span class="text-app-muted text-center text-xs font-medium">{{ email() }}</span>
+        <div class="flex items-center gap-1 justify-center">
+          <span class="text-app-muted text-center text-xs font-medium">{{ email() }}</span>
+          @if (hasPassword()) {
+          <button type="button" (click)="openEmailModal()"
+            class="w-6 h-6 rounded-full flex items-center justify-center border-none bg-transparent text-app-muted hover:text-app-text hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer transition-all active:scale-90"
+            [title]="'profile.editEmail' | t:'Zmień adres e-mail'">
+            <svg lucidePencil [size]="12"></svg>
+          </button>
+          }
+        </div>
         }
       </div>
     </section>
@@ -381,6 +390,78 @@
   }
   @if (isHelpSheetOpen()) {
   <app-help-faq-sheet [userEmail]="email()" [userName]="name()" (closeSheet)="isHelpSheetOpen.set(false)" />
+  }
+
+  @if (isEmailModalOpen()) {
+  <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" (click)="closeEmailModal()">
+    <div class="w-full max-w-sm bg-app-surface border border-app-border rounded-3xl p-6 shadow-xl flex flex-col gap-4"
+      (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 class="m-0 text-base font-extrabold text-app-text">
+          {{ 'profile.changeEmailTitle' | t:'Zmiana adresu e-mail' }}
+        </h3>
+        <button type="button" (click)="closeEmailModal()"
+          class="w-8 h-8 rounded-full bg-app-surface-variant text-app-muted hover:text-app-text border-none cursor-pointer flex items-center justify-center">
+          <svg lucideX [size]="14"></svg>
+        </button>
+      </div>
+
+      @if (emailChangeSuccess()) {
+      <p class="m-0 text-xs leading-5 text-app-text">
+        {{ 'profile.changeEmailSent' | t:'Wysłaliśmy link potwierdzający na nowy adres e-mail. Kliknij go w ciągu 24 godzin, aby dokończyć zmianę.' }}
+      </p>
+      <button type="button" (click)="closeEmailModal()"
+        class="h-11 w-full rounded-full bg-app-brand text-white text-xs font-bold border-none cursor-pointer">
+        {{ 'common.ok' | t:'OK' }}
+      </button>
+      } @else {
+      <p class="m-0 text-xs leading-5 text-app-muted">
+        {{ 'profile.changeEmailHint' | t:'Wyślemy link potwierdzający na nowy adres. Twój obecny e-mail pozostanie aktywny do momentu potwierdzenia.' }}
+      </p>
+
+      @if (emailChangeError()) {
+      <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-semibold">
+        {{ emailChangeError() }}
+      </div>
+      }
+
+      <form (submit)="$event.preventDefault(); submitEmailChange()" class="flex flex-col gap-3">
+        <div class="flex flex-col gap-1">
+          <label class="text-[11px] font-bold text-app-muted uppercase">
+            {{ 'profile.newEmailLabel' | t:'Nowy adres e-mail' }}
+          </label>
+          <input type="email" [value]="newEmailValue()" (input)="newEmailValue.set($any($event.target).value)"
+            class="h-11 px-3.5 rounded-xl border border-app-border bg-app-surface-variant text-app-text text-sm outline-none focus:border-app-brand"
+            [placeholder]="'profile.newEmailPlaceholder' | t:'nowy@email.pl'" required />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-[11px] font-bold text-app-muted uppercase">
+            {{ 'profile.currentPasswordLabel' | t:'Aktualne hasło' }}
+          </label>
+          <input type="password" [value]="currentPasswordValue()" (input)="currentPasswordValue.set($any($event.target).value)"
+            class="h-11 px-3.5 rounded-xl border border-app-border bg-app-surface-variant text-app-text text-sm outline-none focus:border-app-brand"
+            placeholder="••••••••" required />
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" (click)="closeEmailModal()"
+            class="flex-1 h-11 rounded-full bg-app-surface-variant border border-app-border text-app-text text-xs font-bold cursor-pointer">
+            {{ 'common.cancel' | t:'Anuluj' }}
+          </button>
+          <button type="submit" [disabled]="isSubmittingEmailChange()"
+            class="flex-1 h-11 rounded-full bg-app-brand text-white text-xs font-bold border-none cursor-pointer disabled:opacity-60">
+            @if (isSubmittingEmailChange()) {
+              {{ 'common.saving' | t:'Wysyłanie...' }}
+            } @else {
+              {{ 'profile.sendConfirmLink' | t:'Wyślij link' }}
+            }
+          </button>
+        </div>
+      </form>
+      }
+    </div>
+  </div>
   }
 
   @if (isLogoutModalOpen()) {

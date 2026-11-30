@@ -8,6 +8,8 @@ import { SyncService } from '../../core/services/sync.service';
 import { API_BASE_URL, CatalogProductDto, CategoryDto, TranslationService } from '@granary/shared';
 
 export interface ScannedProductDto {
+  matchedProductId?: string | null;
+  categoryId?: string | null;
   name: string;
   categoryName: string;
   defaultUnit: string;
@@ -138,6 +140,9 @@ export class PantryService {
       backendDto['productId'] = newProduct.catalogProductId;
     } else {
       backendDto['customProductName'] = newProduct.name;
+      if (newProduct.categoryId) {
+        backendDto['customCategoryId'] = newProduct.categoryId;
+      }
     }
 
     await this.db.enqueue({ action: 'CREATE', entity: 'product', entityId: newProduct.id, payload: backendDto });
@@ -151,6 +156,7 @@ export class PantryService {
       quantity: number;
       unit: string;
       expirationDate: string;
+      customProductName?: string;
       customImageUrl?: string | null;
       categoryId?: string;
       categoryName?: string;
@@ -172,19 +178,46 @@ export class PantryService {
       updatedAt: Date.now()
     };
 
+    const trimmedCustomName = updates.customProductName?.trim();
+    if (trimmedCustomName) {
+      localUpdates.name = trimmedCustomName;
+    }
     if (updates.customImageUrl !== undefined) {
       localUpdates.imageUrl = updates.customImageUrl;
     }
     if (updates.categoryName) {
       localUpdates.categoryName = updates.categoryName;
     }
+    if (updates.categoryId) {
+      localUpdates.categoryId = updates.categoryId;
+    }
     if (updates.categoryImageUrl !== undefined) {
       localUpdates.categoryImageUrl = updates.categoryImageUrl;
     }
 
+    const existingRow = await this.db.products.get(localId);
+    const sharedCustomCatalogId = trimmedCustomName && existingRow?.isCustom
+      ? existingRow.catalogProductId
+      : null;
+
     await this.db.products.update(localId, localUpdates);
+    if (sharedCustomCatalogId) {
+      const siblingIds = await this.db.products
+        .filter(p => p.id !== localId && p.catalogProductId === sharedCustomCatalogId)
+        .primaryKeys();
+      for (const siblingId of siblingIds) {
+        await this.db.products.update(siblingId, { name: trimmedCustomName, updatedAt: localUpdates.updatedAt });
+      }
+    }
+
     this.products.update(items =>
-      items.map(p => (p.id === localId ? { ...p, ...localUpdates } : p))
+      items.map(p => {
+        if (p.id === localId) return { ...p, ...localUpdates };
+        if (sharedCustomCatalogId && p.catalogProductId === sharedCustomCatalogId) {
+          return { ...p, name: trimmedCustomName! };
+        }
+        return p;
+      })
     );
 
     await this.db.enqueue({
@@ -196,6 +229,7 @@ export class PantryService {
         quantity: updates.quantity,
         unit: updates.unit,
         expirationDate: updates.expirationDate,
+        customProductName: trimmedCustomName || undefined,
         customImageUrl: updates.customImageUrl,
         customCategoryId: updates.categoryId
       }

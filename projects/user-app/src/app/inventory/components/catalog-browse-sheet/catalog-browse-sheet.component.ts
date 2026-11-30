@@ -167,9 +167,11 @@ export class CatalogBrowseSheetComponent implements OnInit {
 
           await this.pantryService.addProduct({
             name: recognized.name,
-            isCustom: true,
+            catalogProductId: recognized.matchedProductId ?? null,
+            isCustom: !recognized.matchedProductId,
             category: recognized.categoryName.toLowerCase(),
             categoryName: recognized.categoryName,
+            categoryId: recognized.categoryId ?? undefined,
             locationName: loc,
             imageUrl: recognized.imageUrl,
             quantity: 1,

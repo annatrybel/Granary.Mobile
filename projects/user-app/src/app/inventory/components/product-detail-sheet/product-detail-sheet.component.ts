@@ -30,6 +30,7 @@ export interface QuickDayOption {
 }
 
 export interface ProductDetailSheetSavePayload extends ProductDetailUpdatePayload {
+  customProductName?: string;
   categoryName?: string;
   categoryId?: string;
   customImageUrl?: string | null;
@@ -67,6 +68,7 @@ export class ProductDetailSheetComponent implements OnInit {
     { days: 14, key: 'plus2Weeks', label: '+2 tyg' }
   ];
 
+  detailName = signal<string>('');
   detailLocation = signal<'Lodówka' | 'Zamrażarka' | 'Spiżarnia'>('Lodówka');
   detailCategoryName = signal<string>('Inne');
   detailQuantity = signal<number>(1);
@@ -114,12 +116,15 @@ export class ProductDetailSheetComponent implements OnInit {
 
   readonly hasDisplayedImage = computed(() => !!(this.detailImageUrl() || this.categoryImageUrl()));
 
+  readonly canSave = computed(() => !this.isCustomProduct || this.detailName().trim().length > 0);
+
   ngOnInit(): void {
     if (this.categories().length === 0) {
       this.pantryService.loadCategories();
     }
 
     const item = this.product();
+    this.detailName.set(item.name || '');
 
     const loc = item.locationName === 'Zamrażarka'
       ? 'Zamrażarka'
@@ -221,7 +226,7 @@ export class ProductDetailSheetComponent implements OnInit {
   generateAiProductImage(): void {
     if (!this.isCustomProduct) return;
 
-    const productName = this.product().name.trim();
+    const productName = (this.detailName() || this.product().name).trim();
     if (!productName) return;
 
     this.isGeneratingImage.set(true);
@@ -288,6 +293,8 @@ export class ProductDetailSheetComponent implements OnInit {
   }
 
   onSave(): void {
+    if (!this.canSave()) return;
+
     let finalQty = this.detailQuantity();
     const currentUnit = this.detailUnit().toLowerCase().replace('.', '').trim();
     let finalUnit = this.detailUnit();
@@ -303,11 +310,13 @@ export class ProductDetailSheetComponent implements OnInit {
     }
 
     const selectedCategory = this.selectedCategory();
+    const trimmedName = this.detailName().trim();
     this.save.emit({
       locationName: this.detailLocation(),
       quantity: finalQty,
       unit: finalUnit,
       expirationDate: this.detailExpirationDate(),
+      customProductName: this.isCustomProduct && trimmedName ? trimmedName : undefined,
       categoryName: this.detailCategoryName(),
       categoryId: selectedCategory?.id,
       ...(selectedCategory ? { categoryImageUrl: selectedCategory.imageUrl ?? null } : {}),

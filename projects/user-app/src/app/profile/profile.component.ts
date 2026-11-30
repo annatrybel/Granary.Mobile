@@ -25,7 +25,8 @@ import {
   ConfirmModalComponent,
   ThemeService,
   compressAndConvertToJpeg,
-  readFileAsDataUrl
+  readFileAsDataUrl,
+  extractApiError
 } from '@granary/shared';
 import { HouseholdInviteSheetComponent } from './components/household-invite-sheet/household-invite-sheet.component';
 import { HelpFaqSheetComponent } from './components/help-faq-sheet/help-faq-sheet.component';
@@ -70,10 +71,18 @@ export class ProfileComponent implements OnInit {
 
   name = signal<string>('');
   email = signal<string>('');
+  hasPassword = signal<boolean>(false);
   avatarUrl = signal<string | null>(null);
 
   isEditingName = signal<boolean>(false);
   editNameValue = signal<string>('');
+
+  isEmailModalOpen = signal<boolean>(false);
+  newEmailValue = signal<string>('');
+  currentPasswordValue = signal<string>('');
+  isSubmittingEmailChange = signal<boolean>(false);
+  emailChangeSuccess = signal<boolean>(false);
+  emailChangeError = signal<string | null>(null);
 
   householdMembers = signal<HouseholdMember[]>([]);
   isHouseholdSheetOpen = signal<boolean>(false);
@@ -120,6 +129,9 @@ export class ProfileComponent implements OnInit {
       const initialName = cachedUser.name || cachedUser.userName || (cachedUser.email ? cachedUser.email.split('@')[0] : '');
       this.name.set(initialName);
       this.email.set(cachedUser.email || '');
+      if (cachedUser.hasPassword !== undefined) {
+        this.hasPassword.set(!!cachedUser.hasPassword);
+      }
       this.avatarUrl.set(cachedUser.avatarUrl || null);
       if (cachedUser.dietId !== undefined) {
         this.selectedDietId.set(cachedUser.dietId);
@@ -151,6 +163,7 @@ export class ProfileComponent implements OnInit {
           const resolvedName = data.name || data.userName || (data.email ? data.email.split('@')[0] : 'Użytkownik');
           this.name.set(resolvedName);
           this.email.set(data.email || '');
+          this.hasPassword.set(!!data.hasPassword);
 
           if (data.avatarUrl) this.avatarUrl.set(data.avatarUrl);
 
@@ -182,6 +195,44 @@ export class ProfileComponent implements OnInit {
 
   cancelEditName(): void {
     this.isEditingName.set(false);
+  }
+
+  openEmailModal(): void {
+    if (!this.hasPassword()) return;
+    this.newEmailValue.set('');
+    this.currentPasswordValue.set('');
+    this.emailChangeError.set(null);
+    this.emailChangeSuccess.set(false);
+    this.isEmailModalOpen.set(true);
+  }
+
+  closeEmailModal(): void {
+    this.isEmailModalOpen.set(false);
+    this.currentPasswordValue.set('');
+    this.emailChangeError.set(null);
+  }
+
+  submitEmailChange(): void {
+    const newEmail = this.newEmailValue().trim();
+    const currentPassword = this.currentPasswordValue();
+    if (!newEmail || !currentPassword || this.isSubmittingEmailChange()) return;
+
+    this.isSubmittingEmailChange.set(true);
+    this.emailChangeError.set(null);
+
+    this.profileService.requestEmailChange(newEmail, currentPassword).subscribe({
+      next: () => {
+        this.isSubmittingEmailChange.set(false);
+        this.emailChangeSuccess.set(true);
+        this.currentPasswordValue.set('');
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.isSubmittingEmailChange.set(false);
+        this.emailChangeError.set(extractApiError(err, 'Nie udało się wysłać linku potwierdzającego zmianę e-maila.'));
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   saveName(): void {
@@ -367,13 +418,6 @@ export class ProfileComponent implements OnInit {
 
   performLogout(): void {
     this.isLogoutModalOpen.set(false);
-    this.profileService.logout().subscribe({
-      next: () => this.finalizeLogout(),
-      error: () => this.finalizeLogout()
-    });
-  }
-
-  private finalizeLogout(): void {
     this.authService.logout();
     this.router.navigate(['/auth']);
   }

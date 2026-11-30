@@ -102,7 +102,19 @@ export class ProfileService {
     return this.http.post<void>(`${this.baseUrl}/contact`, dto);
   }
 
-  logout(): Observable<any> {
-    return this.http.post(`${this.apiBaseUrl}/authentication/logout`, {});
+  requestEmailChange(newEmail: string, currentPassword: string): Observable<boolean> {
+    return this.http.post<boolean>(`${this.baseUrl}/request-email-change`, {
+      newEmail,
+      currentPassword
+    });
+  }
+
+  confirmEmailChange(userId: string, newEmail: string, token: string): Observable<boolean> {
+    return this.http.post<boolean>(`${this.baseUrl}/confirm-email-change`, {
+      userId,
+      newEmail,
+      token
+    });
   }
 }
+

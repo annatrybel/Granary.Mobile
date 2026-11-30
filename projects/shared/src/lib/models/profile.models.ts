@@ -8,6 +8,7 @@ export interface UserProfileDto {
   language?: string;
   dietId?: string | null;
   expiryNotifications?: boolean;
+  hasPassword?: boolean;
 }
 
 export interface UpdateProfileResponseDto {
