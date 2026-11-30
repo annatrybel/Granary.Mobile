@@ -1,28 +1,27 @@
-import { 
-  Component, 
-  input, 
-  output, 
-  inject, 
-  signal, 
-  computed, 
-  HostListener, 
-  DestroyRef, 
-  ChangeDetectionStrategy,
-  ChangeDetectorRef 
+import {
+  Component,
+  ElementRef,
+  input,
+  output,
+  inject,
+  signal,
+  computed,
+  HostListener,
+  DestroyRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, catchError, tap } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import {
-  API_BASE_URL,
   CatalogProductDto,
   TranslatePipe,
   TranslationService,
   APP_ICONS,
 } from '@granary/shared';
+import { PantryService } from '../../../inventory/services/pantry.service';
 
 
 @Component({
@@ -33,11 +32,10 @@ import {
   templateUrl: './catalog-search-bar.component.html'
 })
 export class CatalogSearchBarComponent {
-  private readonly http = inject(HttpClient);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly pantryService = inject(PantryService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly cdr = inject(ChangeDetectorRef);
   private readonly translationService = inject(TranslationService);
-  private readonly apiBaseUrl = inject(API_BASE_URL);
 
   placeholderKey = input<string>('search.defaultPlaceholder');
   fallbackPlaceholder = input<string>('Szukaj lub dodaj produkt...');
@@ -66,7 +64,6 @@ export class CatalogSearchBarComponent {
         if (trimmed.length < 1) {
           this.catalogSuggestions.set([]);
           this.isSearching.set(false);
-          this.cdr.markForCheck();
           return of([]);
         }
 
@@ -75,19 +72,12 @@ export class CatalogSearchBarComponent {
 
         if (this.searchCache.has(cacheKey)) {
           this.isSearching.set(false);
-          this.cdr.markForCheck();
           return of(this.searchCache.get(cacheKey)!);
         }
 
         this.isSearching.set(true);
-        this.cdr.markForCheck();
 
-        let params = new HttpParams().set('query', trimmed);
-        if (this.excludePantry()) {
-          params = params.set('excludePantry', 'true');
-        }
-
-        return this.http.get<CatalogProductDto[]>(`${this.apiBaseUrl}/catalog-products`, { params }).pipe(
+        return this.pantryService.searchCatalog(trimmed, undefined, this.excludePantry()).pipe(
           tap(results => this.searchCache.set(cacheKey, results || [])),
           catchError(() => of([]))
         );
@@ -97,16 +87,14 @@ export class CatalogSearchBarComponent {
       this.catalogSuggestions.set(results || []);
       this.isSearching.set(false);
       this.showSuggestions.set(true);
-      this.cdr.markForCheck();
     });
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    const target = event.target as HTMLElement | null;
-    if (target && !target.closest('.relative')) {
+    const target = event.target as Node | null;
+    if (target && !this.elementRef.nativeElement.contains(target)) {
       this.showSuggestions.set(false);
-      this.cdr.markForCheck();
     }
   }
 
@@ -127,7 +115,6 @@ export class CatalogSearchBarComponent {
   onFocus(): void {
     if (this.catalogSuggestions().length > 0 || this.hasMinQuery()) {
       this.showSuggestions.set(true);
-      this.cdr.markForCheck();
     }
   }
 
@@ -150,6 +137,5 @@ export class CatalogSearchBarComponent {
     this.searchQuery.set('');
     this.showSuggestions.set(false);
     this.catalogSuggestions.set([]);
-    this.cdr.markForCheck();
   }
 }

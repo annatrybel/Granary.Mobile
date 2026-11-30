@@ -4,13 +4,12 @@ import {
   signal,
   inject,
   OnInit,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { Subject, of } from 'rxjs';
+import { catchError, debounceTime, switchMap, tap } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { PantryService } from '../../services/pantry.service';
@@ -27,30 +26,45 @@ import { CatalogProductDto, APP_ICONS, SwipeToCloseDirective, TranslatePipe, Tra
 export class CatalogBrowseSheetComponent implements OnInit {
   private readonly pantryService = inject(PantryService);
   private readonly translationService = inject(TranslationService);
-  private readonly cdr = inject(ChangeDetectorRef);
 
   closeSheet = output<void>();
 
   readonly categories = this.pantryService.categories;
   readonly selectedCategoryId = signal<string | null>(null);
   readonly searchQuery = signal<string>('');
-  
+
   readonly products = signal<CatalogProductDto[]>([]);
   readonly isLoading = signal<boolean>(false);
   readonly isAnalyzingImage = signal<boolean>(false);
-  
+
   readonly addedProductIds = signal<Set<string>>(new Set());
   readonly addedCustomProductNames = signal<Set<string>>(new Set());
   readonly isAddingCustomProduct = signal<boolean>(false);
   readonly addedCount = signal<number>(0);
 
   private readonly searchSubject = new Subject<string>();
+  private readonly catalogLoad$ = new Subject<{ query: string; categoryId?: string }>();
 
   constructor() {
     this.searchSubject
-      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
+      .pipe(debounceTime(300), takeUntilDestroyed())
       .subscribe(() => {
         this.loadCatalog();
+      });
+
+    this.catalogLoad$
+      .pipe(
+        tap(() => this.isLoading.set(true)),
+        switchMap(({ query, categoryId }) =>
+          this.pantryService.searchCatalog(query, categoryId).pipe(
+            catchError(() => of([] as CatalogProductDto[]))
+          )
+        ),
+        takeUntilDestroyed()
+      )
+      .subscribe(items => {
+        this.products.set(items);
+        this.isLoading.set(false);
       });
   }
 
@@ -73,28 +87,27 @@ export class CatalogBrowseSheetComponent implements OnInit {
   }
 
   loadCatalog(): void {
-    this.isLoading.set(true);
-    const query = this.searchQuery();
-    const catId = this.selectedCategoryId() || undefined;
-
-    this.pantryService.searchCatalog(query, catId).subscribe({
-      next: (items) => {
-        this.products.set(items);
-        this.isLoading.set(false);
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        this.isLoading.set(false);
-        this.cdr.markForCheck();
-      }
+    this.catalogLoad$.next({
+      query: this.searchQuery(),
+      categoryId: this.selectedCategoryId() || undefined
     });
   }
 
+  private inferLocation(categoryName?: string, suggestedLocation?: string): 'Lodówka' | 'Zamrażarka' | 'Spiżarnia' {
+    const suggested = (suggestedLocation || '').toLowerCase();
+    if (suggested.includes('zamraż') || suggested.includes('freezer')) return 'Zamrażarka';
+    if (suggested.includes('spiż') || suggested.includes('pantry')) return 'Spiżarnia';
+
+    const cat = (categoryName || '').toLowerCase();
+    if (cat.includes('mroż') || cat.includes('frozen')) return 'Zamrażarka';
+    if (cat.includes('spiż') || cat.includes('suche') || cat.includes('pantry') || cat.includes('dry') || cat.includes('spice') || cat.includes('przypraw')) {
+      return 'Spiżarnia';
+    }
+    return 'Lodówka';
+  }
+
   async addProductToPantry(product: CatalogProductDto): Promise<void> {
-    let loc: 'Lodówka' | 'Zamrażarka' | 'Spiżarnia' = 'Lodówka';
-    const cat = (product.categoryName || '').toLowerCase();
-    if (cat.includes('mroż')) loc = 'Zamrażarka';
-    else if (cat.includes('spiż') || cat.includes('suche')) loc = 'Spiżarnia';
+    const loc = this.inferLocation(product.categoryName);
 
     const unit = (product.defaultUnit || 'szt.').toLowerCase().trim();
     const defaultQty = unit === 'g' ? 100 : (unit === 'ml' ? 250 : 1);
@@ -103,7 +116,7 @@ export class CatalogBrowseSheetComponent implements OnInit {
       name: product.name,
       catalogProductId: product.id,
       categoryName: product.categoryName || 'Inne',
-      categoryImageUrl: product.imageUrl || null,
+      categoryImageUrl: product.categoryImageUrl ?? null,
       imageUrl: product.imageUrl || null,
       locationName: loc,
       quantity: defaultQty,
@@ -151,7 +164,6 @@ export class CatalogBrowseSheetComponent implements OnInit {
     if (!file) return;
 
     this.isAnalyzingImage.set(true);
-    this.cdr.markForCheck();
 
     try {
       const preparedFile = await compressAndConvertToJpeg(file);
@@ -160,10 +172,7 @@ export class CatalogBrowseSheetComponent implements OnInit {
         next: async (recognized) => {
           this.isAnalyzingImage.set(false);
 
-          let loc: 'Lodówka' | 'Zamrażarka' | 'Spiżarnia' = 'Lodówka';
-          const cat = (recognized.categoryName || '').toLowerCase();
-          if (cat.includes('mroż') || recognized.suggestedLocation === 'Zamrażarka') loc = 'Zamrażarka';
-          else if (cat.includes('spiż') || recognized.suggestedLocation === 'Spiżarnia') loc = 'Spiżarnia';
+          const loc = this.inferLocation(recognized.categoryName, recognized.suggestedLocation);
 
           await this.pantryService.addProduct({
             name: recognized.name,
@@ -181,19 +190,16 @@ export class CatalogBrowseSheetComponent implements OnInit {
 
           this.addedCount.update(c => c + 1);
           input.value = '';
-          this.cdr.markForCheck();
         },
         error: (err: unknown) => {
           this.isAnalyzingImage.set(false);
           input.value = '';
-          this.cdr.markForCheck();
           alert(extractApiError(err, 'Nie udało się rozpoznać produktu na zdjęciu.'));
         }
       });
     } catch {
       this.isAnalyzingImage.set(false);
       input.value = '';
-      this.cdr.markForCheck();
       alert('Nie udało się przygotować formatu zdjęcia.');
     }
   }

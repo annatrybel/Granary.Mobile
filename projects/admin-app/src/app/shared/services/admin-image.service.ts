@@ -5,28 +5,29 @@ import { API_BASE_URL } from '@granary/shared';
 
 export type AdminImageKind = 'product' | 'recipe';
 
+type ImageGenerateResponse = string | { imageUrl?: string; message?: string };
+
 @Injectable({ providedIn: 'root' })
 export class AdminImageService {
   private readonly http = inject(HttpClient);
   private readonly apiBaseUrl = inject(API_BASE_URL);
 
   generate(kind: AdminImageKind, name: string): Observable<string> {
-    if (kind === 'product') {
-      return this.http.post<any>(`${this.apiBaseUrl}/pantry/items/generate-product-image`, { name }).pipe(
-        map(res => {
-          const url = res?.imageUrl || (typeof res === 'string' ? res : null);
-          if (!url) throw new Error(res?.message || 'Nie udało się wygenerować zdjęcia produktu.');
-          return url;
-        })
-      );
-    }
+    const endpoint =
+      kind === 'product'
+        ? `${this.apiBaseUrl}/pantry/items/generate-product-image`
+        : `${this.apiBaseUrl}/recipes/generate-image`;
+    const body = kind === 'product' ? { name } : { title: name };
+    const fallbackError =
+      kind === 'product'
+        ? 'Nie udało się wygenerować zdjęcia produktu.'
+        : 'Nie udało się wygenerować obrazu.';
 
-    return this.http.post<any>(`${this.apiBaseUrl}/recipes/generate-image`, { title: name }).pipe(
+    return this.http.post<ImageGenerateResponse>(endpoint, body).pipe(
       map(res => {
-        // Obsługujemy zarówno { imageUrl: "..." } jak i zwykły string
-        const url = res?.imageUrl || (typeof res === 'string' ? res : null);
+        const url = typeof res === 'string' ? res : res?.imageUrl;
         if (!url) {
-          throw new Error(res?.message || 'Nie udało się wygenerować obrazu.');
+          throw new Error((typeof res === 'object' && res?.message) || fallbackError);
         }
         return url;
       })

@@ -9,7 +9,8 @@ import {
 } from './services/admin-products.service';
 import { AdminSearchBarComponent } from '../shared/components/admin-search-bar/admin-search-bar.component';
 import { ProductFormModalComponent } from './components/product-form-modal/product-form-modal.component';
-import { APP_ICONS, extractApiError, ConfirmModalComponent } from '@granary/shared'; 
+import { APP_ICONS, extractApiError, ConfirmModalComponent } from '@granary/shared';
+import { buildPagesList, formatDisplayRange } from '../shared/utils/pagination.util';
 
 @Component({
   selector: 'app-admin-products',
@@ -66,24 +67,8 @@ export class AdminProductsComponent implements OnInit {
   ]);
 
   readonly totalPages = computed(() => Math.ceil(this.totalCount() / this.pageSize()) || 1);
-
-  readonly displayRange = computed(() => {
-    const total = this.totalCount();
-    if (total === 0) return '0 z 0';
-    const start = (this.pageNumber() - 1) * this.pageSize() + 1;
-    const end = Math.min(this.pageNumber() * this.pageSize(), total);
-    return `${start}–${end} z ${total}`;
-  });
-
-  readonly pagesList = computed<(number | string)[]>(() => {
-    const total = this.totalPages();
-    const current = this.pageNumber();
-
-    if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
-    if (current <= 3) return [1, 2, 3, '...', total];
-    if (current >= total - 2) return [1, '...', total - 2, total - 1, total];
-    return [1, '...', current, '...', total];
-  });
+  readonly displayRange = computed(() => formatDisplayRange(this.pageNumber(), this.pageSize(), this.totalCount()));
+  readonly pagesList = computed<(number | string)[]>(() => buildPagesList(this.pageNumber(), this.totalPages()));
 
   ngOnInit(): void {
     this.loadCategories();

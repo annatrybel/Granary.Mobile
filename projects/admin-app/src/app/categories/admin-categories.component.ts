@@ -33,8 +33,14 @@ export class AdminCategoriesComponent implements OnInit, OnDestroy {
   readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
     displayOrder: [0, [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)]],
-    imageUrl: ['', Validators.pattern(/^$|^https?:\/\/.+/i)],
-    isPantryStaple: [false] // <-- FLAGA PRZYPRAW / BAZY SPIŻARNI
+    imageUrl: [
+      '',
+      [
+        Validators.maxLength(500),
+        Validators.pattern(/^$|^https:\/\/\S+$|^\/(?:icons|uploads)\/(?!.*\.\.)[a-zA-Z0-9._/-]+$/i),
+      ],
+    ],
+    isPantryStaple: [false]
   });
 
   ngOnInit(): void {
@@ -130,8 +136,8 @@ export class AdminCategoriesComponent implements OnInit, OnDestroy {
     this.isSaving.set(true);
     this.editorError.set(null);
     const request = this.selectedFile()
-      ? this.categoriesService.updateCategoryWithFile(category.id, update as any, this.selectedFile()!)
-      : this.categoriesService.updateCategory(category.id, update as any);
+      ? this.categoriesService.updateCategoryWithFile(category.id, update, this.selectedFile()!)
+      : this.categoriesService.updateCategory(category.id, update);
 
     request.subscribe({
       next: (updated) => {

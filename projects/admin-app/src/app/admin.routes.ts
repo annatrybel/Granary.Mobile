@@ -15,6 +15,7 @@ export const ADMIN_ROUTES: Routes = [
     path: '',
     component: AdminLayoutComponent,
     canActivate: [adminGuard],
+    canActivateChild: [adminGuard],
     children: [
       {
         path: '',

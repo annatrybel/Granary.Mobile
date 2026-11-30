@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, inject, signal, OnInit } from '@ang
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminUsersService, RoleDto, UserDto } from './services/admin-users.service';
-import { APP_ICONS } from '@granary/shared';
+import { APP_ICONS, extractApiError } from '@granary/shared';
 import { AdminSearchBarComponent } from '../shared/components/admin-search-bar/admin-search-bar.component';
 import { UserFormModalComponent } from './components/user-form-modal/user-form-modal.component';
 
@@ -70,9 +70,9 @@ export class AdminUsersComponent implements OnInit {
         this.users.set(res.items || []);
         this.totalRecords.set(res.totalCount || 0);
       },
-      error: (err) => {
+      error: (err: unknown) => {
         this.isLoading.set(false);
-        this.errorMessage.set(err?.error?.detail || err?.error?.message || 'Błąd pobierania użytkowników.');
+        this.errorMessage.set(extractApiError(err, 'Błąd pobierania użytkowników.'));
       }
     });
   }
@@ -107,8 +107,8 @@ export class AdminUsersComponent implements OnInit {
           list.map(u => u.userId === user.userId ? { ...u, isLocked: !u.isLocked } : u)
         );
       },
-      error: (err) => {
-        alert(err?.error?.message || 'Wystąpił błąd podczas zmiany blokady konta.');
+      error: (err: unknown) => {
+        alert(extractApiError(err, 'Wystąpił błąd podczas zmiany blokady konta.'));
       }
     });
   }
@@ -122,8 +122,8 @@ export class AdminUsersComponent implements OnInit {
         this.successMessage.set(`Wysłano nowy link aktywacyjny na adres: ${user.email}`);
         setTimeout(() => this.successMessage.set(null), 5000);
       },
-      error: (err) => {
-        this.errorMessage.set(err?.error?.detail || err?.error?.message || 'Nie udało się wysłać linku.');
+      error: (err: unknown) => {
+        this.errorMessage.set(extractApiError(err, 'Nie udało się wysłać linku.'));
       }
     });
   }

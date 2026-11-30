@@ -1,18 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree, provideRouter } from '@angular/router';
+import { firstValueFrom, Observable, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '@granary/shared';
 import { adminGuard } from './admin.guard';
 
 describe('adminGuard', () => {
   const authService = {
-    hasRole: vi.fn(),
-    logout: vi.fn(),
+    ensureValidSession: vi.fn(),
   };
 
   beforeEach(() => {
-    authService.hasRole.mockReset();
-    authService.logout.mockReset();
+    authService.ensureValidSession.mockReset();
 
     TestBed.configureTestingModule({
       providers: [
@@ -22,29 +21,30 @@ describe('adminGuard', () => {
     });
   });
 
-  it('allows users with the Admin role', () => {
-    authService.hasRole.mockReturnValue(true);
+  it('allows users with a valid Administrator session', async () => {
+    authService.ensureValidSession.mockReturnValue(of(true));
 
-    const result = TestBed.runInInjectionContext(() => adminGuard(
+    const result$ = TestBed.runInInjectionContext(() => adminGuard(
       {} as Parameters<typeof adminGuard>[0],
       {} as Parameters<typeof adminGuard>[1],
-    ));
+    )) as Observable<boolean | UrlTree>;
 
-    expect(authService.hasRole).toHaveBeenCalledWith('Administrator');
+    const result = await firstValueFrom(result$);
+    expect(authService.ensureValidSession).toHaveBeenCalledWith('Administrator');
     expect(result).toBe(true);
-    expect(authService.logout).not.toHaveBeenCalled();
   });
 
-  it('logs out and redirects users without the Admin role', () => {
-    authService.hasRole.mockReturnValue(false);
+  it('redirects to /login when the Administrator session is invalid', async () => {
+    authService.ensureValidSession.mockReturnValue(of(false));
 
-    const result = TestBed.runInInjectionContext(() => adminGuard(
+    const result$ = TestBed.runInInjectionContext(() => adminGuard(
       {} as Parameters<typeof adminGuard>[0],
       {} as Parameters<typeof adminGuard>[1],
-    ));
+    )) as Observable<boolean | UrlTree>;
     const router = TestBed.inject(Router);
 
-    expect(authService.logout).toHaveBeenCalledOnce();
+    const result = await firstValueFrom(result$);
+    expect(authService.ensureValidSession).toHaveBeenCalledWith('Administrator');
     expect(router.serializeUrl(result as UrlTree)).toBe('/login');
   });
 });

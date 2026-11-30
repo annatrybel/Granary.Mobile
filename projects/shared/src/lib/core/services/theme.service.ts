@@ -1,5 +1,6 @@
 import { Injectable, signal, computed, effect, inject } from '@angular/core';
-import { ProfileService } from './profile.service'; 
+import { AuthService } from './auth.service';
+import { ProfileService } from './profile.service';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -8,7 +9,8 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 })
 export class ThemeService {
   private readonly STORAGE_KEY = 'granary_theme';
-  
+
+  private readonly authService = inject(AuthService, { optional: true });
   private readonly profileService = inject(ProfileService, { optional: true });
 
   readonly currentMode = signal<ThemeMode>(this.getInitialMode());
@@ -50,7 +52,7 @@ export class ThemeService {
   setTheme(mode: ThemeMode, syncBackend = true): void {
     this.currentMode.set(mode);
 
-    if (syncBackend && this.profileService) {
+    if (syncBackend && this.profileService && this.authService?.isAuthenticated()) {
       const isDark = mode === 'dark' || (mode === 'system' && this.systemPrefersDark());
       this.profileService.updateDarkMode(isDark).subscribe({
         error: (err) => console.warn('Brak połączenia z profilem API, motyw zapisany tylko lokalnie', err)
@@ -59,7 +61,7 @@ export class ThemeService {
   }
 
   private getInitialMode(): ThemeMode {
-    if (typeof window === 'undefined') return 'system';
+    if (typeof localStorage === 'undefined') return 'system';
     const stored = localStorage.getItem(this.STORAGE_KEY);
     return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
   }

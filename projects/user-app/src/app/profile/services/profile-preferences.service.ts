@@ -1,5 +1,5 @@
 import { Injectable, effect, inject } from '@angular/core';
-import { Observable, finalize, map, shareReplay, tap } from 'rxjs';
+import { Observable, finalize, shareReplay, tap } from 'rxjs';
 import { AuthService, ProfileService, UserProfileDto, TranslationService, ThemeService } from '@granary/shared';
 
 @Injectable({ providedIn: 'root' })
@@ -27,10 +27,6 @@ export class ProfilePreferencesService {
     if (!this.profileRequest || this.profileRequestToken !== requestToken) {
       this.profileRequestToken = requestToken;
       this.profileRequest = this.profileService.getProfile().pipe(
-        map(response => {
-          const envelope = response as UserProfileDto & { data?: UserProfileDto };
-          return envelope.data ?? envelope;
-        }),
         tap(profile => {
           if (this.authService.getToken() === requestToken) this.applyProfile(profile);
         }),

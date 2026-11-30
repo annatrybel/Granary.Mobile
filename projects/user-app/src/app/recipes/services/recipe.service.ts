@@ -25,8 +25,6 @@ export interface DeductedIngredientDto {
   unit: string;
 }
 
-const unwrap = (res: any): any => res?.data ?? res?.result ?? res;
-
 @Injectable({
   providedIn: 'root'
 })
@@ -38,14 +36,10 @@ export class RecipeService {
   private readonly sync = inject(SyncService);
   private readonly apiBaseUrl = inject(API_BASE_URL);
   private readonly baseUrl = `${this.apiBaseUrl}/recipes`;
-  private readonly catalogUrl = `${this.apiBaseUrl}/catalog-products`;
 
   getDiets(lang = 'pl'): Observable<DietDto[]> {
-    return this.http.get<any>(`${this.baseUrl}/diets`, { params: { lang } }).pipe(
-      map((res: any) => {
-        const raw = unwrap(res);
-        return Array.isArray(raw) ? (raw as DietDto[]) : [];
-      })
+    return this.http.get<DietDto[]>(`${this.baseUrl}/diets`, { params: { lang } }).pipe(
+      map(res => (Array.isArray(res) ? res : []))
     );
   }
 
@@ -145,8 +139,8 @@ export class RecipeService {
 
           if (this.network.isOnline()) {
             try {
-              const raw = await firstValueFrom(this.http.get<any>(`${this.baseUrl}/${recipeId}`));
-              const detail = this.storage.mapDetail(unwrap(raw), recipeId);
+              const raw = await firstValueFrom(this.http.get<RecipeDetailDto>(`${this.baseUrl}/${recipeId}`));
+              const detail = this.storage.mapDetail(raw, recipeId);
               await this.storage.cacheDetail(detail);
               if (cancelled) return;
               subscriber.next(detail);
@@ -175,32 +169,18 @@ export class RecipeService {
       const params = new HttpParams().set('lang', lang);
 
       if (this.network.isOnline()) {
-        const res = await firstValueFrom(this.http.post<any>(`${this.baseUrl}/${id}/cook`, {}, { params }));
-        const data = unwrap(res);
-        return Array.isArray(data) ? (data as DeductedIngredientDto[]) : [];
+        const data = await firstValueFrom(
+          this.http.post<DeductedIngredientDto[]>(`${this.baseUrl}/${id}/cook`, {}, { params })
+        );
+        return Array.isArray(data) ? data : [];
       }
 
       throw new Error('Odliczenie ze spiżarni wymaga połączenia z internetem.');
     });
   }
 
-  searchCatalogProducts(query?: string, categoryId?: string): Observable<CatalogProductDto[]> {
-    let params = new HttpParams();
-    if (query?.trim()) params = params.set('query', query.trim());
-    if (categoryId) params = params.set('categoryId', categoryId);
-
-    return this.http.get<any>(this.catalogUrl, { params }).pipe(
-      map((res: any): CatalogProductDto[] => {
-        const raw = unwrap(res);
-        return Array.isArray(raw) ? (raw as CatalogProductDto[]) : [];
-      })
-    );
-  }
-
   createCatalogProduct(name: string): Observable<CatalogProductDto> {
-    return this.http.post<any>(`${this.apiBaseUrl}/catalog-products/custom`, { name: name.trim() }).pipe(
-      map((res: any): CatalogProductDto => unwrap(res))
-    );
+    return this.http.post<CatalogProductDto>(`${this.apiBaseUrl}/catalog-products/custom`, { name: name.trim() });
   }
 
   toggleFavorite(recipeId: string): Observable<boolean> {
@@ -208,8 +188,8 @@ export class RecipeService {
       const id = await this.db.resolveId(recipeId);
       if (this.network.isOnline()) {
         try {
-          const res = await firstValueFrom(this.http.post<any>(`${this.baseUrl}/${id}/favorite`, {}));
-          const isFavorite = !!(unwrap(res) ?? true);
+          const res = await firstValueFrom(this.http.post<boolean>(`${this.baseUrl}/${id}/favorite`, {}));
+          const isFavorite = !!(res ?? true);
           await this.storage.setLocalFavorite(id, isFavorite);
           return isFavorite;
         } catch (error) {
@@ -231,8 +211,7 @@ export class RecipeService {
 
       if (this.network.isOnline()) {
         try {
-          const res = await firstValueFrom(this.http.post<any>(`${this.baseUrl}/${id}/vote`, payload));
-          const result: VoteResultDto = unwrap(res);
+          const result = await firstValueFrom(this.http.post<VoteResultDto>(`${this.baseUrl}/${id}/vote`, payload));
           await this.storage.applyVoteResult(id, result);
           return result;
         } catch (error) {
@@ -251,8 +230,7 @@ export class RecipeService {
     return defer(async () => {
       if (this.network.isOnline()) {
         try {
-          const res = await firstValueFrom(this.http.post<any>(this.baseUrl, payload));
-          const created: RecipeDetailDto = unwrap(res);
+          const created = await firstValueFrom(this.http.post<RecipeDetailDto>(this.baseUrl, payload));
           await this.storage.cacheDetail(created);
           return created;
         } catch (error) {
@@ -273,8 +251,7 @@ export class RecipeService {
 
       if (this.network.isOnline()) {
         try {
-          const res = await firstValueFrom(this.http.put<any>(`${this.baseUrl}/${id}`, payload));
-          const updated: RecipeDetailDto = unwrap(res);
+          const updated = await firstValueFrom(this.http.put<RecipeDetailDto>(`${this.baseUrl}/${id}`, payload));
           await this.storage.cacheDetail(updated);
           return updated;
         } catch (error) {
@@ -301,7 +278,7 @@ export class RecipeService {
       const id = await this.db.resolveId(recipeId);
       if (this.network.isOnline()) {
         try {
-          await firstValueFrom(this.http.delete<any>(`${this.baseUrl}/${id}`));
+          await firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}`));
           await this.storage.removeLocalRecipe(id);
           return true;
         } catch (error) {
@@ -343,15 +320,17 @@ export class RecipeService {
       params = params.set('dietId', filters.dietId);
     }
 
-    return this.http.get<any>(this.baseUrl, { params }).pipe(
-      map((res: any): PagedRecipesResult => {
-        const raw = unwrap(res);
+    return this.http.get<Partial<PagedRecipesResult>>(this.baseUrl, { params }).pipe(
+      map((raw): PagedRecipesResult => {
+        const page = raw?.page ?? filters.page;
+        const pageSize = raw?.pageSize ?? filters.pageSize;
+        const totalCount = raw?.totalCount ?? 0;
         return {
-          items: (raw?.items ?? []) as RecipeMatchDto[],
-          totalCount: raw?.totalCount ?? 0,
-          page: raw?.page ?? filters.page,
-          pageSize: raw?.pageSize ?? filters.pageSize,
-          hasMore: raw?.hasMore ?? ((raw?.page ?? filters.page) * (raw?.pageSize ?? filters.pageSize) < (raw?.totalCount ?? 0))
+          items: raw?.items ?? [],
+          totalCount,
+          page,
+          pageSize,
+          hasMore: raw?.hasMore ?? (page * pageSize < totalCount)
         };
       })
     );

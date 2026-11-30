@@ -17,7 +17,6 @@ import {
   APP_ICONS, 
   AuthService, 
   UserProfileDto, 
-  HouseholdMember, 
   DietDto, 
   TranslationService, 
   TranslatePipe, 
@@ -28,7 +27,6 @@ import {
   readFileAsDataUrl,
   extractApiError
 } from '@granary/shared';
-import { HouseholdInviteSheetComponent } from './components/household-invite-sheet/household-invite-sheet.component';
 import { HelpFaqSheetComponent } from './components/help-faq-sheet/help-faq-sheet.component';
 import { PwaInstallService } from '../core/services/pwa-install.service';
 import { PushNotificationService } from '../core/services/push-notification.service';
@@ -41,7 +39,6 @@ import { RecipeService } from '../recipes/services/recipe.service';
   imports: [
     CommonModule,
     RouterLink,
-    HouseholdInviteSheetComponent,
     HelpFaqSheetComponent,
     TranslatePipe,
     MediaUrlPipe,
@@ -84,8 +81,6 @@ export class ProfileComponent implements OnInit {
   emailChangeSuccess = signal<boolean>(false);
   emailChangeError = signal<string | null>(null);
 
-  householdMembers = signal<HouseholdMember[]>([]);
-  isHouseholdSheetOpen = signal<boolean>(false);
   isHelpSheetOpen = signal<boolean>(false);
 
   isLogoutModalOpen = signal<boolean>(false);
@@ -320,14 +315,6 @@ export class ProfileComponent implements OnInit {
 
   goBack(): void {
     this.location.back();
-  }
-
-  openHouseholdSheet(): void {
-    this.isHouseholdSheetOpen.set(true);
-  }
-
-  closeHouseholdSheet(): void {
-    this.isHouseholdSheetOpen.set(false);
   }
 
   toggleDarkMode(): void {

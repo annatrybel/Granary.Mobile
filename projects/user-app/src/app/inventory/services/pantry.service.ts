@@ -1,11 +1,10 @@
 import { Injectable, inject, signal, effect, untracked } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, firstValueFrom } from 'rxjs';
-import { map } from 'rxjs/operators';
 import { AppDatabase, ProductItem } from '../../core/db/app-database';
 import { NetworkService } from '../../core/services/network.service';
 import { SyncService } from '../../core/services/sync.service';
-import { API_BASE_URL, CatalogProductDto, CategoryDto, TranslationService } from '@granary/shared';
+import { API_BASE_URL, AuthService, CatalogProductDto, CategoryDto, TranslationService } from '@granary/shared';
 
 export interface ScannedProductDto {
   matchedProductId?: string | null;
@@ -24,6 +23,23 @@ export interface ZeroWasteStats {
   percentage: number;
 }
 
+interface PantryItemApiDto {
+  id: string;
+  productId?: string | null;
+  catalogProductId?: string | null;
+  productName?: string;
+  name?: string;
+  isCustom?: boolean;
+  categoryName?: string;
+  categoryImageUrl?: string | null;
+  storageLocation?: string;
+  imageUrl?: string | null;
+  customImageUrl?: string | null;
+  quantity?: number;
+  unit?: string;
+  expirationDate?: string | null;
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 @Injectable({
@@ -33,17 +49,33 @@ export class PantryService {
   private readonly db = inject(AppDatabase);
   private readonly network = inject(NetworkService);
   private readonly sync = inject(SyncService);
+  private readonly auth = inject(AuthService);
   private readonly http = inject(HttpClient);
   private readonly translationService = inject(TranslationService);
   private readonly apiBaseUrl = inject(API_BASE_URL);
 
   private readonly apiUrl = `${this.apiBaseUrl}/pantry/items`;
-  readonly products = signal<ProductItem[]>([]);
+  private readonly _products = signal<ProductItem[]>([]);
+  readonly products = this._products.asReadonly();
   readonly categories = signal<CategoryDto[]>([]);
-  readonly isLocalDataLoaded = signal(false);
+  private readonly _isLocalDataLoaded = signal(false);
+  readonly isLocalDataLoaded = this._isLocalDataLoaded.asReadonly();
 
   constructor() {
-    this.loadInitialData();
+    if (this.auth.isAuthenticated()) {
+      void this.loadInitialData();
+    }
+
+    let wasAuthenticated = this.auth.isAuthenticated();
+    effect(() => {
+      const authenticated = this.auth.isAuthenticated();
+      untracked(() => {
+        if (authenticated && !wasAuthenticated) {
+          void this.loadInitialData();
+        }
+        wasAuthenticated = authenticated;
+      });
+    });
 
     let isFirst = true;
     effect(() => {
@@ -53,8 +85,8 @@ export class PantryService {
           isFirst = false;
           return;
         }
-        if (this.network.isOnline()) {
-          this.loadInitialData();
+        if (this.network.isOnline() && this.auth.isAuthenticated()) {
+          void this.loadInitialData();
           this.loadCategories();
         }
       });
@@ -68,56 +100,77 @@ export class PantryService {
           isFirstSync = false;
           return;
         }
-        void this.reloadFromDb();
+        if (this.auth.isAuthenticated()) {
+          void this.reloadFromDb();
+        }
       });
     });
   }
 
+  reset(): void {
+    this._products.set([]);
+    this.categories.set([]);
+    this._isLocalDataLoaded.set(false);
+  }
+
+  private currentSessionId(): number {
+    return this.auth.sessionId?.() ?? 0;
+  }
+
+  private isSessionActive(sessionId: number): boolean {
+    return this.auth.isAuthenticated() && this.currentSessionId() === sessionId;
+  }
+
   async loadInitialData(): Promise<void> {
-    await this.reloadFromDb();
+    if (!this.auth.isAuthenticated()) return;
+    const sessionId = this.currentSessionId();
+    await this.reloadFromDb(sessionId);
+    if (!this.isSessionActive(sessionId)) return;
 
     if (!this.network.isOnline()) return;
 
     await this.sync.flush();
+    if (!this.isSessionActive(sessionId)) return;
     if (await this.db.pendingCount('product') > 0) return;
 
-    this.http.get<any[]>(this.apiUrl).subscribe({
+    this.http.get<PantryItemApiDto[]>(this.apiUrl).subscribe({
       next: async (serverItems) => {
-        if (!Array.isArray(serverItems)) return;
+        if (!Array.isArray(serverItems) || !this.isSessionActive(sessionId)) return;
         if (await this.db.pendingCount('product') > 0) return;
 
         const mapped = serverItems.map(item => this.mapServerItem(item));
+        if (!this.isSessionActive(sessionId)) return;
+
         await this.db.transaction('rw', this.db.products, async () => {
           await this.db.products.clear();
           await this.db.products.bulkPut(mapped);
         });
-        this.products.set(mapped.map(p => this.withFreshExpiry(p)));
+        if (!this.isSessionActive(sessionId)) return;
+        this._products.set(mapped.map(p => this.withFreshExpiry(p)));
       },
       error: (err) => console.error('Błąd pobierania ze spiżarni:', err)
     });
   }
 
   // Wyszukiwanie w katalogu na backendzie
-  searchCatalog(query?: string, categoryId?: string): Observable<CatalogProductDto[]> {
+  searchCatalog(query?: string, categoryId?: string, excludePantry = false): Observable<CatalogProductDto[]> {
     let params = new HttpParams();
     if (query?.trim()) params = params.set('query', query.trim());
     if (categoryId) params = params.set('categoryId', categoryId);
+    if (excludePantry) params = params.set('excludePantry', 'true');
 
-    return this.http.get<any>(`${this.apiBaseUrl}/catalog-products`, { params }).pipe(
-      map((res: any) => {
-        const raw = res?.data ?? res?.result ?? res;
-        return Array.isArray(raw) ? (raw as CatalogProductDto[]) : [];
-      })
-    );
+    return this.http.get<CatalogProductDto[]>(`${this.apiBaseUrl}/catalog-products`, { params });
   }
 
   async addProduct(product: Omit<ProductItem, 'id' | 'isSynced' | 'updatedAt'>): Promise<void> {
     const expiryDays = product.expiryDays ?? 7;
     const expirationDate = product.expirationDate ?? this.dateAfterDays(expiryDays);
+    const storageLocation = this.toLocationEnum(product.locationName);
 
     const newProduct: ProductItem = {
       ...product,
       id: this.db.newId(),
+      storageLocation,
       expiryDays,
       expirationDate,
       isSynced: false,
@@ -125,10 +178,10 @@ export class PantryService {
     };
 
     await this.db.products.add(newProduct);
-    this.products.update(items => [newProduct, ...items]);
+    this._products.update(items => [newProduct, ...items]);
 
     const backendDto: Record<string, unknown> = {
-      location: this.toLocationEnum(newProduct.locationName),
+      location: storageLocation,
       quantity: newProduct.quantity || 1,
       unit: newProduct.unit || 'szt.',
       expirationDate,
@@ -210,7 +263,7 @@ export class PantryService {
       }
     }
 
-    this.products.update(items =>
+    this._products.update(items =>
       items.map(p => {
         if (p.id === localId) return { ...p, ...localUpdates };
         if (sharedCustomCatalogId && p.catalogProductId === sharedCustomCatalogId) {
@@ -241,34 +294,64 @@ export class PantryService {
     const localId = await this.db.resolveId(id);
 
     await this.db.products.delete(localId);
-    this.products.update(items => items.filter(p => p.id !== localId));
+    this._products.update(items => items.filter(p => p.id !== localId));
 
     await this.db.enqueue({ action: 'DELETE', entity: 'product', entityId: localId, payload: { id: localId } });
     void this.sync.flush();
   }
 
   async resolveProduct(id: string, status: 'consume' | 'waste'): Promise<void> {
-    await firstValueFrom(this.http.post<void>(`${this.apiUrl}/${encodeURIComponent(id)}/${status}`, {}));
-
     const localId = await this.db.resolveId(id);
-    await this.db.products.delete(localId);
-    this.products.update(items => items.filter(item => item.id !== localId));
+    const localRow = await this.db.products.get(localId);
+    const previousItems = this._products();
+    const removedItem = previousItems.find(item => item.id === localId || item.id === id);
+    const previousIndex = removedItem ? previousItems.indexOf(removedItem) : -1;
+
+    this._products.update(items => items.filter(item => item.id !== localId && item.id !== id));
+
+    const queueOfflineResolve = async () => {
+      await this.db.products.delete(localId);
+      await this.db.enqueue({
+        action: 'RESOLVE',
+        entity: 'product',
+        entityId: localId,
+        payload: { status }
+      });
+      void this.sync.flush();
+    };
+
+    if (!this.network.isOnline() || (localRow && !localRow.isSynced)) {
+      await queueOfflineResolve();
+      return;
+    }
+
+    try {
+      await firstValueFrom(this.http.post<void>(`${this.apiUrl}/${encodeURIComponent(localId)}/${status}`, {}));
+      await this.db.products.delete(localId);
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 0) {
+        await queueOfflineResolve();
+        return;
+      }
+      if (removedItem) {
+        this._products.update(items => {
+          if (items.some(product => product.id === removedItem.id)) return items;
+          const restored = [...items];
+          restored.splice(Math.max(0, Math.min(previousIndex, restored.length)), 0, removedItem);
+          return restored;
+        });
+      }
+      throw error;
+    }
   }
 
   getZeroWasteStats(): Observable<ZeroWasteStats> {
-    return this.http.get<any>(`${this.apiUrl}/stats`).pipe(
-      map(response => response?.data ?? response?.result ?? response)
-    );
+    return this.http.get<ZeroWasteStats>(`${this.apiUrl}/stats`);
   }
 
   loadCategories(): void {
-    this.http.get<any>(`${this.apiBaseUrl}/catalog-products/categories`).pipe(
-      map((res: any): CategoryDto[] => {
-        const raw = res?.data ?? res?.result ?? res;
-        return Array.isArray(raw) ? raw : [];
-      })
-    ).subscribe({
-      next: (cats) => this.categories.set(cats),
+    this.http.get<CategoryDto[]>(`${this.apiBaseUrl}/catalog-products/categories`).subscribe({
+      next: (cats) => this.categories.set(Array.isArray(cats) ? cats : []),
       error: (err) => console.error('Błąd pobierania kategorii z katalogu:', err)
     });
   }
@@ -284,18 +367,17 @@ export class PantryService {
     const formData = new FormData();
     formData.append('image', file);
 
-    return this.http.post<any>(`${this.apiBaseUrl}/catalog-products/recognize-image`, formData).pipe(
-      map(res => res?.data ?? res)
-    );
+    return this.http.post<ScannedProductDto>(`${this.apiBaseUrl}/catalog-products/recognize-image`, formData);
   }
 
-  private async reloadFromDb(): Promise<void> {
+  private async reloadFromDb(sessionId = this.currentSessionId()): Promise<void> {
     const localItems = await this.db.products.toArray();
-    this.products.set(localItems.map(p => this.withFreshExpiry(p)));
-    this.isLocalDataLoaded.set(true);
+    if (!this.isSessionActive(sessionId)) return;
+    this._products.set(localItems.map(p => this.withFreshExpiry(p)));
+    this._isLocalDataLoaded.set(true);
   }
 
-  private mapServerItem(item: any): ProductItem {
+  private mapServerItem(item: PantryItemApiDto): ProductItem {
     const catalogProductId = item.catalogProductId ?? item.productId ?? null;
     const locStr = (item.storageLocation || '').toString().toLowerCase();
     let polishLoc = 'Lodówka';
@@ -343,7 +425,7 @@ export class PantryService {
     const [year, month, day] = isoDate.slice(0, 10).split('-').map(Number);
     const expiry = new Date(year, month - 1, day).getTime();
     const today = new Date().setHours(0, 0, 0, 0);
-    return Math.max(0, Math.round((expiry - today) / DAY_MS));
+    return Math.round((expiry - today) / DAY_MS);
   }
 
   private dateAfterDays(days: number): string {

@@ -1,12 +1,11 @@
-import { Component, ChangeDetectionStrategy, inject, input, output, signal, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, input, output, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { APP_ICONS, DietDto, AdminRecipeEdit, AdminRecipeIngredient, API_BASE_URL, extractApiError } from '@granary/shared';
+import { APP_ICONS, DietDto, AdminRecipeEdit, AdminRecipeIngredient, extractApiError } from '@granary/shared';
 import { AdminModalComponent } from '../../../shared/components/admin-modal/admin-modal.component';
 import { AdminImagePickerComponent } from '../../../shared/components/admin-image-picker/admin-image-picker.component';
 import { AdminProductPickerComponent } from '../../../shared/components/admin-product-picker/admin-product-picker.component';
-import { AdminProductsService, CatalogProductDto } from '../../../products/services/admin-products.service';
+import { AdminProductsService, CatalogProductDto, CategoryDto } from '../../../products/services/admin-products.service';
 import { AdminRecipesService } from '../../services/admin-recipes.service';
 
 const UNIT_SUGGESTIONS = ['szt.', 'g', 'kg', 'ml', 'l', 'łyżka', 'łyżeczka', 'szklanka', 'szczypta', 'op.'];
@@ -37,11 +36,9 @@ type IngredientGroup = FormGroup<{
 export class RecipeFormModalComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly recipesService = inject(AdminRecipesService);
-
   private readonly adminProductsService = inject(AdminProductsService);
-  private readonly http = inject(HttpClient);
-  private readonly apiBaseUrl = inject(API_BASE_URL);
-  private readonly cdr = inject(ChangeDetectorRef);
+
+  private recipeLoadedWithoutDiets = false;
 
   readonly recipeId = input<string | null>(null);
   readonly saved = output<void>();
@@ -63,7 +60,7 @@ export class RecipeFormModalComponent implements OnInit {
   readonly quickAddUnit = signal<string>('g');
   readonly quickAddError = signal<string | null>(null);
   readonly isSavingQuickProduct = signal(false);
-  readonly catalogCategories = signal<any[]>([]);
+  readonly catalogCategories = signal<CategoryDto[]>([]);
 
   readonly form = this.fb.group({
     title: ['', [Validators.required, Validators.maxLength(200)]],
@@ -83,7 +80,12 @@ export class RecipeFormModalComponent implements OnInit {
     const id = this.recipeId();
 
     this.recipesService.getDiets().subscribe({
-      next: (diets: DietDto[]) => this.diets.set(diets),
+      next: (diets: DietDto[]) => {
+        this.diets.set(diets);
+        if (id === null || this.recipeLoadedWithoutDiets) {
+          this.applyDefaultStandardDiet(diets);
+        }
+      },
       error: () => this.diets.set([])
     });
 
@@ -100,6 +102,7 @@ export class RecipeFormModalComponent implements OnInit {
         if (recipe.dietIds && recipe.dietIds.length > 0) {
           this.selectedDietIds.set(recipe.dietIds);
         } else {
+          this.recipeLoadedWithoutDiets = true;
           this.applyDefaultStandardDiet(this.diets());
         }
 
@@ -180,12 +183,12 @@ export class RecipeFormModalComponent implements OnInit {
     this.quickAddError.set(null);
 
     if (this.catalogCategories().length === 0) {
-      this.http.get<any>(`${this.apiBaseUrl}/catalog-products/categories`).subscribe({
-        next: (res: any) => {
-          const list = Array.isArray(res) ? res : (res?.data ?? res?.result ?? []);
-          this.catalogCategories.set(list);
-          if (list.length > 0 && !this.quickAddCategoryId()) {
-            this.quickAddCategoryId.set(list[0].id);
+      this.adminProductsService.getCategories().subscribe({
+        next: (list) => {
+          const categories = Array.isArray(list) ? list : [];
+          this.catalogCategories.set(categories);
+          if (categories.length > 0 && !this.quickAddCategoryId()) {
+            this.quickAddCategoryId.set(categories[0].id);
           }
         },
         error: () => this.catalogCategories.set([])
@@ -227,12 +230,10 @@ export class RecipeFormModalComponent implements OnInit {
         this.closeQuickAdd();
 
         this.addIngredient(created);
-        this.cdr.markForCheck();
       },
       error: (err: unknown) => {
         this.isSavingQuickProduct.set(false);
         this.quickAddError.set(extractApiError(err, 'Nie udało się dodać produktu do katalogu.'));
-        this.cdr.markForCheck();
       }
     });
   }

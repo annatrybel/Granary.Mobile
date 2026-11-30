@@ -22,7 +22,13 @@
       [class.bg-[#BA1A1A]/90]="(item().expiryDays ?? 0) <= 3" [class.text-white]="(item().expiryDays ?? 0) <= 3"
       [class.bg-app-surface/90]="(item().expiryDays ?? 0) > 3" [class.text-app-text]="(item().expiryDays ?? 0) > 3">
       <svg lucideClock [size]="11"></svg>
-      <span>{{ item().expiryDays ?? 0 }} {{ 'common.days' | t:'dni' }}</span>
+      @if ((item().expiryDays ?? 0) < 0) {
+        <span>{{ 'dashboard.expired' | t:'Po terminie' }}</span>
+      } @else if ((item().expiryDays ?? 0) === 0) {
+        <span>{{ 'dashboard.today' | t:'Dzisiaj!' }}</span>
+      } @else {
+        <span>{{ item().expiryDays ?? 0 }} {{ 'common.days' | t:'dni' }}</span>
+      }
     </div>
   </div>
 

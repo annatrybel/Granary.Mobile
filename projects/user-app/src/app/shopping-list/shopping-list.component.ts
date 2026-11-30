@@ -73,6 +73,8 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     const products: ProductItem[] = this.pantryService.products() || [];
     const existingNames = new Set(this.items().map(i => i.name?.trim().toLowerCase()));
 
+    const expiredText = this.translationService.translate('dashboard.expired', 'Po terminie');
+    const todayText = this.translationService.translate('dashboard.today', 'Dzisiaj!');
     const hours24Text = this.translationService.translate('dashboard.hours24', 'Zostało 24h');
     const leftText = this.translationService.translate('dashboard.leftPrefix', 'Zostało');
     const daysText = this.translationService.translate('common.days', 'dni');
@@ -81,14 +83,24 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
       .filter(p => (p.expiryDays ?? 99) <= 7 && !existingNames.has(p.name?.trim().toLowerCase()))
       .sort((a, b) => (a.expiryDays ?? 0) - (b.expiryDays ?? 0))
       .slice(0, 5)
-      .map(p => ({
-        id: p.id,
-        name: p.name,
-        categoryName: p.categoryName || p.category || this.translationService.translate('inventory.locPantry', 'Spiżarnia'),
-        locationName: p.locationName || this.translationService.translate('inventory.locPantry', 'Spiżarnia'),
-        quantityDesc: `${p.quantity || 1} ${p.unit || 'szt.'}`,
-        timeLeftText: (p.expiryDays ?? 0) <= 1 ? hours24Text : `${leftText} ${p.expiryDays} ${daysText}`
-      }));
+      .map(p => {
+        const days = p.expiryDays ?? 0;
+        const timeLeftText = days < 0
+          ? expiredText
+          : days === 0
+            ? todayText
+            : days === 1
+              ? hours24Text
+              : `${leftText} ${days} ${daysText}`;
+        return {
+          id: p.id,
+          name: p.name,
+          categoryName: p.categoryName || p.category || this.translationService.translate('inventory.locPantry', 'Spiżarnia'),
+          locationName: p.locationName || this.translationService.translate('inventory.locPantry', 'Spiżarnia'),
+          quantityDesc: `${p.quantity || 1} ${p.unit || 'szt.'}`,
+          timeLeftText
+        };
+      });
   });
 
   readonly checkedCount = computed<number>(() => this.items().filter(i => i.isChecked).length);
@@ -204,23 +216,10 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     }
   }
 
-   private addOptimisticItem(name: string, category: string, quantity = 1, unit = 'szt.', productId?: string | null): void {
+  private addItemToCurrentList(name: string, category: string, quantity = 1, unit = 'szt.', productId?: string | null): void {
     const list = this.currentList();
     const trimmed = name.trim();
     if (!list || !trimmed) return;
-
-    const tempId = `temp-${Date.now()}`;
-    const newItem: ShoppingListItem = {
-      id: tempId,
-      productId: productId || null,
-      name: trimmed,
-      categoryName: category,
-      quantity,
-      unit,
-      isChecked: false
-    };
-
-    this.items.update(curr => [newItem, ...curr]);
 
     this.shoppingService.addItem(list.id, {
       productId: productId || undefined,
@@ -230,34 +229,32 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
       quantity,
       unit
     }).subscribe({
-      next: res => {
-        if (res?.id) {
-          const currentItem = this.items().find(item => item.id === tempId);
-          this.items.update(c => c.map(it => it.id === tempId ? { ...it, id: res.id } : it));
-          if (currentItem && (currentItem.quantity !== quantity || currentItem.unit !== unit)) {
-            this.shoppingService.updateItem(list.id, res.id, {
-              quantity: currentItem.quantity,
-              unit: currentItem.unit
-            }).subscribe({
-              error: error => console.error('Nie udało się zaktualizować ilości produktu:', error)
-            });
-          }
-        }
+      next: created => {
+        const added: ShoppingListItem = {
+          id: created.id,
+          productId: created.productId ?? null,
+          name: created.productName || created.name || trimmed,
+          categoryName: created.categoryName || category,
+          quantity: Number(created.quantity) || quantity,
+          unit: created.unit || unit,
+          isChecked: !!created.isBought
+        };
+        this.items.update(curr => [added, ...curr.filter(item => item.id !== added.id)]);
       },
-      error: () => this.items.update(c => c.filter(it => it.id !== tempId))
+      error: error => console.error('Nie udało się dodać produktu do listy:', error)
     });
   }
 
   onAddCatalog(prod: CatalogProductDto): void {
-    this.addOptimisticItem(prod.name, prod.categoryName || prod.category || 'Inne', 1, prod.defaultUnit || 'szt.', prod.id);
+    this.addItemToCurrentList(prod.name, prod.categoryName || prod.category || 'Inne', 1, prod.defaultUnit || 'szt.', prod.id);
   }
 
   onAddCustom(name: string): void {
-    this.addOptimisticItem(name, 'Własne');
+    this.addItemToCurrentList(name, 'Własne');
   }
 
   onAddSuggestion(sug: RestockSuggestion): void {
-    this.addOptimisticItem(sug.name, sug.categoryName, 1, 'szt.');
+    this.addItemToCurrentList(sug.name, sug.categoryName, 1, 'szt.');
   }
 
   onToggleCheck(id: string): void {
@@ -265,7 +262,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     let isChecked = false;
     this.items.update(items => items.map(i => i.id === id ? { ...i, isChecked: (isChecked = !i.isChecked) } : i));
 
-    if (list && !id.startsWith('temp-')) {
+    if (list) {
       this.shoppingService.updateItem(list.id, id, { isBought: isChecked }).subscribe();
     }
   }
@@ -276,7 +273,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
       ? { ...item, quantity: change.quantity, unit: change.unit }
       : item));
 
-    if (list && !id.startsWith('temp-')) {
+    if (list) {
       this.shoppingService.updateItem(list.id, id, {
         quantity: change.quantity,
         unit: change.unit
@@ -303,9 +300,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     this.items.update(l => l.filter(i => i.id !== item.id));
     this.itemToDelete.set(null);
 
-    if (!item.id.startsWith('temp-')) {
-      this.shoppingService.deleteItem(list.id, item.id).subscribe();
-    }
+    this.shoppingService.deleteItem(list.id, item.id).subscribe();
   }
 
   toggleOptionsMenu(event: Event): void {
@@ -360,19 +355,19 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
   clearBoughtItems(): void {
     this.isOptionsMenuOpen.set(false);
     const list = this.currentList();
-    const ids = this.items().filter(i => i.isChecked && !i.id.startsWith('temp-')).map(i => i.id);
+    const ids = this.items().filter(i => i.isChecked).map(i => i.id);
     this.items.update(l => l.filter(i => !i.isChecked));
     if (list && ids.length) this.shoppingService.deleteSelectedItems(list.id, ids).subscribe();
   }
 
   moveBoughtToPantry(): void {
     const list = this.currentList();
-    const checkedIds = this.items().filter(i => i.isChecked && !i.id.startsWith('temp-')).map(i => i.id);
+    const checkedIds = this.items().filter(i => i.isChecked).map(i => i.id);
     if (!list || checkedIds.length === 0) return;
 
     this.shoppingService.bulkTransfer(list.id, { itemIds: checkedIds, destinationLocation: 'Pantry' }).subscribe(() => {
       this.loadListDetails(list.id);
-      this.pantryService.loadInitialData();
+      void this.pantryService.loadInitialData();
     });
   }
 
@@ -398,7 +393,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
   deleteCurrentList(): void {
     this.isOptionsMenuOpen.set(false);
     const list = this.currentList();
-    if (list) this.listToDelete.set(list);
+    if (list && !list.isMain) this.listToDelete.set(list);
   }
 
   cancelDeleteList(): void {
@@ -408,7 +403,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
   confirmDeleteList(): void {
     const list = this.listToDelete();
     this.listToDelete.set(null);
-    if (list) {
+    if (list && !list.isMain) {
       this.shoppingService.deleteList(list.id).subscribe(() => this.loadLists());
     }
   }

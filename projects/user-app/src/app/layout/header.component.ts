@@ -130,9 +130,6 @@ export class HeaderComponent implements OnInit {
     '/magazyn': { key: 'header.inventory', fallback: 'Magazyn' },
     '/przepisy': { key: 'header.recipes', fallback: 'Przepisy' },
     '/zakupy': { key: 'header.shopping', fallback: 'Lista Zakupów' },
-    '/skanuj': { key: 'header.scanner', fallback: 'Skaner AI' },
-    '/dodaj-recznie': { key: 'header.addManual', fallback: 'Dodaj Produkt' },
-    '/generuj-przepis': { key: 'header.generateRecipe', fallback: 'Generuj Przepis' },
     '/profil': { key: 'header.profile', fallback: 'Profil' }
   };
 

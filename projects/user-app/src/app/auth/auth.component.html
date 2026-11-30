@@ -119,17 +119,7 @@
             </div>
 
             <!-- Opcje logowania -->
-            <div class="flex items-center justify-between pt-0.5">
-              <label class="flex items-center gap-2 cursor-pointer text-xs font-medium text-app-muted select-none">
-                <input 
-                  type="checkbox" 
-                  [checked]="rememberMe()" 
-                  (change)="rememberMe.set($any($event.target).checked)"
-                  class="w-4 h-4 rounded text-app-brand accent-app-brand border-app-border cursor-pointer" 
-                />
-                <span>{{ 'auth.rememberMe' | t:'Zapamiętaj mnie' }}</span>
-              </label>
-
+            <div class="flex items-center justify-end pt-0.5">
               <button type="button" (click)="openForgotPassword()" class="text-xs font-bold text-app-brand hover:underline cursor-pointer bg-transparent border-none p-0">
                 {{ 'auth.forgotPassword' | t:'Nie pamiętasz hasła?' }}
               </button>

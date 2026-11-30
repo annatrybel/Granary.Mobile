@@ -19,7 +19,7 @@ export class RecipeStorageService {
     const query = filters.query?.trim().toLowerCase();
     let recipes: RecipeMatchDto[] = (await this.db.recipes.toArray()).map(recipe => ({
       ...recipe,
-      diets: (recipe as any).diets ?? []
+      diets: recipe.diets ?? []
     }));
 
     recipes = recipes.filter(recipe =>
@@ -99,11 +99,11 @@ export class RecipeStorageService {
       missingIngredients: existing?.missingIngredients ?? [],
       isSynced,
       updatedAt: Date.now()
-    } as any;
+    };
 
     await this.db.transaction('rw', this.db.recipes, this.db.recipeDetails, async () => {
       await this.db.recipes.put(summary);
-      await this.db.recipeDetails.put({ ...detail, updatedAt: Date.now() } as any);
+      await this.db.recipeDetails.put({ ...detail, updatedAt: Date.now() });
     });
   }
 
@@ -180,29 +180,29 @@ export class RecipeStorageService {
     };
   }
 
-  mapDetail(raw: any, id: string): RecipeDetailDto {
-    const ingredients = raw?.ingredients ?? raw?.Ingredients ?? [];
+  mapDetail(raw: Partial<RecipeDetailDto> | null | undefined, id: string): RecipeDetailDto {
+    const ingredients = raw?.ingredients ?? [];
     return {
-      id: raw?.id ?? raw?.Id ?? id,
-      title: raw?.title ?? raw?.Title ?? '',
-      instructions: raw?.instructions ?? raw?.Instructions ?? '',
-      calories: raw?.calories ?? raw?.Calories ?? null,
-      imageUrl: raw?.imageUrl ?? raw?.ImageUrl,
-      prepTimeMinutes: raw?.prepTimeMinutes ?? raw?.PrepTimeMinutes ?? 15,
-      servings: raw?.servings ?? raw?.Servings ?? 2,
-      diets: raw?.diets ?? raw?.Diets ?? [],
+      id: raw?.id ?? id,
+      title: raw?.title ?? '',
+      instructions: raw?.instructions ?? '',
+      calories: raw?.calories ?? null,
+      imageUrl: raw?.imageUrl,
+      prepTimeMinutes: raw?.prepTimeMinutes ?? 15,
+      servings: raw?.servings ?? 2,
+      diets: raw?.diets ?? [],
       isFavorite: raw?.isFavorite ?? false,
       isCustom: raw?.isCustom ?? false,
       likesCount: raw?.likesCount ?? 0,
       dislikesCount: raw?.dislikesCount ?? 0,
       userVote: raw?.userVote ?? null,
-      ingredients: ingredients.map((i: any) => ({
-        productId: i.productId ?? i.ProductId,
-        productName: i.productName ?? i.ProductName ?? 'Składnik',
-        quantity: i.quantity ?? i.Quantity ?? 1,
-        unit: i.unit ?? i.Unit ?? 'szt.',
-        isOptional: !!(i.isOptional ?? i.IsOptional),
-        isOwnedInPantry: !!(i.isOwnedInPantry ?? i.IsOwnedInPantry)
+      ingredients: ingredients.map(i => ({
+        productId: i.productId,
+        productName: i.productName ?? 'Składnik',
+        quantity: i.quantity ?? 1,
+        unit: i.unit ?? 'szt.',
+        isOptional: !!i.isOptional,
+        isOwnedInPantry: !!i.isOwnedInPantry
       }))
     };
   }

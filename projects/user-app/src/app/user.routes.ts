@@ -33,6 +33,10 @@ export const USER_ROUTES: Routes = [
     loadComponent: () => import('./profile/components/join-household/join-household.component').then(m => m.JoinHouseholdComponent)
   },
   {
+    path: 'polityka-prywatnosci',
+    loadComponent: () => import('./legal/privacy-policy.component').then(m => m.PrivacyPolicyComponent)
+  },
+  {
     path: 'profil',
     canActivate: [authGuard],
     loadComponent: () => import('./profile/profile.component').then(m => m.ProfileComponent)

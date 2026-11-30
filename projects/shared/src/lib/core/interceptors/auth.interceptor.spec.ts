@@ -8,20 +8,42 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Router, provideRouter } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../services/auth.service';
+import { AUTH_LOGIN_ROUTE } from '../tokens/auth-login-route.token';
+import { LOGOUT_CLEANUP } from '../tokens/logout-cleanup.token';
 import { authInterceptor } from './auth.interceptor';
+
+function createJwt(expSecondsFromNow: number, role?: string): string {
+  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const payload = btoa(
+    JSON.stringify({
+      exp: Math.floor(Date.now() / 1000) + expSecondsFromNow,
+      ...(role ? { role } : {}),
+    }),
+  );
+  return `${header}.${payload}.sig`;
+}
 
 describe('authInterceptor', () => {
   let httpTestingController: HttpTestingController;
   let httpClient: HttpClient;
   let authService: AuthService;
+  let router: Router;
+  let logoutCleanupSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    localStorage.removeItem('granary_token');
+    localStorage?.removeItem?.('granary_token');
+    localStorage?.removeItem?.('granary_refresh_token');
+    logoutCleanupSpy = vi.fn();
 
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
+        { provide: AUTH_LOGIN_ROUTE, useValue: '/auth' },
+        { provide: LOGOUT_CLEANUP, multi: true, useValue: logoutCleanupSpy },
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
       ],
@@ -30,15 +52,17 @@ describe('authInterceptor', () => {
     httpClient = TestBed.inject(HttpClient);
     httpTestingController = TestBed.inject(HttpTestingController);
     authService = TestBed.inject(AuthService);
+    router = TestBed.inject(Router);
   });
 
   afterEach(() => {
     httpTestingController.verify();
-    localStorage.removeItem('granary_token');
+    localStorage?.removeItem?.('granary_token');
+    localStorage?.removeItem?.('granary_refresh_token');
   });
 
   it('adds the saved bearer token to API requests', () => {
-    authService.setToken('test-access-token');
+    authService.setTokens('test-access-token', 'test-refresh-token');
 
     httpClient.get('/api/profile/me').subscribe();
 
@@ -48,5 +72,143 @@ describe('authInterceptor', () => {
     );
     expect(request.request.headers.get('Accept-Language')).toBe('pl');
     request.flush({});
+  });
+
+  it('refreshes the token on 401 and retries the original request once', () => {
+    authService.setTokens('expired-access-token', 'valid-refresh-token');
+    let result: unknown;
+
+    httpClient.get('/api/profile/me').subscribe(res => (result = res));
+
+    const firstReq = httpTestingController.expectOne('/api/profile/me?lang=pl');
+    firstReq.flush({ detail: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token?lang=pl');
+    expect(refreshReq.request.body).toEqual({ refreshToken: 'valid-refresh-token' });
+    refreshReq.flush({ token: 'fresh-access-token', refreshToken: 'fresh-refresh-token' });
+
+    const retriedReq = httpTestingController.expectOne('/api/profile/me?lang=pl');
+    expect(retriedReq.request.headers.get('Authorization')).toBe('Bearer fresh-access-token');
+    retriedReq.flush({ id: 'u1' });
+
+    expect(result).toEqual({ id: 'u1' });
+    expect(authService.getToken()).toBe('fresh-access-token');
+    expect(authService.getRefreshToken()).toBe('fresh-refresh-token');
+  });
+
+  it('logs out and redirects when token refresh fails on 401', () => {
+    authService.setTokens('expired-access-token', 'revoked-refresh-token');
+    const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    let failed = false;
+
+    httpClient.get('/api/profile/me').subscribe({
+      error: () => {
+        failed = true;
+      },
+    });
+
+    const firstReq = httpTestingController.expectOne('/api/profile/me?lang=pl');
+    firstReq.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token?lang=pl');
+    refreshReq.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    const revokeReq = httpTestingController.expectOne('/api/authentication/revoke-token?lang=pl');
+    revokeReq.flush({});
+
+    expect(failed).toBe(true);
+    expect(authService.getToken()).toBeNull();
+    expect(logoutCleanupSpy).toHaveBeenCalledOnce();
+    expect(navSpy).toHaveBeenCalledWith('/auth');
+  });
+
+  it('preserves session and does not wipe IndexedDB or redirect when refresh fails offline', () => {
+    authService.setTokens('expired-access-token', 'valid-refresh-token');
+    const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    let errorStatus: number | undefined;
+
+    httpClient.get('/api/profile/me').subscribe({
+      error: err => {
+        errorStatus = err.status;
+      },
+    });
+
+    const firstReq = httpTestingController.expectOne('/api/profile/me?lang=pl');
+    firstReq.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token?lang=pl');
+    refreshReq.error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+
+    expect(errorStatus).toBe(0);
+    expect(authService.getToken()).toBe('expired-access-token');
+    expect(authService.getRefreshToken()).toBe('valid-refresh-token');
+    expect(logoutCleanupSpy).not.toHaveBeenCalled();
+    expect(navSpy).not.toHaveBeenCalled();
+  });
+
+  it('preserves session on transient 503 during token refresh', () => {
+    authService.setTokens('expired-access-token', 'valid-refresh-token');
+    const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    let errorStatus: number | undefined;
+
+    httpClient.get('/api/profile/me').subscribe({
+      error: err => {
+        errorStatus = err.status;
+      },
+    });
+
+    const firstReq = httpTestingController.expectOne('/api/profile/me?lang=pl');
+    firstReq.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token?lang=pl');
+    refreshReq.flush({}, { status: 503, statusText: 'Service Unavailable' });
+
+    expect(errorStatus).toBe(503);
+    expect(authService.getToken()).toBe('expired-access-token');
+    expect(authService.getRefreshToken()).toBe('valid-refresh-token');
+    expect(logoutCleanupSpy).not.toHaveBeenCalled();
+    expect(navSpy).not.toHaveBeenCalled();
+  });
+
+  it('allows offline user navigation via ensureValidSession without wiping tokens when refresh fails with status 0', async () => {
+    const expiredJwt = createJwt(-60);
+    authService.setTokens(expiredJwt, 'valid-refresh-token');
+
+    const checkPromise = firstValueFrom(authService.ensureValidSession());
+
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token?lang=pl');
+    refreshReq.error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+
+    expect(await checkPromise).toBe(true);
+    expect(authService.getRefreshToken()).toBe('valid-refresh-token');
+    expect(logoutCleanupSpy).not.toHaveBeenCalled();
+  });
+
+  it('denies admin ensureValidSession offline without wiping refresh token', async () => {
+    const expiredAdminJwt = createJwt(-60, 'Administrator');
+    authService.setTokens(expiredAdminJwt, 'valid-refresh-token');
+
+    const checkPromise = firstValueFrom(authService.ensureValidSession('Administrator'));
+
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token?lang=pl');
+    refreshReq.error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+
+    expect(await checkPromise).toBe(false);
+    expect(authService.getRefreshToken()).toBe('valid-refresh-token');
+    expect(logoutCleanupSpy).not.toHaveBeenCalled();
+  });
+
+  it('does not attempt refresh on authentication endpoints', () => {
+    authService.setTokens('access-token', 'refresh-token');
+    let status = 0;
+
+    httpClient.post('/api/authentication/login', { identifier: 'a', password: 'b' }).subscribe({
+      error: err => (status = err.status),
+    });
+
+    const loginReq = httpTestingController.expectOne('/api/authentication/login?lang=pl');
+    loginReq.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(status).toBe(401);
   });
 });

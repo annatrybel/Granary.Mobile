@@ -1,37 +1,39 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
-import { tap, catchError, shareReplay, finalize } from 'rxjs/operators';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, of, throwError } from 'rxjs';
+import { tap, catchError, shareReplay, finalize, map } from 'rxjs/operators';
 import { API_BASE_URL } from '../tokens/api-base-url.token';
-import { APP_CONFIG } from '../tokens/app-config.token';
-import { LOGOUT_CLEANUP } from '../tokens/logout-cleanup.token';
+import { LOGOUT_CLEANUP, LogoutCleanupFn } from '../tokens/logout-cleanup.token';
 import {
   LoginDto,
   RegisterDto,
   AuthResponseDto,
   ResetPasswordDto,
 } from '../../models/auth.models';
+import { UserProfileDto } from '../../models/profile.models';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  private http = inject(HttpClient);
+  private readonly http = inject(HttpClient);
   private readonly apiBaseUrl = inject(API_BASE_URL);
-  private readonly config = inject(APP_CONFIG);
+  private readonly logoutCleanups: readonly LogoutCleanupFn[] =
+    inject(LOGOUT_CLEANUP, { optional: true }) ?? [];
 
-private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true }) ?? []).flat();
-  
   private readonly tokenKey = 'granary_token';
   private readonly refreshTokenKey = 'granary_refresh_token';
   private readonly userKey = 'granary_user';
   private readonly pendingLoginKey = 'granary_pending_external_login';
   private readonly pendingLoginTtlMs = 10 * 60 * 1000;
 
+  private readonly _sessionId = signal(0);
+  readonly sessionId = this._sessionId.asReadonly();
+
   readonly token = signal<string | null>(this.getStoredItem(this.tokenKey));
   readonly refreshTokenSignal = signal<string | null>(this.getStoredItem(this.refreshTokenKey));
   readonly isAuthenticated = computed<boolean>(() => !!this.token());
-  readonly currentUser = signal<any | null>(this.getStoredUser());
+  readonly currentUser = signal<UserProfileDto | null>(this.getStoredUser());
 
   private refreshInProgress$: Observable<AuthResponseDto> | null = null;
 
@@ -97,6 +99,50 @@ private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true 
     }
   }
 
+  ensureValidSession(requiredRole?: string): Observable<boolean> {
+    if (this.hasUnexpiredToken()) {
+      if (!requiredRole || this.hasRole(requiredRole)) {
+        return of(true);
+      }
+      this.logout();
+      return of(false);
+    }
+
+    if (!this.getRefreshToken()) {
+      if (this.getToken()) {
+        this.logout();
+      }
+      return of(false);
+    }
+
+    if (!requiredRole && typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return of(true);
+    }
+
+    return this.refreshToken().pipe(
+      map(() => {
+        if (!requiredRole || this.hasRole(requiredRole)) {
+          return true;
+        }
+        this.logout();
+        return false;
+      }),
+      catchError((err: unknown) => {
+        if (!requiredRole && !this.isAuthRejectionError(err) && !!this.getRefreshToken()) {
+          return of(true);
+        }
+        return of(false);
+      })
+    );
+  }
+
+  private isAuthRejectionError(err: unknown): boolean {
+    return (
+      err instanceof HttpErrorResponse &&
+      (err.status === 400 || err.status === 401 || err.status === 403)
+    );
+  }
+
   setTokens(accessToken: string, refreshToken: string): void {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(this.tokenKey, accessToken);
@@ -106,7 +152,7 @@ private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true 
     this.refreshTokenSignal.set(refreshToken);
   }
 
-  saveCurrentUser(user: any): void {
+  saveCurrentUser(user: UserProfileDto): void {
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(this.userKey, JSON.stringify(user));
@@ -117,11 +163,11 @@ private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true 
     }
   }
 
-  private getStoredUser(): any | null {
+  private getStoredUser(): UserProfileDto | null {
     try {
       if (typeof localStorage === 'undefined') return null;
       const data = localStorage.getItem(this.userKey);
-      return data ? JSON.parse(data) : null;
+      return data ? (JSON.parse(data) as UserProfileDto) : null;
     } catch {
       return null;
     }
@@ -135,6 +181,7 @@ private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true 
     return this.http.post<AuthResponseDto>(`${this.apiBaseUrl}/authentication/login`, credentials).pipe(
       tap(response => {
         if (response?.token && response?.refreshToken) {
+          this._sessionId.update(id => id + 1);
           this.setTokens(response.token, response.refreshToken);
         }
       })
@@ -145,6 +192,7 @@ private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true 
     return this.http.post<AuthResponseDto>(`${this.apiBaseUrl}/authentication/admin-login`, credentials).pipe(
       tap(response => {
         if (response?.token && response?.refreshToken) {
+          this._sessionId.update(id => id + 1);
           this.setTokens(response.token, response.refreshToken);
         }
       })
@@ -169,7 +217,9 @@ private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true 
         this.setTokens(response.token, response.refreshToken);
       }),
       catchError(err => {
-        this.logout();
+        if (this.isAuthRejectionError(err)) {
+          this.logout();
+        }
         return throwError(() => err);
       }),
       finalize(() => {
@@ -198,7 +248,7 @@ private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true 
 
   startExternalLogin(provider: string): void {
     sessionStorage.setItem(this.pendingLoginKey, String(Date.now()));
-    const url = `${this.config.backendOrigin}${this.apiBaseUrl}/authentication/external-login`;
+    const url = `${this.apiBaseUrl}/authentication/external-login`;
     const params = new URLSearchParams({
       provider,
       returnUrl: window.location.origin
@@ -212,9 +262,13 @@ private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true 
 
     if (!startedAt || Date.now() - startedAt > this.pendingLoginTtlMs) return false;
 
+    this._sessionId.update(id => id + 1);
     if (refreshToken) {
       this.setTokens(token, refreshToken);
     } else {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(this.tokenKey, token);
+      }
       this.token.set(token);
     }
     return true;
@@ -222,10 +276,7 @@ private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true 
 
   logout(): void {
     const currentRefreshToken = this.getRefreshToken();
-    if (currentRefreshToken) {
-      this.http.post(`${this.apiBaseUrl}/authentication/revoke-token`, { refreshToken: currentRefreshToken })
-        .subscribe({ error: () => undefined });
-    }
+    this._sessionId.update(id => id + 1);
 
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(this.tokenKey);
@@ -236,6 +287,11 @@ private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true 
     this.token.set(null);
     this.refreshTokenSignal.set(null);
     this.currentUser.set(null);
+
+    if (currentRefreshToken) {
+      this.http.post(`${this.apiBaseUrl}/authentication/revoke-token`, { refreshToken: currentRefreshToken })
+        .subscribe({ error: () => undefined });
+    }
 
     for (const cleanup of this.logoutCleanups) {
       try {

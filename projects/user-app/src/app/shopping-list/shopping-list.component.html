@@ -80,15 +80,17 @@
                 </div>
               </button>
 
-              <button type="button" class="flex items-center gap-3 p-2 rounded-xl text-left hover:bg-rose-500/10 active:scale-[0.98] transition-all cursor-pointer border-none bg-transparent w-full" (click)="deleteCurrentList()">
-                <div class="w-8 h-8 rounded-lg bg-rose-500/15 flex items-center justify-center shrink-0">
-                  <svg lucideTrash [size]="15" class="text-rose-600 dark:text-rose-400"></svg>
-                </div>
-                <div class="flex flex-col min-w-0">
-                  <span class="text-xs font-bold text-rose-600 dark:text-rose-400">{{ 'shopping.deleteListTitle' | t:'Usuń tę listę' }}</span>
-                  <span class="text-[10px] text-rose-500/80">{{ 'shopping.deleteListDesc' | t:'Skasuj całą listę' }}</span>
-                </div>
-              </button>
+              @if (!currentList()?.isMain) {
+                <button type="button" class="flex items-center gap-3 p-2 rounded-xl text-left hover:bg-rose-500/10 active:scale-[0.98] transition-all cursor-pointer border-none bg-transparent w-full" (click)="deleteCurrentList()">
+                  <div class="w-8 h-8 rounded-lg bg-rose-500/15 flex items-center justify-center shrink-0">
+                    <svg lucideTrash [size]="15" class="text-rose-600 dark:text-rose-400"></svg>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="text-xs font-bold text-rose-600 dark:text-rose-400">{{ 'shopping.deleteListTitle' | t:'Usuń tę listę' }}</span>
+                    <span class="text-[10px] text-rose-500/80">{{ 'shopping.deleteListDesc' | t:'Skasuj całą listę' }}</span>
+                  </div>
+                </button>
+              }
             </div>
           }
         </div>

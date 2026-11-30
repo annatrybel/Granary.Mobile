@@ -87,7 +87,7 @@
       </span>
 
       <!-- Gospodarstwo domowe -->
-      <div class="flex items-center justify-between w-full py-1 cursor-pointer" (click)="openHouseholdSheet()">
+      <div class="flex items-center justify-between w-full py-1 opacity-70" aria-disabled="true">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-app-brand/15 flex items-center justify-center shrink-0">
             <svg lucideUsers [size]="18" class="text-app-brand"></svg>
@@ -97,28 +97,9 @@
           </span>
         </div>
 
-        <div class="flex items-center gap-2">
-          @if (householdMembers().length > 0) {
-          <div class="flex items-center">
-            @for (member of householdMembers(); track member.initials; let i = $index) {
-            <div
-              class="w-[22px] h-[22px] rounded-full flex items-center justify-center -ml-1.5 first:ml-0 ring-2 ring-app-surface text-white text-[9px] font-bold"
-              [style.background-color]="member.colorBg" [style.z-index]="10 - i">
-              <span>{{ member.initials }}</span>
-            </div>
-            }
-          </div>
-          <span class="text-xs text-app-muted font-medium">
-            {{ householdMembers().length }} {{ 'profile.connectedMembers' | t:'osób połączonych' }}
-          </span>
-          } @else {
-          <span class="text-xs text-app-muted font-medium">
-            0 {{ 'profile.connectedMembers' | t:'osób połączonych' }}
-          </span>
-          }
-
-          <svg lucideChevronRight [size]="14" class="text-app-muted"></svg>
-        </div>
+        <span class="px-2.5 py-0.5 rounded-full border border-app-border bg-app-bg text-app-muted text-[11px] font-bold">
+          {{ 'profile.comingSoon' | t:'Wkrótce' }}
+        </span>
       </div>
 
       <!-- Powiadomienia -->
@@ -385,9 +366,6 @@
 
   </div>
 
-  @if (isHouseholdSheetOpen()) {
-  <app-household-invite-sheet (closeSheet)="closeHouseholdSheet()" />
-  }
   @if (isHelpSheetOpen()) {
   <app-help-faq-sheet [userEmail]="email()" [userName]="name()" (closeSheet)="isHelpSheetOpen.set(false)" />
   }

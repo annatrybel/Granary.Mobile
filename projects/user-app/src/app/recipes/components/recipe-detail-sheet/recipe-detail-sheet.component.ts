@@ -113,8 +113,7 @@ export class RecipeDetailSheetComponent {
     this.dislikesCount.set(Math.max(0, dislikes));
 
     this.recipeService.voteRecipe(r.id, isLike).subscribe({
-      next: (res: any) => {
-        const result = res?.data ?? res?.result ?? res;
+      next: result => {
         if (result) {
           this.userVote.set(result.userVote);
           this.likesCount.set(result.likesCount);

@@ -1,5 +1,6 @@
 import {
   ApplicationConfig,
+  EnvironmentInjector,
   provideBrowserGlobalErrorListeners,
   provideAppInitializer,
   inject,
@@ -8,25 +9,38 @@ import {
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
-import { USER_ROUTES  } from './user.routes';
-import { authInterceptor, provideAppConfig, LOGOUT_CLEANUP } from '@granary/shared';
+import { USER_ROUTES } from './user.routes';
+import {
+  APP_CONFIG,
+  AUTH_LOGIN_ROUTE,
+  LOGOUT_CLEANUP,
+  ProfileService,
+  ThemeService,
+  authInterceptor,
+  loadAppConfig,
+} from '@granary/shared';
 import { AppDatabase } from './core/db/app-database';
 import { SyncService } from './core/services/sync.service';
-import { ThemeService } from '@granary/shared';
 import { PwaInstallService } from './core/services/pwa-install.service';
 import { ProfilePreferencesService } from './profile/services/profile-preferences.service';
+import { PantryService } from './inventory/services/pantry.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideAppConfig(),
-    // Czyści dane offline poprzedniego użytkownika (IndexedDB oraz cache danych Service Workera) przy wylogowaniu.
+    { provide: AUTH_LOGIN_ROUTE, useValue: '/auth' },
+    // Czyści dane offline oraz stan w pamięci poprzedniego użytkownika przy wylogowaniu.
     {
       provide: LOGOUT_CLEANUP,
       multi: true,
       useFactory: () => {
         const db = inject(AppDatabase);
+        const injector = inject(EnvironmentInjector);
         return async () => {
+          injector.get(ProfileService).clearNotifications();
+          injector.get(PantryService).reset();
+          injector.get(SyncService).reset();
+
           await db.delete();
           await db.open();
 
@@ -52,11 +66,15 @@ export const appConfig: ApplicationConfig = {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',
     }),
-    provideAppInitializer(() => {
-      inject(ThemeService);
-      inject(ProfilePreferencesService);
-      inject(SyncService);
-      inject(PwaInstallService);
+    provideAppInitializer(async () => {
+      const injector = inject(EnvironmentInjector);
+      const config = inject(APP_CONFIG);
+      await loadAppConfig(config);
+
+      injector.get(ThemeService);
+      injector.get(ProfilePreferencesService);
+      injector.get(SyncService);
+      injector.get(PwaInstallService);
     }),
   ],
 };

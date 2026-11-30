@@ -7,9 +7,10 @@ import {
   AdminRecipeKpis, 
   DietDto 
 } from './services/admin-recipes.service';
-import { ConfirmModalComponent, APP_ICONS } from '@granary/shared';
+import { ConfirmModalComponent, APP_ICONS, extractApiError } from '@granary/shared';
 import { AdminSearchBarComponent } from '../shared/components/admin-search-bar/admin-search-bar.component';
 import { RecipeFormModalComponent } from './components/recipe-form-modal/recipe-form-modal.component';
+import { buildPagesList, formatDisplayRange } from '../shared/utils/pagination.util';
 
 @Component({
   selector: 'app-admin-recipes',
@@ -47,24 +48,8 @@ export class AdminRecipesComponent implements OnInit {
   readonly pageSize = signal(10);
 
   readonly totalPages = computed(() => Math.ceil(this.totalCount() / this.pageSize()) || 1);
-
-  readonly displayRange = computed(() => {
-    const total = this.totalCount();
-    if (total === 0) return '0 z 0';
-    const start = (this.pageNumber() - 1) * this.pageSize() + 1;
-    const end = Math.min(this.pageNumber() * this.pageSize(), total);
-    return `${start}–${end} z ${total}`;
-  });
-
-  readonly pagesList = computed<(number | string)[]>(() => {
-    const total = this.totalPages();
-    const current = this.pageNumber();
-
-    if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
-    if (current <= 3) return [1, 2, 3, '...', total];
-    if (current >= total - 2) return [1, '...', total - 2, total - 1, total];
-    return [1, '...', current, '...', total];
-  });
+  readonly displayRange = computed(() => formatDisplayRange(this.pageNumber(), this.pageSize(), this.totalCount()));
+  readonly pagesList = computed<(number | string)[]>(() => buildPagesList(this.pageNumber(), this.totalPages()));
 
   ngOnInit(): void {
     this.loadDiets();
@@ -102,9 +87,9 @@ export class AdminRecipesComponent implements OnInit {
         this.recipes.set(res.items || []);
         this.totalCount.set(res.totalCount || 0);
       },
-      error: (err) => {
+      error: (err: unknown) => {
         this.isLoading.set(false);
-        this.errorMessage.set(err?.error?.detail || err?.error?.message || 'Błąd pobierania bazy dań.');
+        this.errorMessage.set(extractApiError(err, 'Błąd pobierania bazy dań.'));
       }
     });
   }
@@ -173,8 +158,8 @@ export class AdminRecipesComponent implements OnInit {
         this.recipeToDelete.set(null);
         this.loadKpis();
       },
-      error: (err) => {
-        alert(err?.error?.detail || 'Błąd usuwania dania.');
+      error: (err: unknown) => {
+        alert(extractApiError(err, 'Błąd usuwania dania.'));
         this.recipeToDelete.set(null);
       }
     });

@@ -1,6 +1,6 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, catchError, defer, throwError } from 'rxjs';
 import { API_BASE_URL } from '../tokens/api-base-url.token';
 import { UserProfileDto, UpdateProfileResponseDto } from '../../models/profile.models';
 
@@ -40,6 +40,10 @@ export class ProfileService {
     this.notifications().filter(n => !n.isRead).length
   );
 
+  clearNotifications(): void {
+    this.notifications.set([]);
+  }
+
   loadNotifications(onlyUnread: boolean = true): void {
     this.getNotifications(onlyUnread).subscribe({
       next: (items) => this.notifications.set(items ?? []),
@@ -52,10 +56,17 @@ export class ProfileService {
   }
 
   markNotificationAsRead(id: string): Observable<boolean> {
+    return defer(() => {
+      const previous = this.notifications();
+      this.notifications.update(list => list.filter(n => n.id !== id));
 
-    this.notifications.update(list => list.filter(n => n.id !== id));
-
-    return this.http.patch<boolean>(`${this.baseUrl}/notifications/${id}/read`, {});
+      return this.http.patch<boolean>(`${this.baseUrl}/notifications/${id}/read`, {}).pipe(
+        catchError(err => {
+          this.notifications.set(previous);
+          return throwError(() => err);
+        })
+      );
+    });
   }
 
   savePushSubscription(dto: SavePushSubscriptionDto): Observable<boolean> {
@@ -88,14 +99,7 @@ export class ProfileService {
   }
 
   updateDietaryPreference(dietId: string | null): Observable<boolean> {
-    return this.http.patch<boolean>(`${this.apiBaseUrl}/profile/dietary-preference`, { dietId });
-  }
-
-  inviteHouseholdMember(recipientEmail: string, pantryName: string): Observable<boolean> {
-    return this.http.post<boolean>(`${this.baseUrl}/invite-member`, {
-      recipientEmail,
-      pantryName
-    });
+    return this.http.patch<boolean>(`${this.baseUrl}/dietary-preference`, { dietId });
   }
 
   sendContactMessage(dto: ContactMessageDto): Observable<void> {

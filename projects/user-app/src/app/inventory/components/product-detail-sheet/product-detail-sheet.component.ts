@@ -6,13 +6,26 @@ import {
   computed,
   inject,
   OnInit,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProductItem } from '../../../core/db/app-database';
-import { ProductDetailUpdatePayload, APP_ICONS, SwipeToCloseDirective, compressAndConvertToJpeg, readFileAsDataUrl, extractApiError } from '@granary/shared';
+import {
+  ProductDetailUpdatePayload,
+  APP_ICONS,
+  SwipeToCloseDirective,
+  compressAndConvertToJpeg,
+  readFileAsDataUrl,
+  extractApiError,
+  MAX_ITEM_QUANTITY,
+  normalizeUnit,
+  getQuantityStep,
+  getMinQuantity,
+  getMaxQuantity,
+  clampQuantity,
+  convertQuantityForUnitChange
+} from '@granary/shared';
 import { PantryService } from '../../services/pantry.service';
 import { TranslatePipe } from '@granary/shared';
 import { TranslationService } from '@granary/shared';
@@ -46,7 +59,6 @@ export interface ProductDetailSheetSavePayload extends ProductDetailUpdatePayloa
 })
 export class ProductDetailSheetComponent implements OnInit {
   private readonly pantryService = inject(PantryService);
-  private readonly cdr = inject(ChangeDetectorRef);
   protected readonly translationService = inject(TranslationService);
 
   product = input.required<ProductItem>();
@@ -93,12 +105,8 @@ export class ProductDetailSheetComponent implements OnInit {
     return [this.product().unit || 'szt.'];
   });
 
-  readonly quantityStep = computed(() => {
-    const u = this.detailUnit().toLowerCase().replace('.', '').trim();
-    if (u === 'g' || u === 'ml') return 50;
-    if (u === 'kg' || u === 'l') return 0.5;
-    return 1;
-  });
+  readonly quantityStep = computed(() => getQuantityStep(this.detailUnit()));
+  readonly maxQuantity = computed(() => getMaxQuantity(this.detailUnit(), !this.isCustomProduct));
 
   readonly selectedCategory = computed(() => {
     const categoryName = this.detailCategoryName().toLowerCase();
@@ -161,6 +169,8 @@ export class ProductDetailSheetComponent implements OnInit {
 
   changeQuantity(direction: number): void {
     const step = this.quantityStep();
+    const min = getMinQuantity(this.detailUnit());
+    const max = this.maxQuantity();
     this.detailQuantity.update(q => {
       let next = q + (direction * step);
 
@@ -168,8 +178,7 @@ export class ProductDetailSheetComponent implements OnInit {
         next = step;
       }
 
-      const min = step >= 1 ? 1 : 0.1;
-      return Math.max(min, Math.round(next * 100) / 100);
+      return clampQuantity(next, min, max);
     });
   }
 
@@ -177,41 +186,32 @@ export class ProductDetailSheetComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     const val = parseFloat(input.value.replace(',', '.'));
     if (!isNaN(val) && val > 0) {
-      this.detailQuantity.set(val);
+      const clamped = Math.min(this.maxQuantity(), val);
+      this.detailQuantity.set(clamped);
     }
   }
 
   onQuantityBlur(event: Event): void {
     const input = event.target as HTMLInputElement;
     const val = parseFloat(input.value.replace(',', '.'));
-    const min = this.quantityStep() >= 1 ? 1 : 0.1;
-    if (isNaN(val) || val <= 0) {
-      this.detailQuantity.set(min);
-      input.value = min.toString();
-    } else {
-      const rounded = Math.round(val * 100) / 100;
-      this.detailQuantity.set(rounded);
-      input.value = rounded.toString();
-    }
+    const min = getMinQuantity(this.detailUnit());
+    const max = this.maxQuantity();
+    const clamped = !isNaN(val) && val > 0 ? clampQuantity(val, min, max) : min;
+    this.detailQuantity.set(clamped);
+    input.value = clamped.toString();
   }
 
   onUnitChange(newUnit: string): void {
-    const oldUnit = this.detailUnit().toLowerCase().replace('.', '').trim();
-    const nextUnit = newUnit.toLowerCase().replace('.', '').trim();
-    if (oldUnit === nextUnit) return;
+    const oldUnit = this.detailUnit();
+    if (normalizeUnit(oldUnit) === normalizeUnit(newUnit)) return;
 
-    const currentVal = this.detailQuantity();
-
-    if (oldUnit === 'g' && nextUnit === 'kg') {
-      this.detailQuantity.set(Math.max(0.1, Math.round((currentVal / 1000) * 100) / 100));
-    } else if (oldUnit === 'kg' && nextUnit === 'g') {
-      this.detailQuantity.set(Math.round(currentVal * 1000));
-    } else if (oldUnit === 'ml' && nextUnit === 'l') {
-      this.detailQuantity.set(Math.max(0.1, Math.round((currentVal / 1000) * 100) / 100));
-    } else if (oldUnit === 'l' && nextUnit === 'ml') {
-      this.detailQuantity.set(Math.round(currentVal * 1000));
-    }
-
+    const converted = convertQuantityForUnitChange(
+      this.detailQuantity(),
+      oldUnit,
+      newUnit,
+      !this.isCustomProduct
+    );
+    this.detailQuantity.set(converted);
     this.detailUnit.set(newUnit);
   }
 
@@ -240,13 +240,11 @@ export class ProductDetailSheetComponent implements OnInit {
           alert('API nie zwróciło adresu wygenerowanego zdjęcia.');
         }
         this.isGeneratingImage.set(false);
-        this.cdr.markForCheck();
       },
       error: (err) => {
         this.isGeneratingImage.set(false);
         const msg = extractApiError(err, 'Nie udało się wygenerować zdjęcia produktu.');
         alert(msg);
-        this.cdr.markForCheck();
       }
     });
   }
@@ -283,7 +281,6 @@ export class ProductDetailSheetComponent implements OnInit {
       const compressedFile = await compressAndConvertToJpeg(file);
       this.detailImageUrl.set(await readFileAsDataUrl(compressedFile));
       this.showImageActions.set(false);
-      this.cdr.markForCheck();
     } catch (error) {
       console.error('Błąd kompresji zdjęcia w szczegółach produktu:', error);
       alert('Nie udało się przetworzyć wybranego zdjęcia.');
@@ -296,17 +293,21 @@ export class ProductDetailSheetComponent implements OnInit {
     if (!this.canSave()) return;
 
     let finalQty = this.detailQuantity();
-    const currentUnit = this.detailUnit().toLowerCase().replace('.', '').trim();
+    const currentUnit = normalizeUnit(this.detailUnit());
     let finalUnit = this.detailUnit();
 
     if (!this.isCustomProduct) {
       if (currentUnit === 'kg') {
-        finalQty = Math.round(finalQty * 1000);
+        finalQty = clampQuantity(Math.round(finalQty * 1000), 1, MAX_ITEM_QUANTITY);
         finalUnit = 'g';
       } else if (currentUnit === 'l') {
-        finalQty = Math.round(finalQty * 1000);
+        finalQty = clampQuantity(Math.round(finalQty * 1000), 1, MAX_ITEM_QUANTITY);
         finalUnit = 'ml';
+      } else {
+        finalQty = clampQuantity(finalQty, getMinQuantity(finalUnit), MAX_ITEM_QUANTITY);
       }
+    } else {
+      finalQty = clampQuantity(finalQty, getMinQuantity(finalUnit), MAX_ITEM_QUANTITY);
     }
 
     const selectedCategory = this.selectedCategory();

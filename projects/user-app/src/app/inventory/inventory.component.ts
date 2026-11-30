@@ -118,17 +118,7 @@ export class InventoryComponent {
   }
 
   resolveItem(item: ProductItem, status: 'consume' | 'waste'): void {
-    const previousItems = this.products();
-    const previousIndex = previousItems.findIndex(product => product.id === item.id);
-    this.products.update(items => items.filter(product => product.id !== item.id));
-
     void this.pantryService.resolveProduct(item.id, status).catch(error => {
-      this.products.update(items => {
-        if (items.some(product => product.id === item.id)) return items;
-        const restoredItems = [...items];
-        restoredItems.splice(Math.max(0, Math.min(previousIndex, restoredItems.length)), 0, item);
-        return restoredItems;
-      });
       console.error(`Nie udało się ${status === 'consume' ? 'zużyć' : 'wyrzucić'} produktu:`, error);
       alert('Nie udało się zaktualizować produktu. Spróbuj ponownie.');
     });
@@ -171,8 +161,8 @@ export class InventoryComponent {
   generateRecipe(): void {
     const selected = this.products().filter(item => this.selectedIds().has(item.id));
     const targetProductIds = selected
-      .map(item => (item as any).productId || (item as any).catalogProductId || item.id)
-      .filter(id => !!id);
+      .map(item => item.catalogProductId)
+      .filter((id): id is string => !!id);
 
     if (targetProductIds.length === 0) return;
 

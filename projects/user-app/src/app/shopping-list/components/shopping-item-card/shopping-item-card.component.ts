@@ -1,7 +1,16 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ShoppingListItem, APP_ICONS } from '@granary/shared';
-import { TranslatePipe } from '@granary/shared'; 
+import {
+  ShoppingListItem,
+  APP_ICONS,
+  TranslatePipe,
+  MAX_ITEM_QUANTITY,
+  normalizeUnit,
+  getQuantityStep,
+  getMinQuantity,
+  clampQuantity,
+  convertQuantityForUnitChange
+} from '@granary/shared';
 
 @Component({
   selector: 'app-shopping-item-card',
@@ -59,6 +68,7 @@ import { TranslatePipe } from '@granary/shared';
               inputmode="decimal"
               [value]="item().quantity"
               [min]="minimumQuantity()"
+              [max]="maxQuantity"
               [step]="quantityStep()"
               (change)="onQuantityChange($event)"
               class="w-12 text-center text-xs font-bold text-app-text bg-transparent border-none outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
@@ -106,30 +116,25 @@ export class ShoppingItemCardComponent {
   quantityChange = output<{ quantity: number; unit: string }>();
   delete = output<void>();
 
+  readonly maxQuantity = MAX_ITEM_QUANTITY;
+
   allowedUnits(): string[] {
     if (!this.item().productId) {
       return ['szt.', 'g', 'kg', 'ml', 'l', 'op.'];
     }
 
-    const unit = this.normalizedUnit(this.item().unit);
+    const unit = normalizeUnit(this.item().unit);
     if (unit === 'g' || unit === 'kg') return ['g', 'kg'];
     if (unit === 'ml' || unit === 'l') return ['ml', 'l'];
     return [this.item().unit];
   }
 
   quantityStep(): number {
-    const unit = this.normalizedUnit(this.item().unit);
-    if (unit === 'g' || unit === 'ml') return 50;
-    if (unit === 'kg' || unit === 'l') return 0.5;
-    return 1;
-  }
-
-  private normalizedUnit(unit: string): string {
-    return unit.toLowerCase().replace('.', '').trim();
+    return getQuantityStep(this.item().unit);
   }
 
   minimumQuantity(): number {
-    return this.quantityStep() >= 1 ? 1 : 0.1;
+    return getMinQuantity(this.item().unit);
   }
 
   changeQuantity(direction: number): void {
@@ -141,17 +146,14 @@ export class ShoppingItemCardComponent {
       nextQuantity = step;
     }
 
-    this.emitQuantity(Math.max(
-      this.minimumQuantity(),
-      Math.round(nextQuantity * 100) / 100
-    ));
+    this.emitQuantity(clampQuantity(nextQuantity, this.minimumQuantity(), MAX_ITEM_QUANTITY));
   }
 
   onQuantityChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     const value = Number.parseFloat(input.value.replace(',', '.'));
     const quantity = Number.isFinite(value) && value > 0
-      ? Math.max(this.minimumQuantity(), Math.round(value * 100) / 100)
+      ? clampQuantity(value, this.minimumQuantity(), MAX_ITEM_QUANTITY)
       : this.minimumQuantity();
 
     input.value = String(quantity);
@@ -160,18 +162,9 @@ export class ShoppingItemCardComponent {
 
   onUnitChange(event: Event): void {
     const select = event.target as HTMLSelectElement;
-    const previousUnit = this.normalizedUnit(this.item().unit);
     const nextUnit = select.value;
     const currentQuantity = Number(this.item().quantity) || 1;
-    let quantity = currentQuantity;
-
-    if ((previousUnit === 'g' && nextUnit === 'kg') ||
-        (previousUnit === 'ml' && nextUnit === 'l')) {
-      quantity = Math.max(0.1, Math.round((currentQuantity / 1000) * 100) / 100);
-    } else if ((previousUnit === 'kg' && nextUnit === 'g') ||
-               (previousUnit === 'l' && nextUnit === 'ml')) {
-      quantity = Math.round(currentQuantity * 1000);
-    }
+    const quantity = convertQuantityForUnitChange(currentQuantity, this.item().unit, nextUnit, false);
 
     this.quantityChange.emit({ quantity, unit: nextUnit });
   }

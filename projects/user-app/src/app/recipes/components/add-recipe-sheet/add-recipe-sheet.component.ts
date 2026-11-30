@@ -5,8 +5,7 @@ import {
   signal,
   inject,
   OnInit,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -48,7 +47,6 @@ export interface FormStepItem {
 })
 export class AddRecipeSheetComponent implements OnInit {
   private readonly recipeService = inject(RecipeService);
-  private readonly cdr = inject(ChangeDetectorRef);
 
   recipeToEdit = input<RecipeDetailDto | null>(null);
   closeSheet = output<void>();
@@ -124,12 +122,10 @@ export class AddRecipeSheetComponent implements OnInit {
 
   changeServings(delta: number): void {
     this.servings.update(s => Math.max(1, s + delta));
-    this.cdr.markForCheck();
   }
 
   changeTime(delta: number): void {
     this.prepTimeMinutes.update(t => Math.max(5, t + delta));
-    this.cdr.markForCheck();
   }
 
   onCaloriesInput(event: Event): void {
@@ -162,7 +158,6 @@ export class AddRecipeSheetComponent implements OnInit {
         }
       ]);
     }
-    this.cdr.markForCheck();
   }
 
   onCreateCustomProduct(name: string): void {
@@ -170,8 +165,7 @@ export class AddRecipeSheetComponent implements OnInit {
     if (!trimmed) return;
 
     this.recipeService.createCatalogProduct(trimmed).subscribe({
-      next: (createdProd: any) => {
-        const prod = createdProd?.data ?? createdProd?.result ?? createdProd;
+      next: prod => {
         this.ingredients.update(list => [
           ...list,
           {
@@ -182,7 +176,6 @@ export class AddRecipeSheetComponent implements OnInit {
             unit: 'szt.'
           }
         ]);
-        this.cdr.markForCheck();
       },
       error: () => {
         this.ingredients.update(list => [
@@ -195,14 +188,12 @@ export class AddRecipeSheetComponent implements OnInit {
             unit: 'szt.'
           }
         ]);
-        this.cdr.markForCheck();
       }
     });
   }
 
   askDeleteIngredient(item: FormIngredientItem): void {
     this.ingredientToDelete.set(item);
-    this.cdr.markForCheck();
   }
 
   confirmDeleteIngredient(): void {
@@ -210,13 +201,11 @@ export class AddRecipeSheetComponent implements OnInit {
     if (target) {
       this.ingredients.update(list => list.filter(i => i.id !== target.id));
       this.ingredientToDelete.set(null);
-      this.cdr.markForCheck();
     }
   }
 
   cancelDeleteIngredient(): void {
     this.ingredientToDelete.set(null);
-    this.cdr.markForCheck();
   }
 
   updateIngredientAmount(id: string, amount: number): void {
@@ -234,7 +223,6 @@ export class AddRecipeSheetComponent implements OnInit {
   addStep(): void {
     const newId = this.stepIdCounter++;
     this.steps.update(list => [...list, { id: newId, text: '' }]);
-    this.cdr.markForCheck();
   }
 
   updateStep(id: number, text: string): void {
@@ -246,11 +234,9 @@ export class AddRecipeSheetComponent implements OnInit {
   removeStep(id: number): void {
     if (this.steps().length <= 1) {
       this.steps.set([{ id: 1, text: '' }]);
-      this.cdr.markForCheck();
       return;
     }
     this.steps.update(list => list.filter(s => s.id !== id));
-    this.cdr.markForCheck();
   }
 
   async onImageFileChange(event: Event): Promise<void> {
@@ -261,7 +247,6 @@ export class AddRecipeSheetComponent implements OnInit {
     try {
       const compressedFile = await compressAndConvertToJpeg(file);
       this.imageUrl.set(await readFileAsDataUrl(compressedFile));
-      this.cdr.markForCheck();
     } catch (error) {
       console.error('Błąd kompresji zdjęcia przepisu:', error);
       alert('Nie udało się przetworzyć wybranego zdjęcia.');
@@ -285,15 +270,12 @@ export class AddRecipeSheetComponent implements OnInit {
         if (res.imageUrl) {
           this.imageUrl.set(res.imageUrl);
         }
-        this.cdr.markForCheck();
       },
-      error: (err: any) => {
+      error: (err: unknown) => {
         this.isGeneratingImage.set(false);
-        // HandleServiceResult umieszcza opis błędu w polu detail
         const msg = extractApiError(err, 'Nie udało się wygenerować zdjęcia.');
         alert(msg);
         this.imageUrl.set('/icons/food-placeholder.svg');
-        this.cdr.markForCheck();
       }
     });
   }

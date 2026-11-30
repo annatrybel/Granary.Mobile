@@ -15,14 +15,14 @@ import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { PantryService, ZeroWasteStats } from '../inventory/services/pantry.service';
 import { RecipeService } from '../recipes/services/recipe.service';
 import { ProductItem } from '../core/db/app-database';
-import { 
-  AuthService, 
-  RecipeMatchDto, 
-  TranslatePipe, 
-  TranslationService, 
-  APP_ICONS, 
-  MediaUrlPipe, 
-  API_BASE_URL 
+import {
+  AuthService,
+  RecipeMatchDto,
+  TranslatePipe,
+  TranslationService,
+  APP_ICONS,
+  MediaUrlPipe,
+  MEDIA_BASE_URL
 } from '@granary/shared';
 import { ExpiringItem, StockSection } from './models/dashboard.models';
 
@@ -54,7 +54,7 @@ export class DashboardComponent {
   private readonly pantryService = inject(PantryService);
   private readonly authService = inject(AuthService);
   private readonly recipeService = inject(RecipeService);
-  private readonly apiBaseUrl = inject(API_BASE_URL);
+  private readonly mediaBaseUrl = inject(MEDIA_BASE_URL);
   protected readonly translationService = inject(TranslationService);
 
   private readonly recipeRequests$ = new Subject<string[]>();
@@ -179,7 +179,8 @@ export class DashboardComponent {
   }
 
   private formatTimeLeft(days: number): string {
-    if (days <= 0) return this.translationService.translate('dashboard.today', 'Dzisiaj!');
+    if (days < 0) return this.translationService.translate('dashboard.expired', 'Po terminie');
+    if (days === 0) return this.translationService.translate('dashboard.today', 'Dzisiaj!');
     if (days === 1) return this.translationService.translate('dashboard.hours24', 'Zostało 24h');
     if (days === 2) return this.translationService.translate('dashboard.hours48', 'Zostało 48h');
 
@@ -196,7 +197,7 @@ export class DashboardComponent {
       image.dataset['imageSource'] = 'product';
       const resolved = (fallbackImageUrl.startsWith('http') || fallbackImageUrl.startsWith('/'))
         ? fallbackImageUrl
-        : `${this.apiBaseUrl}/${fallbackImageUrl}`;
+        : `${this.mediaBaseUrl}/${fallbackImageUrl}`;
       image.src = resolved;
       return;
     }

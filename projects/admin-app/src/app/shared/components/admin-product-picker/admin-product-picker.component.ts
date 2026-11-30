@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, inject, output, signal, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
+import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 import { APP_ICONS } from '@granary/shared';
 import { AdminProductsService, CatalogProductDto } from '../../../products/services/admin-products.service';
 
@@ -105,12 +105,7 @@ export class AdminProductPickerComponent {
         switchMap(q =>
           q.length < MIN_QUERY_LENGTH
             ? of(null)
-            : this.productsService.getProducts(1, RESULTS_LIMIT, q).pipe(
-                map((res: any) => {
-                  const items: CatalogProductDto[] = Array.isArray(res) ? res : (res?.items ?? []);
-                  const officialOnly = items.filter((p: any) => !p.isCustom && !p.createdByUserId);
-                  return { ...res, items: officialOnly };
-                }),
+            : this.productsService.getProducts(1, RESULTS_LIMIT, q, undefined, 'system').pipe(
                 catchError(() => of(null))
               )
         ),

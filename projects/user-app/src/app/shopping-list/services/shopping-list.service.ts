@@ -54,18 +54,24 @@ export class ShoppingListService {
           if (cached.length > 0) subscriber.next(cached);
 
           let refreshed = false;
+          let pullFailed = false;
           if (await this.canPullFromServer()) {
             try {
               const lists = await firstValueFrom(this.http.get<ShoppingListDto[]>(this.baseUrl));
               await this.replaceCache(lists ?? []);
               refreshed = true;
-            } catch {
+            } catch (error) {
+              pullFailed = true;
+              if (cached.length === 0) {
+                if (!cancelled) subscriber.error(error);
+                return;
+              }
             }
           }
 
           if (cancelled) return;
           if (refreshed) subscriber.next(await this.readLocalLists());
-          else if (cached.length === 0) subscriber.next([]);
+          else if (cached.length === 0 && !pullFailed) subscriber.next([]);
           subscriber.complete();
         } catch (error) {
           subscriber.error(error);
@@ -146,6 +152,10 @@ export class ShoppingListService {
   deleteList(listId: string): Observable<void> {
     return defer(async () => {
       const id = await this.db.resolveId(listId);
+      const existing = await this.db.shoppingLists.get(id);
+      if (existing?.isMain) {
+        return;
+      }
       await this.db.shoppingLists.delete(id);
       await this.db.enqueue({ action: 'DELETE', entity: 'shoppingList', entityId: id, payload: { id } });
       void this.sync.flush();
@@ -180,6 +190,7 @@ export class ShoppingListService {
       const parentId = await this.db.resolveId(listId);
       let addedCount = 0;
       const itemsToSync: AddShoppingItemDto[] = [];
+      const localItems: { localId: string; productId?: string | null; name: string }[] = [];
 
       await this.modifyList(parentId, list => {
         const updatedItems = [...list.items];
@@ -194,7 +205,7 @@ export class ShoppingListService {
           });
 
           if (alreadyExists) {
-            continue; 
+            continue;
           }
 
           const newItem: ShoppingItemDto = {
@@ -210,6 +221,11 @@ export class ShoppingListService {
 
           updatedItems.unshift(newItem);
           itemsToSync.push(dto);
+          localItems.push({
+            localId: newItem.id,
+            productId: newItem.productId,
+            name: newItem.name || newItem.productName || ''
+          });
           addedCount++;
         }
 
@@ -224,7 +240,7 @@ export class ShoppingListService {
           action: 'BULK_ADD',
           entity: 'shoppingItem',
           parentId,
-          payload: { items: itemsToSync }
+          payload: { items: itemsToSync, localItems }
         });
         void this.sync.flush();
       }
@@ -291,14 +307,24 @@ export class ShoppingListService {
       const idSet = new Set(ids);
       const list = await this.db.shoppingLists.get(parentId);
       const transferred = (list?.items ?? []).filter(item => idSet.has(item.id));
+      const createdProducts = transferred.map(item => this.toProduct(item, dto));
 
-      await this.db.products.bulkAdd(transferred.map(item => this.toProduct(item, dto)));
+      await this.db.products.bulkAdd(createdProducts);
       await this.modifyList(parentId, current => ({ ...current, items: current.items.filter(item => !idSet.has(item.id)) }));
       await this.db.enqueue({
         action: 'BULK_TRANSFER',
         entity: 'shoppingItem',
         parentId,
-        payload: { ...dto, itemIds: ids }
+        payload: {
+          ...dto,
+          itemIds: ids,
+          localProducts: createdProducts.map(product => ({
+            localId: product.id,
+            catalogProductId: product.catalogProductId ?? null,
+            name: product.name,
+            storageLocation: product.storageLocation ?? 'Pantry'
+          }))
+        }
       });
       void this.sync.flush();
 
@@ -353,6 +379,10 @@ export class ShoppingListService {
     const expirationDate = dto.defaultExpirationDate
       ? dto.defaultExpirationDate.slice(0, 10)
       : new Date(Date.now() + 7 * DAY_MS).toISOString().slice(0, 10);
+    const [year, month, day] = expirationDate.split('-').map(Number);
+    const expiryMs = new Date(year, month - 1, day).getTime();
+    const todayMs = new Date().setHours(0, 0, 0, 0);
+    const expiryDays = Math.round((expiryMs - todayMs) / DAY_MS);
     const locationName = location === 'Freezer' ? 'Zamrażarka' : location === 'Fridge' ? 'Lodówka' : 'Spiżarnia';
 
     return {
@@ -362,10 +392,11 @@ export class ShoppingListService {
       name: item.productName || item.name || 'Produkt',
       categoryName: item.categoryName || item.category || 'Inne',
       locationName,
+      storageLocation: location,
       quantity: item.quantity,
       unit: item.unit,
       expirationDate,
-      expiryDays: 7,
+      expiryDays,
       isSynced: false,
       updatedAt: Date.now()
     };

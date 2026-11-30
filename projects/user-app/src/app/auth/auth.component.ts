@@ -1,4 +1,4 @@
-import { Component, signal, ChangeDetectionStrategy, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -16,11 +16,9 @@ export class AuthComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
-  private readonly cdr = inject(ChangeDetectorRef);
 
   mode = signal<AuthMode>('login');
   showPassword = signal<boolean>(false);
-  rememberMe = signal<boolean>(true);
 
   identifier = signal<string>('');
   email = signal<string>('');
@@ -53,8 +51,7 @@ export class AuthComponent implements OnInit {
 
     const errorFromUrl = this.route.snapshot.queryParamMap.get('error');
     if (errorFromUrl) {
-      this.errorMessage.set(decodeURIComponent(errorFromUrl));
-      this.cdr.markForCheck();
+      this.errorMessage.set(errorFromUrl);
     }
   }
 
@@ -85,7 +82,6 @@ export class AuthComponent implements OnInit {
           this.isLoading.set(false);
           const msg = extractApiError(err, 'Błędne dane logowania lub konto nieaktywne.');
           this.errorMessage.set(msg);
-          this.cdr.markForCheck();
         }
       });
     } else {
@@ -96,13 +92,11 @@ export class AuthComponent implements OnInit {
         next: () => {
           this.isLoading.set(false);
           this.registrationSuccess.set(true);
-          this.cdr.markForCheck();
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
           const msg = extractApiError(err, 'Nie udało się wysłać linku rejestracyjnego.');
           this.errorMessage.set(msg);
-          this.cdr.markForCheck();
         }
       });
     }

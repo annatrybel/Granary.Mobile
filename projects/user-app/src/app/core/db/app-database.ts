@@ -55,6 +55,7 @@ export type SyncAction =
   | 'CREATE'
   | 'UPDATE'
   | 'DELETE'
+  | 'RESOLVE'
   | 'BULK_DELETE'
   | 'BULK_TRANSFER'
   | 'TOGGLE_FAVORITE'

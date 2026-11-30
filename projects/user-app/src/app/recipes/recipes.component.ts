@@ -6,6 +6,7 @@ import {
   effect,
   untracked,
   OnInit,
+  AfterViewInit,
   OnDestroy,
   ElementRef,
   ViewChild,
@@ -13,7 +14,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, Params } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, last } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -32,7 +33,8 @@ import {
   TranslatePipe,
   TranslationService,
   ConfirmModalComponent,
-  SuccessCheckOverlayComponent
+  SuccessCheckOverlayComponent,
+  extractApiError
 } from '@granary/shared';
 
 import { RecipeSearchBarComponent } from './components/recipe-search-bar/recipe-search-bar.component';
@@ -49,7 +51,9 @@ interface ScopeTabOption {
   icon?: string;
 }
 
-const isScope = (s: string | null): s is RecipeTabScope => ['all', 'favorites', 'custom'].includes(s as any);
+const VALID_SCOPES: readonly RecipeTabScope[] = ['all', 'favorites', 'custom'];
+const isScope = (s: string | null): s is RecipeTabScope =>
+  s !== null && (VALID_SCOPES as readonly string[]).includes(s);
 
 @Component({
   selector: 'app-recipes',
@@ -71,7 +75,7 @@ const isScope = (s: string | null): s is RecipeTabScope => ['all', 'favorites', 
   templateUrl: './recipes.component.html',
   styleUrl: './recipes.component.scss'
 })
-export class RecipesComponent implements OnInit, OnDestroy {
+export class RecipesComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly recipeService = inject(RecipeService);
   private readonly shoppingListService = inject(ShoppingListService);
   private readonly translationService = inject(TranslationService);
@@ -173,15 +177,25 @@ export class RecipesComponent implements OnInit, OnDestroy {
         this.defaultDietId.set(userDietId);
 
         if (targetRecipeId) {
-          this.recipeService.getById(targetRecipeId).subscribe(recipe => {
-            this.activeRecipeDetail.set(recipe);
-
-            const matchesUserDiet = !userDietId || recipe.diets?.some(d => d.id === userDietId);
-
-            const initialDietId = matchesUserDiet ? userDietId : null;
-
-            this.activeFilters.update(f => ({ ...f, dietId: initialDietId }));
-            this.fetchData(true);
+          let listLoaded = false;
+          this.recipeService.getById(targetRecipeId).subscribe({
+            next: recipe => {
+              this.activeRecipeDetail.set(recipe);
+              if (!listLoaded) {
+                listLoaded = true;
+                const matchesUserDiet = !userDietId || recipe.diets?.some(d => d.id === userDietId);
+                const initialDietId = matchesUserDiet ? userDietId : null;
+                this.activeFilters.update(f => ({ ...f, dietId: initialDietId }));
+                this.fetchData(true);
+              }
+            },
+            error: () => {
+              if (!listLoaded) {
+                listLoaded = true;
+                this.activeFilters.update(f => ({ ...f, dietId: userDietId }));
+                this.fetchData(true);
+              }
+            }
           });
         } else {
           this.activeFilters.update(f => ({ ...f, dietId: userDietId }));
@@ -191,6 +205,22 @@ export class RecipesComponent implements OnInit, OnDestroy {
       error: () => this.fetchData(true)
     });
   }
+
+  ngAfterViewInit(): void {
+    if (typeof IntersectionObserver === 'undefined' || !this.scrollSentinel?.nativeElement) return;
+
+    this.observer = new IntersectionObserver(
+      entries => {
+        this.sentinelVisible = entries.some(entry => entry.isIntersecting);
+        if (this.sentinelVisible) {
+          this.loadMoreIfNeeded();
+        }
+      },
+      { rootMargin: '240px 0px' }
+    );
+    this.observer.observe(this.scrollSentinel.nativeElement);
+  }
+
   ngOnDestroy(): void {
     this.observer?.disconnect();
     this.fetchSub?.unsubscribe();
@@ -224,7 +254,7 @@ export class RecipesComponent implements OnInit, OnDestroy {
     this.resetAndReload();
   }
 
-  private updateQuery(queryParams: Record<string, any>): void {
+  private updateQuery(queryParams: Params): void {
     this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
@@ -320,10 +350,15 @@ export class RecipesComponent implements OnInit, OnDestroy {
     const edited = this.recipeBeingEdited();
     const action$ = edited ? this.recipeService.updateRecipe(edited.id, payload) : this.recipeService.createRecipe(payload);
 
-    action$.subscribe(() => {
-      this.closeAddOrEditRecipe();
-      if (!edited) this.activeScope.set('custom');
-      this.resetAndReload();
+    action$.subscribe({
+      next: () => {
+        this.closeAddOrEditRecipe();
+        if (!edited) this.activeScope.set('custom');
+        this.resetAndReload();
+      },
+      error: (err: unknown) => {
+        alert(extractApiError(err, 'Nie udało się zapisać przepisu.'));
+      }
     });
   }
 
@@ -339,9 +374,15 @@ export class RecipesComponent implements OnInit, OnDestroy {
     const target = this.recipeToDelete();
     if (!target) return;
 
-    this.recipeService.deleteRecipe(target.recipeId).subscribe(() => {
-      this.recipes.update(list => list.filter(r => r.recipeId !== target.recipeId));
-      this.recipeToDelete.set(null);
+    this.recipeService.deleteRecipe(target.recipeId).subscribe({
+      next: () => {
+        this.recipes.update(list => list.filter(r => r.recipeId !== target.recipeId));
+        this.recipeToDelete.set(null);
+      },
+      error: (err: unknown) => {
+        this.recipeToDelete.set(null);
+        alert(extractApiError(err, 'Nie udało się usunąć przepisu.'));
+      }
     });
   }
 
