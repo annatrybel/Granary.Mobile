@@ -25,8 +25,8 @@ export const USER_ROUTES: Routes = [
     loadComponent: () => import('./auth/components/reset-password/reset-password.component').then(m => m.ResetPasswordComponent)
   },
   {
-    path: 'confirm-email',
-    loadComponent: () => import('./auth/components/confirm-email/confirm-email.component').then(m => m.ConfirmEmailComponent)
+    path: 'confirm-email-change',
+    loadComponent: () => import('./auth/components/confirm-email-change/confirm-email-change.component').then(m => m.ConfirmEmailChangeComponent)
   },
   {
     path: 'join/:id',

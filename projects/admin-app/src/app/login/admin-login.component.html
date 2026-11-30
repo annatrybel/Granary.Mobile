@@ -1,6 +1,6 @@
 <main class="min-h-screen w-full flex items-center justify-center bg-slate-900 text-slate-100 p-4">
   <div class="w-full max-w-md">
-    
+
     <div class="text-center mb-8">
       <div class="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center mx-auto mb-4">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -12,66 +12,136 @@
     </div>
 
     <div class="bg-slate-800/80 backdrop-blur-xl border border-slate-700/60 rounded-3xl p-8 shadow-2xl">
-      
-      @if (errorMessage()) {
-        <div class="mb-5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-semibold flex items-center gap-3">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          <span class="flex-1">{{ errorMessage() }}</span>
+      @if (isForgotMode()) {
+        <div class="mb-5">
+          <h2 class="text-lg font-extrabold text-white m-0">Resetowanie hasła</h2>
+          <p class="text-xs text-slate-400 mt-1 mb-0">
+            Podaj adres e-mail konta administratora. Wyślemy link do ustawienia nowego hasła.
+          </p>
         </div>
-      }
 
-      <form (submit)="$event.preventDefault(); onSubmit()" class="flex flex-col gap-4">
-        
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-bold text-slate-300">Login lub E-mail administratora</label>
-          <div class="h-12 bg-slate-900/60 border border-slate-700 rounded-xl px-4 flex items-center focus-within:border-amber-500 transition-colors">
-            <input 
-              type="text" 
-              [value]="identifier()" 
-              (input)="identifier.set($any($event.target).value)"
-              placeholder="np. admin lub admin@granary.local" 
-              class="w-full bg-transparent border-none text-sm text-white placeholder:text-slate-500 outline-none font-medium" 
-              required
-            />
+        @if (resetError()) {
+          <div class="mb-5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-semibold flex items-center gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span class="flex-1">{{ resetError() }}</span>
           </div>
-        </div>
+        }
 
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-bold text-slate-300">Hasło</label>
-          <div class="h-12 bg-slate-900/60 border border-slate-700 rounded-xl px-4 flex items-center justify-between focus-within:border-amber-500 transition-colors">
-            <input 
-              [type]="showPassword() ? 'text' : 'password'" 
-              [value]="password()" 
-              (input)="password.set($any($event.target).value)"
-              placeholder="••••••••" 
-              class="w-full bg-transparent border-none text-sm text-white placeholder:text-slate-500 outline-none font-medium pr-2" 
-              required
-            />
-            <button 
-              type="button" 
-              (click)="togglePasswordVisibility()" 
-              class="text-slate-400 hover:text-white bg-transparent border-none cursor-pointer p-1">
-              @if (showPassword()) {
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        @if (resetSent()) {
+          <div class="mb-5 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-medium leading-relaxed">
+            Jeśli konto o podanym adresie istnieje w systemie, wysłaliśmy na nie link do zresetowania hasła (ważny 24 godziny).
+          </div>
+          <button
+            type="button"
+            (click)="closeForgotMode()"
+            class="w-full h-12 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-sm shadow-lg transition-all cursor-pointer border-none">
+            Wróć do logowania
+          </button>
+        } @else {
+          <form (submit)="$event.preventDefault(); onRequestReset()" class="flex flex-col gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label class="text-xs font-bold text-slate-300">Adres e-mail administratora</label>
+              <div class="h-12 bg-slate-900/60 border border-slate-700 rounded-xl px-4 flex items-center focus-within:border-amber-500 transition-colors">
+                <input
+                  type="email"
+                  [value]="resetEmail()"
+                  (input)="resetEmail.set($any($event.target).value)"
+                  placeholder="np. admin@twojadomena.pl"
+                  class="w-full bg-transparent border-none text-sm text-white placeholder:text-slate-500 outline-none font-medium"
+                  required
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              [disabled]="isResetLoading()"
+              class="w-full h-12 bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-black rounded-xl text-sm shadow-lg flex items-center justify-center gap-2 transition-all mt-1 cursor-pointer border-none disabled:opacity-60 disabled:cursor-not-allowed">
+              @if (!isResetLoading()) {
+                <span>Wyślij link resetujący</span>
               } @else {
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span class="inline-block animate-spin border-2 border-slate-950 border-t-transparent rounded-full w-4 h-4"></span>
+                <span>Wysyłanie...</span>
               }
             </button>
-          </div>
-        </div>
 
-        <button 
-          type="submit" 
-          [disabled]="isLoading()"
-          class="w-full h-12 bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-black rounded-xl text-sm shadow-lg flex items-center justify-center gap-2 transition-all mt-2 cursor-pointer border-none disabled:opacity-60 disabled:cursor-not-allowed">
-          @if (!isLoading()) {
-            <span>Zaloguj do Konsoli</span>
-          } @else {
-            <span class="inline-block animate-spin border-2 border-slate-950 border-t-transparent rounded-full w-4 h-4"></span>
-            <span>Uwierzytelnianie...</span>
-          }
-        </button>
-      </form>
+            <button
+              type="button"
+              (click)="closeForgotMode()"
+              class="w-full py-2 text-xs font-semibold text-slate-400 hover:text-white bg-transparent border-none cursor-pointer transition-colors">
+              Wróć do logowania
+            </button>
+          </form>
+        }
+      } @else {
+        @if (errorMessage()) {
+          <div class="mb-5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-semibold flex items-center gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span class="flex-1">{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <form (submit)="$event.preventDefault(); onSubmit()" class="flex flex-col gap-4">
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-bold text-slate-300">Login lub E-mail administratora</label>
+            <div class="h-12 bg-slate-900/60 border border-slate-700 rounded-xl px-4 flex items-center focus-within:border-amber-500 transition-colors">
+              <input
+                type="text"
+                [value]="identifier()"
+                (input)="identifier.set($any($event.target).value)"
+                placeholder="np. admin lub admin@granary.local"
+                class="w-full bg-transparent border-none text-sm text-white placeholder:text-slate-500 outline-none font-medium"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-slate-300">Hasło</label>
+              <button
+                type="button"
+                (click)="openForgotMode()"
+                class="text-xs font-semibold text-amber-400 hover:text-amber-300 bg-transparent border-none cursor-pointer p-0 transition-colors">
+                Nie pamiętasz hasła?
+              </button>
+            </div>
+            <div class="h-12 bg-slate-900/60 border border-slate-700 rounded-xl px-4 flex items-center justify-between focus-within:border-amber-500 transition-colors">
+              <input
+                [type]="showPassword() ? 'text' : 'password'"
+                [value]="password()"
+                (input)="password.set($any($event.target).value)"
+                placeholder="••••••••"
+                class="w-full bg-transparent border-none text-sm text-white placeholder:text-slate-500 outline-none font-medium pr-2"
+                required
+              />
+              <button
+                type="button"
+                (click)="togglePasswordVisibility()"
+                class="text-slate-400 hover:text-white bg-transparent border-none cursor-pointer p-1">
+                @if (showPassword()) {
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                } @else {
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                }
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            [disabled]="isLoading()"
+            class="w-full h-12 bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-black rounded-xl text-sm shadow-lg flex items-center justify-center gap-2 transition-all mt-2 cursor-pointer border-none disabled:opacity-60 disabled:cursor-not-allowed">
+            @if (!isLoading()) {
+              <span>Zaloguj do Konsoli</span>
+            } @else {
+              <span class="inline-block animate-spin border-2 border-slate-950 border-t-transparent rounded-full w-4 h-4"></span>
+              <span>Uwierzytelnianie...</span>
+            }
+          </button>
+        </form>
+      }
     </div>
 
     <p class="text-center text-[11px] text-slate-500 mt-6">

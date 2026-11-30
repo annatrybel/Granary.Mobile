@@ -22,8 +22,51 @@ export class AdminLoginComponent {
   readonly isLoading = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
 
+  readonly isForgotMode = signal<boolean>(false);
+  readonly resetEmail = signal<string>('');
+  readonly isResetLoading = signal<boolean>(false);
+  readonly resetSent = signal<boolean>(false);
+  readonly resetError = signal<string | null>(null);
+
   togglePasswordVisibility(): void {
     this.showPassword.update(v => !v);
+  }
+
+  openForgotMode(): void {
+    this.isForgotMode.set(true);
+    this.resetSent.set(false);
+    this.resetError.set(null);
+    const current = this.identifier().trim();
+    if (current.includes('@')) {
+      this.resetEmail.set(current);
+    }
+  }
+
+  closeForgotMode(): void {
+    this.isForgotMode.set(false);
+    this.resetSent.set(false);
+    this.resetError.set(null);
+  }
+
+  onRequestReset(): void {
+    const email = this.resetEmail().trim();
+    if (!email) return;
+
+    this.resetError.set(null);
+    this.isResetLoading.set(true);
+
+    this.authService.requestPasswordReset(email).subscribe({
+      next: () => {
+        this.isResetLoading.set(false);
+        this.resetSent.set(true);
+        this.cdr.markForCheck();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isResetLoading.set(false);
+        this.resetError.set(extractApiError(err, 'Nie udało się wysłać linku do resetowania hasła.'));
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   onSubmit(): void {

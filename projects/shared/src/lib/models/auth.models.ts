@@ -5,14 +5,6 @@ export interface LoginDto {
 
 export interface RegisterDto {
   email: string;
-  username?: string;
-  password?: string;
-  frontendOrigin?: string;
-}
-
-export interface ConfirmEmailDto {
-  email: string;
-  token: string;
 }
 
 export interface ResetPasswordDto {

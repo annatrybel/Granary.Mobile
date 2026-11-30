@@ -8,7 +8,6 @@ import { LOGOUT_CLEANUP } from '../tokens/logout-cleanup.token';
 import {
   LoginDto,
   RegisterDto,
-  ConfirmEmailDto,
   AuthResponseDto,
   ResetPasswordDto,
 } from '../../models/auth.models';
@@ -183,15 +182,7 @@ private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true 
   }
 
   register(dto: RegisterDto): Observable<void> {
-    const payload = {
-      ...dto,
-      frontendOrigin: typeof window !== 'undefined' ? window.location.origin : undefined
-    };
-    return this.http.post<void>(`${this.apiBaseUrl}/authentication/register`, payload);
-  }
-
-  confirmEmail(dto: ConfirmEmailDto): Observable<void> {
-    return this.http.post<void>(`${this.apiBaseUrl}/authentication/confirm-email`, dto);
+    return this.http.post<void>(`${this.apiBaseUrl}/authentication/register`, { email: dto.email });
   }
 
   requestPasswordReset(email: string): Observable<void> {
@@ -230,13 +221,6 @@ private readonly logoutCleanups = (inject<any>(LOGOUT_CLEANUP, { optional: true 
   }
 
   logout(): void {
-    const currentToken = this.getToken();
-    if (currentToken) {
-      this.http.post(`${this.apiBaseUrl}/authentication/logout`, null, {
-        headers: { Authorization: `Bearer ${currentToken}` }
-      }).subscribe({ error: () => undefined });
-    }
-
     const currentRefreshToken = this.getRefreshToken();
     if (currentRefreshToken) {
       this.http.post(`${this.apiBaseUrl}/authentication/revoke-token`, { refreshToken: currentRefreshToken })

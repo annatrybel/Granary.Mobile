@@ -10,6 +10,10 @@ type TaskOutcome = 'done' | 'drop' | 'stop';
 interface ServerEntity {
   id?: string;
   recipeId?: string;
+  productId?: string;
+  productName?: string;
+  isCustom?: boolean;
+  quantity?: number;
   imageUrl?: string | null;
 }
 
@@ -271,14 +275,26 @@ export class SyncService {
     if (!row) return;
 
     const serverId = server?.id;
+    const syncedImageUrl = server && 'imageUrl' in server ? server.imageUrl : row.imageUrl;
+    const syncedRow = {
+      ...row,
+      id: serverId ?? localId,
+      isSynced: true,
+      catalogProductId: server?.productId ?? row.catalogProductId,
+      isCustom: server?.isCustom ?? row.isCustom,
+      quantity: server?.quantity ?? row.quantity,
+      name: server?.productName ?? row.name,
+      imageUrl: syncedImageUrl
+    };
+
     if (serverId && serverId !== localId) {
       await this.db.transaction('rw', this.db.products, async () => {
         await this.db.products.delete(localId);
-        await this.db.products.put({ ...row, id: serverId, isSynced: true, imageUrl: server?.imageUrl ?? row.imageUrl });
+        await this.db.products.put(syncedRow);
       });
       await this.db.registerIdMapping('product', localId, serverId);
     } else {
-      await this.db.products.update(localId, { isSynced: true });
+      await this.db.products.put(syncedRow);
     }
   }
 
