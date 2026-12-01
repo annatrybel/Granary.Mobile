@@ -19,27 +19,30 @@ import {
   readFileAsDataUrl,
   extractApiError,
   MAX_ITEM_QUANTITY,
+  CANONICAL_UNITS,
   normalizeUnit,
+  toCanonicalUnit,
   getQuantityStep,
   getMinQuantity,
   getMaxQuantity,
   clampQuantity,
-  convertQuantityForUnitChange
+  convertQuantityForUnitChange,
+  TranslatePipe,
+  TranslationKey,
+  TranslationService,
+  MediaUrlPipe,
 } from '@granary/shared';
 import { PantryService } from '../../services/pantry.service';
-import { TranslatePipe } from '@granary/shared';
-import { TranslationService } from '@granary/shared';
-import { MediaUrlPipe } from '@granary/shared';
 
 export interface LocationOption {
   key: 'Lodówka' | 'Zamrażarka' | 'Spiżarnia';
+  labelKey: TranslationKey;
   icon: string;
 }
 
 export interface QuickDayOption {
   days: number;
-  key: string;
-  label: string;
+  labelKey: TranslationKey;
 }
 
 export interface ProductDetailSheetSavePayload extends ProductDetailUpdatePayload {
@@ -68,23 +71,23 @@ export class ProductDetailSheetComponent implements OnInit {
 
   readonly categories = this.pantryService.categories;
 
-  readonly locationOptions: LocationOption[] = [
-    { key: 'Lodówka', icon: '/icons/fridge.svg' },
-    { key: 'Zamrażarka', icon: '/icons/freezer.svg' },
-    { key: 'Spiżarnia', icon: '/icons/pantry.svg' }
+  readonly locationOptions: readonly LocationOption[] = [
+    { key: 'Lodówka', labelKey: 'inventory.locFridge', icon: '/icons/fridge.svg' },
+    { key: 'Zamrażarka', labelKey: 'inventory.locFreezer', icon: '/icons/freezer.svg' },
+    { key: 'Spiżarnia', labelKey: 'inventory.locPantry', icon: '/icons/pantry.svg' }
   ];
 
-  readonly quickDayOptions: QuickDayOption[] = [
-    { days: 3, key: 'plus3Days', label: '+3 dni' },
-    { days: 7, key: 'plus7Days', label: '+7 dni' },
-    { days: 14, key: 'plus2Weeks', label: '+2 tyg' }
+  readonly quickDayOptions: readonly QuickDayOption[] = [
+    { days: 3, labelKey: 'productDetail.plus3Days' },
+    { days: 7, labelKey: 'productDetail.plus7Days' },
+    { days: 14, labelKey: 'productDetail.plus2Weeks' }
   ];
 
   detailName = signal<string>('');
   detailLocation = signal<'Lodówka' | 'Zamrażarka' | 'Spiżarnia'>('Lodówka');
-  detailCategoryName = signal<string>('Inne');
+  detailCategoryName = signal<string>('');
   detailQuantity = signal<number>(1);
-  detailUnit = signal<string>('szt.');
+  detailUnit = signal<string>('pcs');
   detailExpirationDate = signal<string>('');
 
   detailImageUrl = signal<string | null>(null);
@@ -95,15 +98,25 @@ export class ProductDetailSheetComponent implements OnInit {
     return this.product().isCustom;
   }
 
-  readonly allowedUnits = computed(() => {
+  readonly allowedUnits = computed<readonly string[]>(() => {
     if (this.isCustomProduct) {
-      return ['szt.', 'g', 'ml', 'op.', 'kg', 'l'];
+      return CANONICAL_UNITS;
     }
-    const base = (this.product().unit || 'szt.').toLowerCase().replace('.', '').trim();
+    const base = normalizeUnit(this.product().unit);
     if (base === 'g' || base === 'kg') return ['g', 'kg'];
     if (base === 'ml' || base === 'l') return ['ml', 'l'];
-    return [this.product().unit || 'szt.'];
+    return [toCanonicalUnit(this.product().unit)];
   });
+
+  formatUnitOption(unit: string): string {
+    const canonical = normalizeUnit(unit);
+    return this.translationService.tryTranslate(`units.${canonical}`) ?? unit;
+  }
+
+  formatUnitShort(unit: string): string {
+    const canonical = normalizeUnit(unit);
+    return this.translationService.tryTranslate(`units.short.${canonical}`) ?? unit;
+  }
 
   readonly quantityStep = computed(() => getQuantityStep(this.detailUnit()));
   readonly maxQuantity = computed(() => getMaxQuantity(this.detailUnit(), !this.isCustomProduct));
@@ -141,7 +154,7 @@ export class ProductDetailSheetComponent implements OnInit {
         : 'Lodówka';
     this.detailLocation.set(loc);
 
-    this.detailCategoryName.set(item.categoryName || 'Inne');
+    this.detailCategoryName.set(item.categoryName || this.translationService.translate('common.other'));
     this.detailImageUrl.set(item.imageUrl || null);
 
     if (item.expirationDate) {
@@ -153,7 +166,7 @@ export class ProductDetailSheetComponent implements OnInit {
     }
 
     const rawQty = Number(item.quantity) || 1;
-    const baseUnit = (item.unit || 'szt.').toLowerCase().replace('.', '').trim();
+    const baseUnit = normalizeUnit(item.unit);
 
     if (baseUnit === 'g' && rawQty >= 1000) {
       this.detailQuantity.set(Math.round((rawQty / 1000) * 100) / 100);
@@ -163,7 +176,7 @@ export class ProductDetailSheetComponent implements OnInit {
       this.detailUnit.set('l');
     } else {
       this.detailQuantity.set(rawQty);
-      this.detailUnit.set(item.unit || 'szt.');
+      this.detailUnit.set(toCanonicalUnit(item.unit));
     }
   }
 
@@ -237,13 +250,13 @@ export class ProductDetailSheetComponent implements OnInit {
           this.detailImageUrl.set(imageUrl);
           this.showImageActions.set(false);
         } else {
-          alert('API nie zwróciło adresu wygenerowanego zdjęcia.');
+          alert(this.translationService.translate('productDetail.aiImageNoUrl'));
         }
         this.isGeneratingImage.set(false);
       },
       error: (err) => {
         this.isGeneratingImage.set(false);
-        const msg = extractApiError(err, 'Nie udało się wygenerować zdjęcia produktu.');
+        const msg = extractApiError(err, this.translationService.translate('productDetail.aiImageError'));
         alert(msg);
       }
     });
@@ -283,7 +296,7 @@ export class ProductDetailSheetComponent implements OnInit {
       this.showImageActions.set(false);
     } catch (error) {
       console.error('Błąd kompresji zdjęcia w szczegółach produktu:', error);
-      alert('Nie udało się przetworzyć wybranego zdjęcia.');
+      alert(this.translationService.translate('productDetail.photoProcessError'));
     } finally {
       input.value = '';
     }

@@ -8,11 +8,11 @@
     <div class="w-12 h-1 bg-app-border rounded-full mb-3 shrink-0"></div>
     <div class="w-full flex items-center justify-between">
       <h2 class="text-xl font-bold text-app-text m-0">
-        {{ 'recipeDetail.title' | t:'Szczegóły przepisu' }}
+        {{ 'recipeDetail.title' | t }}
       </h2>
       <button type="button"
         class="w-8 h-8 rounded-full bg-app-surface-variant hover:bg-app-border text-app-muted hover:text-app-text flex items-center justify-center border-none cursor-pointer active:scale-95 transition-all"
-        (click)="$event.stopPropagation(); sheet.requestClose()" [attr.aria-label]="'common.close' | t:'Zamknij'">
+        (click)="$event.stopPropagation(); sheet.requestClose()" [attr.aria-label]="'common.close' | t">
         ✕
       </button>
     </div>
@@ -29,7 +29,7 @@
         @if (!r.isCustom) {
         <button type="button"
           class="absolute top-2 right-2 w-9 h-9 rounded-full flex items-center justify-center bg-app-surface/90 hover:bg-app-surface backdrop-blur-xs border border-app-border/50 shadow-xs cursor-pointer active:scale-90 transition-all"
-          (click)="onFavoriteClick($event)" [attr.aria-label]="'recipes.scopeFavorites' | t:'Ulubione'">
+          (click)="onFavoriteClick($event)" [attr.aria-label]="'recipes.scopeFavorites' | t">
           <svg lucideHeart [size]="18"
             [class]="isFavorite() ? 'transition-colors text-rose-500 fill-rose-500' : 'transition-colors text-app-muted fill-transparent'">
           </svg>
@@ -71,7 +71,7 @@
               [class.bg-app-brand/15]="userVote() === true"
               [class.text-app-brand]="userVote() === true"
               [class.text-app-muted]="userVote() !== true"
-              [attr.aria-label]="'Polub przepis'">
+              [attr.aria-label]="'recipeDetail.likeAria' | t">
               <svg lucideThumbsUp [size]="13" [class.fill-current]="userVote() === true"></svg>
               <span>{{ likesCount() }}</span>
             </button>
@@ -84,7 +84,7 @@
               [class.bg-rose-500/15]="userVote() === false"
               [class.text-rose-600]="userVote() === false"
               [class.text-app-muted]="userVote() !== false"
-              [attr.aria-label]="'Odrzuć przepis'">
+              [attr.aria-label]="'recipeDetail.dislikeAria' | t">
               <svg lucideThumbsDown [size]="13" [class.fill-current]="userVote() === false"></svg>
               <span>{{ dislikesCount() }}</span>
             </button>
@@ -97,11 +97,9 @@
     <!-- SKŁADNIKI -->
     <div class="flex flex-col gap-3">
       <div class="flex items-center justify-between">
-        <h2 class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px] m-0">{{ 'recipeDetail.ingredients' |
-          t:'Składniki' }}</h2>
+        <h2 class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px] m-0">{{ 'recipeDetail.ingredients' | t }}</h2>
         @if (r.ingredients.length) {
-        <span class="text-xs font-semibold text-app-muted">{{ r.ingredients.length }} {{ 'recipeDetail.itemsCount' |
-          t:'pozycji' }}</span>
+        <span class="text-xs font-semibold text-app-muted">{{ 'recipeDetail.itemsCount' | tPlural:r.ingredients.length }}</span>
         }
       </div>
 
@@ -123,21 +121,18 @@
             } @else {
             <svg lucideCircleX [size]="14"></svg>
             }
-            <span>{{ (ing.isOwnedInPantry ? 'recipeDetail.owned' : 'recipeDetail.missing') | t:(ing.isOwnedInPantry ? 'W
-              magazynie' : 'Brakuje') }}</span>
+            <span>{{ (ing.isOwnedInPantry ? 'recipeDetail.owned' : 'recipeDetail.missing') | t }}</span>
           </div>
         </div>
         } @empty {
-        <div class="py-6 text-center text-xs text-app-muted">{{ 'recipeDetail.loadingIngredients' | t:'Wczytywanie listy
-          składników...' }}</div>
+        <div class="py-6 text-center text-xs text-app-muted">{{ 'recipeDetail.loadingIngredients' | t }}</div>
         }
       </div>
     </div>
 
     <!-- SPOSÓB PRZYGOTOWANIA -->
     <div class="flex flex-col gap-3">
-      <h2 class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px] m-0">{{ 'recipeDetail.instructions' |
-        t:'Sposób przygotowania' }}</h2>
+      <h2 class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px] m-0">{{ 'recipeDetail.instructions' | t }}</h2>
 
       <div class="relative flex flex-col gap-5 ml-1">
         <div class="absolute left-[15px] top-3.5 bottom-3.5 w-0.5 bg-app-border z-[1]"></div>
@@ -153,8 +148,7 @@
           </div>
         </div>
         } @empty {
-        <p class="py-4 text-center text-xs text-app-muted">{{ 'recipeDetail.loadingInstructions' | t:'Wczytywanie
-          instrukcji...' }}</p>
+        <p class="py-4 text-center text-xs text-app-muted">{{ 'recipeDetail.loadingInstructions' | t }}</p>
         }
       </div>
     </div>
@@ -166,10 +160,10 @@
         @if (isCooking()) {
         <span
           class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
-        <span>{{ 'recipeDetail.cooking' | t:'Odliczanie ze spiżarni...' }}</span>
+        <span>{{ 'recipeDetail.cooking' | t }}</span>
         } @else {
         <svg lucideUtensils [size]="18" class="text-white mr-2"></svg>
-        <span>{{ 'recipeDetail.cookBtn' | t:'Ugotowane! Odlicz z magazynu' }}</span>
+        <span>{{ 'recipeDetail.cookBtn' | t }}</span>
         }
       </button>
     </div>

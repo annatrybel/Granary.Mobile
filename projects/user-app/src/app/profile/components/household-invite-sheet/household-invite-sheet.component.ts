@@ -68,7 +68,10 @@ export class HouseholdInviteSheetComponent implements OnInit {
     }
 
     const currentUser = this.authService.currentUser();
-    const displayName = currentUser?.name || currentUser?.userName || 'Ty';
+    const displayName =
+      currentUser?.name ||
+      currentUser?.userName ||
+      this.translationService.translate('householdInvite.defaultOwnerName');
     const email = currentUser?.email || '';
 
     const owner: HouseholdDetailMember = {
@@ -123,8 +126,8 @@ export class HouseholdInviteSheetComponent implements OnInit {
 
   shareViaApps(): void {
     const shareData = {
-      title: this.translationService.translate('householdInvite.shareTitle', 'Dołącz do mojej spiżarni w Smart Pantry'),
-      text: this.translationService.translate('householdInvite.shareText', 'Wspólnie zarządzajmy domowymi zapasami i listą zakupów!'),
+      title: this.translationService.translate('householdInvite.shareTitle'),
+      text: this.translationService.translate('householdInvite.shareText'),
       url: this.inviteUrl()
     };
 

@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit, C
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AuthService, APP_ICONS, TranslatePipe, extractApiError } from '@granary/shared';
+import { AuthService, APP_ICONS, TranslatePipe, TranslationService, extractApiError } from '@granary/shared';
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -17,6 +17,7 @@ export class ResetPasswordComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly translationService = inject(TranslationService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   readonly token = signal<string>('');
@@ -76,7 +77,7 @@ export class ResetPasswordComponent implements OnInit {
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
-        this.errorMessage.set(extractApiError(err, 'Nie udało się zapisać danych. Link mógł wygasnąć.'));
+        this.errorMessage.set(extractApiError(err, this.translationService.translate('resetPassword.defaultError')));
         this.cdr.markForCheck();
       }
     });

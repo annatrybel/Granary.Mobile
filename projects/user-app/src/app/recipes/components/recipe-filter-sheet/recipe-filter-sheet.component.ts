@@ -1,8 +1,7 @@
 import { Component, input, output, signal, viewChild, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { APP_ICONS, DietDto, RecipeFilters, SwipeToCloseDirective } from '@granary/shared';
-import { TranslatePipe } from '@granary/shared';
+import { APP_ICONS, DietDto, RecipeFilters, SwipeToCloseDirective, TranslatePipe, TranslationKey } from '@granary/shared';
 
 @Component({
   selector: 'app-recipe-filter-sheet',
@@ -28,19 +27,19 @@ export class RecipeFilterSheetComponent implements OnInit {
   sortBy = signal<'match' | 'time' | 'calories' | 'rating'>('match');
   dietId = signal<string | null>(null);
 
-  readonly sortOptions = [
-    { id: 'match', label: 'Dopasowanie spiżarni' },
-    { id: 'time', label: 'Najkrótszy czas' },
-    { id: 'calories', label: 'Najmniej kalorii' },
-    { id: 'rating', label: 'Ocena użytkowników' }
-  ] as const;
+  readonly sortOptions: readonly { id: 'match' | 'time' | 'calories' | 'rating'; labelKey: TranslationKey }[] = [
+    { id: 'match', labelKey: 'recipeFilters.sortMatch' },
+    { id: 'time', labelKey: 'recipeFilters.sortTime' },
+    { id: 'calories', labelKey: 'recipeFilters.sortCalories' },
+    { id: 'rating', labelKey: 'recipeFilters.sortRating' }
+  ];
 
-  readonly timeOptions = [
-    { val: 15, label: 'do 15 min' },
-    { val: 30, label: 'do 30 min' },
-    { val: 45, label: 'do 45 min' },
-    { val: null, label: 'Dowolny' }
-  ] as const;
+  readonly timeOptions: readonly { val: number | null; labelKey: TranslationKey }[] = [
+    { val: 15, labelKey: 'recipeFilters.time15' },
+    { val: 30, labelKey: 'recipeFilters.time30' },
+    { val: 45, labelKey: 'recipeFilters.time45' },
+    { val: null, labelKey: 'recipeFilters.timeAny' }
+  ];
 
   ngOnInit(): void {
     const f = this.filters();

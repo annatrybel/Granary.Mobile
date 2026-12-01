@@ -1,11 +1,14 @@
-import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   ShoppingListItem,
   APP_ICONS,
   TranslatePipe,
+  TranslationService,
   MAX_ITEM_QUANTITY,
+  CANONICAL_UNITS,
   normalizeUnit,
+  toCanonicalUnit,
   getQuantityStep,
   getMinQuantity,
   clampQuantity,
@@ -58,7 +61,7 @@ import {
             type="button" 
             class="w-6 h-6 flex items-center justify-center rounded-full bg-app-surface border border-app-border text-app-text shadow-2xs active:scale-90 transition-transform cursor-pointer"
             (click)="changeQuantity(-1)"
-            aria-label="Zmniejsz">
+            [attr.aria-label]="'itemCard.decreaseAria' | t">
             <svg lucideMinus [size]="10" ></svg>
           </button>
           
@@ -78,7 +81,7 @@ import {
             type="button" 
             class="w-6 h-6 flex items-center justify-center rounded-full bg-app-surface border border-app-border text-app-text shadow-2xs active:scale-90 transition-transform cursor-pointer"
             (click)="changeQuantity(1)"
-            aria-label="Zwiększ">
+            [attr.aria-label]="'itemCard.increaseAria' | t">
             <svg lucidePlus [size]="10" ></svg>
           </button>
         </div>
@@ -86,23 +89,24 @@ import {
         @if (allowedUnits().length > 1) {
           <div class="flex h-7 items-center rounded-full border border-app-border bg-app-surface-variant px-2">
             <select
-              [value]="item().unit"
+              [value]="canonicalUnit()"
               (change)="onUnitChange($event)"
-              class="max-w-12 text-xs font-bold text-app-text bg-transparent border-none outline-none cursor-pointer">
+              class="max-w-14 text-xs font-bold text-app-text bg-transparent border-none outline-none cursor-pointer">
               @for (unit of allowedUnits(); track unit) {
-                <option [value]="unit">{{ unit }}</option>
+                <option [value]="unit">{{ formatUnit(unit) }}</option>
               }
             </select>
           </div>
         } @else {
-          <span class="min-w-8 text-center text-xs font-bold text-app-text select-none">{{ item().unit }}</span>
+          <span class="min-w-8 text-center text-xs font-bold text-app-text select-none">{{ formatUnit(item().unit) }}</span>
         }
 
         <button 
           type="button" 
           class="p-1 flex items-center justify-center text-app-muted hover:text-rose-500 transition-colors cursor-pointer border-none bg-transparent active:scale-90"
           (click)="delete.emit()" 
-          [title]="'itemCard.deleteTitle' | t:'Usuń pozycję'">
+          [title]="'itemCard.deleteTitle' | t"
+          [attr.aria-label]="'itemCard.deleteTitle' | t">
           <svg lucideTrash [size]="15" ></svg>
         </button>
       </div>
@@ -111,6 +115,8 @@ import {
   `
 })
 export class ShoppingItemCardComponent {
+  private readonly translationService = inject(TranslationService);
+
   item = input.required<ShoppingListItem>();
   toggle = output<string>();
   quantityChange = output<{ quantity: number; unit: string }>();
@@ -118,15 +124,24 @@ export class ShoppingItemCardComponent {
 
   readonly maxQuantity = MAX_ITEM_QUANTITY;
 
-  allowedUnits(): string[] {
+  canonicalUnit(): string {
+    return toCanonicalUnit(this.item().unit);
+  }
+
+  allowedUnits(): readonly string[] {
     if (!this.item().productId) {
-      return ['szt.', 'g', 'kg', 'ml', 'l', 'op.'];
+      return CANONICAL_UNITS;
     }
 
     const unit = normalizeUnit(this.item().unit);
     if (unit === 'g' || unit === 'kg') return ['g', 'kg'];
     if (unit === 'ml' || unit === 'l') return ['ml', 'l'];
-    return [this.item().unit];
+    return [toCanonicalUnit(this.item().unit)];
+  }
+
+  formatUnit(unit: string): string {
+    const canonical = normalizeUnit(unit);
+    return this.translationService.tryTranslate(`units.short.${canonical}`) ?? unit;
   }
 
   quantityStep(): number {

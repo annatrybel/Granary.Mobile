@@ -35,8 +35,7 @@ export class AdminRecipesService {
   private readonly apiBaseUrl = inject(API_BASE_URL);
   private readonly url = `${this.apiBaseUrl}/admin/recipes`;
 
- getDiets = (lang = 'pl') => 
-  this.http.get<DietDto[]>(`${this.apiBaseUrl}/recipes/diets`, { params: { lang } });
+  getDiets = () => this.http.get<DietDto[]>(`${this.url}/diets`);
 
   getKpis = () => this.http.get<AdminRecipeKpis>(`${this.url}/kpis`);
   getRecipeForEdit = (id: string) => this.http.get<AdminRecipeEdit>(`${this.url}/${id}`);

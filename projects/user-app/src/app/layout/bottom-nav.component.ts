@@ -1,11 +1,10 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { TranslatePipe } from '@granary/shared';
+import { TranslatePipe, TranslationKey } from '@granary/shared';
 
 interface NavTab {
   path: string;
-  key: string;
-  fallback: string;
+  key: TranslationKey;
   icon: string;
   exact: boolean;
 }
@@ -32,10 +31,9 @@ interface NavTab {
              [class.text-app-muted]="!rla.isActive"
              [class.hover:text-app-text]="!rla.isActive">
             
-            <!-- CZYSTY, SZYBKI TAG IMG Z FOLDERU PUBLIC/ICONS/ -->
             <img 
               [src]="'/icons/' + tab.icon + '.svg'" 
-              [alt]="tab.fallback"
+              [alt]="tab.key | t"
               loading="eager" 
               decoding="sync"
               class="w-5 h-5 object-contain transition-all"
@@ -49,7 +47,7 @@ interface NavTab {
             <span class="text-[9px] leading-[11px] tracking-[0.5px] uppercase"
                   [class.font-extrabold]="rla.isActive"
                   [class.font-semibold]="!rla.isActive">
-              {{ tab.key | t:tab.fallback }}
+              {{ tab.key | t }}
             </span>
           </a>
         }
@@ -60,9 +58,9 @@ interface NavTab {
 })
 export class BottomNavComponent {
   readonly tabs: readonly NavTab[] = [
-    { path: '/pulpit', key: 'nav.dashboard', fallback: 'Pulpit', icon: 'home', exact: true },
-    { path: '/magazyn', key: 'nav.inventory', fallback: 'Magazyn', icon: 'inventory', exact: false },
-    { path: '/przepisy', key: 'nav.recipes', fallback: 'Przepisy', icon: 'recipes', exact: false },
-    { path: '/zakupy', key: 'nav.shopping', fallback: 'Zakupy', icon: 'shopping', exact: false }
+    { path: '/pulpit', key: 'nav.dashboard', icon: 'home', exact: true },
+    { path: '/magazyn', key: 'nav.inventory', icon: 'inventory', exact: false },
+    { path: '/przepisy', key: 'nav.recipes', icon: 'recipes', exact: false },
+    { path: '/zakupy', key: 'nav.shopping', icon: 'shopping', exact: false }
   ];
 }

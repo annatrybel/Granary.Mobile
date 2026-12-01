@@ -141,6 +141,11 @@ export interface AdminRecipeKpis {
   needsAttentionCount: number;
 }
 
+export interface AdminRecipeTranslation {
+  title: string;
+  steps: string[];
+}
+
 export interface AdminRecipeEdit {
   id: string;
   title: string;
@@ -151,6 +156,7 @@ export interface AdminRecipeEdit {
   dietIds: string[];
   steps: string[];
   ingredients: AdminRecipeIngredient[];
+  translations?: Record<string, AdminRecipeTranslation>;
 }
 
 export type AdminRecipeEditPayload = Omit<AdminRecipeEdit, 'id'>;

@@ -12,6 +12,7 @@ export interface CatalogProductDto {
   defaultShelfLifeDays?: number;
   imageUrl?: string;
   createdByUserId?: string | null;
+  translations?: Record<string, string>;
 }
 
 export interface CatalogProductsPage extends PagedResult<CatalogProductDto> {
@@ -32,6 +33,7 @@ export interface ProductFormValue {
   defaultUnit: string | null;
   defaultShelfLifeDays: number;
   categoryId: string;
+  translations?: Record<string, string | null>;
 }
 
 export type ProductOriginFilter = 'all' | 'system' | 'custom';

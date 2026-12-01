@@ -31,10 +31,14 @@ import {
   CreateCustomRecipePayload,
   APP_ICONS,
   TranslatePipe,
+  PluralPipe,
+  PrettyUnitPipe,
+  TranslationKey,
   TranslationService,
   ConfirmModalComponent,
   SuccessCheckOverlayComponent,
-  extractApiError
+  extractApiError,
+  normalizeUnit,
 } from '@granary/shared';
 
 import { RecipeSearchBarComponent } from './components/recipe-search-bar/recipe-search-bar.component';
@@ -46,8 +50,7 @@ import { ProfilePreferencesService } from '../profile/services/profile-preferenc
 
 interface ScopeTabOption {
   scope: RecipeTabScope;
-  labelKey: string;
-  fallbackLabel: string;
+  labelKey: TranslationKey;
   icon?: string;
 }
 
@@ -69,6 +72,8 @@ const isScope = (s: string | null): s is RecipeTabScope =>
     ConfirmModalComponent,
     SuccessCheckOverlayComponent,
     TranslatePipe,
+    PluralPipe,
+    PrettyUnitPipe,
     APP_ICONS
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,6 +95,7 @@ export class RecipesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private detailSub?: Subscription;
   private fetchSub?: Subscription;
+  private dietsSub?: Subscription;
   private initialInFlight = false;
   private detailRequestId = 0;
   private sentinelVisible = false;
@@ -102,18 +108,19 @@ export class RecipesComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly isLoadingMore = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
 
-  readonly scopeTabs: ScopeTabOption[] = [
-    { scope: 'all', labelKey: 'recipes.scopeAll', fallbackLabel: 'Wszystkie' },
-    { scope: 'favorites', labelKey: 'recipes.scopeFavorites', fallbackLabel: 'Ulubione', icon: 'heart' },
-    { scope: 'custom', labelKey: 'recipes.scopeCustom', fallbackLabel: 'Moje przepisy', icon: 'book-open' }
+  readonly scopeTabs: readonly ScopeTabOption[] = [
+    { scope: 'all', labelKey: 'recipes.scopeAll' },
+    { scope: 'favorites', labelKey: 'recipes.scopeFavorites', icon: 'heart' },
+    { scope: 'custom', labelKey: 'recipes.scopeCustom', icon: 'book-open' }
   ];
 
   readonly currentHeaderTitle = computed(() => {
-    if (this.selectedItemsFilter()) return this.translationService.translate('recipes.headerWand', 'Dania z zaznaczonych produktów');
-    if (this.searchQuery()) return this.translationService.translate('recipes.headerSearch', 'Wyniki wyszukiwania');
-    if (this.activeScope() === 'favorites') return this.translationService.translate('recipes.headerFavorites', 'Twoje ulubione dania');
-    if (this.activeScope() === 'custom') return this.translationService.translate('recipes.headerCustom', 'Przepisy z domowej bazy');
-    return this.translationService.translate('recipes.headerDefault', 'Zrób z tego, co masz');
+    this.translationService.currentLang();
+    if (this.selectedItemsFilter()) return this.translationService.translate('recipes.headerWand');
+    if (this.searchQuery()) return this.translationService.translate('recipes.headerSearch');
+    if (this.activeScope() === 'favorites') return this.translationService.translate('recipes.headerFavorites');
+    if (this.activeScope() === 'custom') return this.translationService.translate('recipes.headerCustom');
+    return this.translationService.translate('recipes.headerDefault');
   });
 
   readonly activeRecipeDetail = signal<RecipeDetailDto | null>(null);
@@ -152,6 +159,7 @@ export class RecipesComponent implements OnInit, AfterViewInit, OnDestroy {
           this.isFirstLangRun = false;
           return;
         }
+        this.loadDiets();
         this.resetAndReload();
       });
     });
@@ -166,10 +174,7 @@ export class RecipesComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const targetRecipeId = this.route.snapshot.queryParamMap.get('recipeId');
 
-    this.recipeService.getDiets().subscribe({
-      next: (d) => this.diets.set(d),
-      error: () => this.diets.set([])
-    });
+    this.loadDiets();
 
     this.profilePreferencesService.getProfile().subscribe({
       next: profile => {
@@ -225,6 +230,15 @@ export class RecipesComponent implements OnInit, AfterViewInit, OnDestroy {
     this.observer?.disconnect();
     this.fetchSub?.unsubscribe();
     this.detailSub?.unsubscribe();
+    this.dietsSub?.unsubscribe();
+  }
+
+  private loadDiets(): void {
+    this.dietsSub?.unsubscribe();
+    this.dietsSub = this.recipeService.getDiets().subscribe({
+      next: (d) => this.diets.set(d),
+      error: () => this.diets.set([])
+    });
   }
 
   setScope(scope: RecipeTabScope): void {
@@ -301,7 +315,9 @@ export class RecipesComponent implements OnInit, AfterViewInit, OnDestroy {
       },
       error: () => {
         this.initialInFlight = false;
-        if (isInitial && this.recipes().length === 0) this.errorMessage.set('Wystąpił problem z pobraniem przepisów.');
+        if (isInitial && this.recipes().length === 0) {
+          this.errorMessage.set(this.translationService.translate('recipes.loadError'));
+        }
         this.isLoading.set(false);
         this.isLoadingMore.set(false);
         if (!isInitial) this.hasMorePages = false;
@@ -357,7 +373,7 @@ export class RecipesComponent implements OnInit, AfterViewInit, OnDestroy {
         this.resetAndReload();
       },
       error: (err: unknown) => {
-        alert(extractApiError(err, 'Nie udało się zapisać przepisu.'));
+        alert(extractApiError(err, this.translationService.translate('recipes.saveError')));
       }
     });
   }
@@ -381,7 +397,7 @@ export class RecipesComponent implements OnInit, AfterViewInit, OnDestroy {
       },
       error: (err: unknown) => {
         this.recipeToDelete.set(null);
-        alert(extractApiError(err, 'Nie udało się usunąć przepisu.'));
+        alert(extractApiError(err, this.translationService.translate('recipes.deleteError')));
       }
     });
   }
@@ -436,7 +452,7 @@ export class RecipesComponent implements OnInit, AfterViewInit, OnDestroy {
   confirmAddMissingToShoppingList(recipe: RecipeMatchDto): void {
     const listId = this.selectedShoppingListId();
     if (!listId) {
-      alert(this.translationService.translate('recipes.chooseListAlert', 'Wybierz listę zakupów!'));
+      alert(this.translationService.translate('recipes.chooseListAlert'));
       return;
     }
 
@@ -458,16 +474,15 @@ export class RecipesComponent implements OnInit, AfterViewInit, OnDestroy {
       next: (addedCount) => {
         this.isAddingToShoppingList.set(false);
         this.recipeForShoppingList.set(null);
-        this.successMessage.set(this.translationService.translate(
-          addedCount === 0 ? 'recipes.allAlreadyOnList' : 'recipes.addedSuccess',
+        this.successMessage.set(
           addedCount === 0
-            ? 'Wszystkie brakujące składniki znajdują się już na tej liście zakupów!'
-            : `Dodano ${addedCount} nowych pozycji do listy zakupów.`
-        ));
+            ? this.translationService.translate('recipes.allAlreadyOnList')
+            : this.translationService.plural('recipes.addedSuccess', addedCount)
+        );
       },
       error: () => {
         this.isAddingToShoppingList.set(false);
-        alert(this.translationService.translate('recipes.addedError', 'Nie udało się dodać produktów do listy zakupów.'));
+        alert(this.translationService.translate('recipes.addedError'));
       }
     });
   }
@@ -475,21 +490,19 @@ export class RecipesComponent implements OnInit, AfterViewInit, OnDestroy {
   onRecipeCooked(deducted: DeductedIngredientDto[]): void {
     if (deducted && deducted.length > 0) {
       const itemsSummary = deducted
-        .map(i => `${i.productName} (-${i.quantity} ${i.unit})`)
+        .map(i => {
+          const code = normalizeUnit(i.unit);
+          const unitLabel = this.translationService.tryTranslate(`units.short.${code}`) ?? i.unit;
+          return `${i.productName} (-${i.quantity} ${unitLabel})`;
+        })
         .join(', ');
 
       this.successMessage.set(
-        this.translationService.translate(
-          'recipes.cookedSuccess',
-          `Ugotowano! Odliczono ze spiżarni: ${itemsSummary}`
-        )
+        this.translationService.translate('recipes.cookedSuccess', { items: itemsSummary })
       );
     } else {
       this.successMessage.set(
-        this.translationService.translate(
-          'recipes.cookedSuccessEmpty',
-          'Ugotowano! Żadne składniki nie wymagały odliczenia ze spiżarni.'
-        )
+        this.translationService.translate('recipes.cookedSuccessEmpty')
       );
     }
 

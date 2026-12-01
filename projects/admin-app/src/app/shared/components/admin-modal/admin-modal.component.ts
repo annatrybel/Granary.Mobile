@@ -1,10 +1,10 @@
 import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
-import { APP_ICONS } from '@granary/shared';
+import { APP_ICONS, TranslatePipe } from '@granary/shared';
 
 @Component({
   selector: 'app-admin-modal',
   standalone: true,
-  imports: [APP_ICONS],
+  imports: [APP_ICONS, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'close.emit()' },
   template: `
@@ -29,7 +29,8 @@ import { APP_ICONS } from '@granary/shared';
           <button
             type="button"
             (click)="close.emit()"
-            title="Zamknij"
+            [title]="'common.close' | t"
+            [attr.aria-label]="'common.close' | t"
             class="w-8 h-8 shrink-0 rounded-lg text-neutral-400 hover:text-neutral-800 hover:bg-neutral-100 flex items-center justify-center transition-colors cursor-pointer">
             <svg lucideX [size]="16"></svg>
           </button>

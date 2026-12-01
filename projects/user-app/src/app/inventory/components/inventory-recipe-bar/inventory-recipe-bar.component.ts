@@ -16,7 +16,7 @@ import { TranslatePipe, APP_ICONS } from '@granary/shared';
         </div>
         <div class="flex flex-col overflow-hidden">
           <span class="text-xs font-bold leading-4">
-            {{ 'inventoryBar.selectedProducts' | t:'Wybrane produkty' }}
+            {{ 'inventoryBar.selectedProducts' | t }}
           </span>
           <span class="text-[10px] text-neutral-400 truncate max-w-[240px]">{{ names() }}</span>
         </div>
@@ -25,7 +25,8 @@ import { TranslatePipe, APP_ICONS } from '@granary/shared';
       <button 
         (click)="generate.emit()" 
         class="w-10 h-10 rounded-full bg-app-brand hover:brightness-110 border-none flex items-center justify-center cursor-pointer shrink-0 active:scale-95 transition-all" 
-        [title]="'inventoryBar.generateRecipe' | t:'Generuj przepis'">
+        [title]="'inventoryBar.generateRecipe' | t"
+        [attr.aria-label]="'inventoryBar.generateRecipe' | t">
         <svg lucideSparkles [size]="16" class="text-white" ></svg>
       </button>
     </aside>

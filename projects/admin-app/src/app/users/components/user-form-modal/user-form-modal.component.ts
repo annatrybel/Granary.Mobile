@@ -1,56 +1,56 @@
 import { Component, ChangeDetectionStrategy, inject, input, output, signal, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminModalComponent } from '../../../shared/components/admin-modal/admin-modal.component';
-import { extractApiError } from '@granary/shared';
+import { TranslatePipe, TranslationService, extractApiError } from '@granary/shared';
 import { AdminUsersService, RoleDto, UserDto } from '../../services/admin-users.service';
 
 @Component({
   selector: 'app-user-form-modal',
   standalone: true,
-  imports: [ReactiveFormsModule, AdminModalComponent],
+  imports: [ReactiveFormsModule, AdminModalComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-admin-modal
-      [title]="isEdit() ? 'Edytuj użytkownika' : 'Dodaj użytkownika'"
-      [subtitle]="isEdit() ? user()!.email : 'Użytkownik otrzyma e-mail z linkiem do ustawienia hasła (dla roli Administrator – do panelu, dla User – do aplikacji domowej).'"
+      [title]="(isEdit() ? 'admin.userForm.titleEdit' : 'admin.userForm.titleCreate') | t"
+      [subtitle]="isEdit() ? user()!.email : ('admin.userForm.createSubtitle' | t)"
       (close)="cancel.emit()">
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4" novalidate>
         <div class="flex flex-col gap-1.5">
-          <label for="user-name" class="text-xs font-bold text-neutral-700">Nazwa użytkownika</label>
+          <label for="user-name" class="text-xs font-bold text-neutral-700">{{ 'admin.userForm.usernameLabel' | t }}</label>
           <input id="user-name" type="text" formControlName="userName" autocomplete="off"
                  class="h-11 px-3.5 rounded-xl border bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500]"
                  [class.border-rose-400]="isInvalid('userName')"
                  [class.border-neutral-200]="!isInvalid('userName')" />
           @if (isInvalid('userName')) {
-            <span class="text-[11px] font-semibold text-rose-600">Nazwa użytkownika jest wymagana.</span>
+            <span class="text-[11px] font-semibold text-rose-600">{{ 'admin.userForm.usernameRequired' | t }}</span>
           }
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label for="user-email" class="text-xs font-bold text-neutral-700">E-mail</label>
+          <label for="user-email" class="text-xs font-bold text-neutral-700">{{ 'admin.userForm.emailLabel' | t }}</label>
           <input id="user-email" type="email" formControlName="email" autocomplete="off"
                  class="h-11 px-3.5 rounded-xl border bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500]"
                  [class.border-rose-400]="isInvalid('email')"
                  [class.border-neutral-200]="!isInvalid('email')" />
           @if (isInvalid('email')) {
-            <span class="text-[11px] font-semibold text-rose-600">Podaj poprawny adres e-mail.</span>
+            <span class="text-[11px] font-semibold text-rose-600">{{ 'admin.userForm.emailInvalid' | t }}</span>
           }
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label for="user-role" class="text-xs font-bold text-neutral-700">Rola</label>
+          <label for="user-role" class="text-xs font-bold text-neutral-700">{{ 'admin.userForm.roleLabel' | t }}</label>
           <select id="user-role" formControlName="roleId"
                   class="h-11 px-3 rounded-xl border bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500] cursor-pointer"
                   [class.border-rose-400]="isInvalid('roleId')"
                   [class.border-neutral-200]="!isInvalid('roleId')">
-            <option value="" disabled>Wybierz rolę…</option>
+            <option value="" disabled>{{ 'admin.userForm.rolePlaceholder' | t }}</option>
             @for (role of roles(); track role.id) {
               <option [value]="role.id">{{ role.name }}</option>
             }
           </select>
           @if (isInvalid('roleId')) {
-            <span class="text-[11px] font-semibold text-rose-600">Wybierz rolę użytkownika.</span>
+            <span class="text-[11px] font-semibold text-rose-600">{{ 'admin.userForm.roleRequired' | t }}</span>
           }
         </div>
 
@@ -63,11 +63,11 @@ import { AdminUsersService, RoleDto, UserDto } from '../../services/admin-users.
         <div class="flex justify-end gap-2.5 pt-2">
           <button type="button" (click)="cancel.emit()" [disabled]="isSaving()"
                   class="h-10 px-4 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-700 font-bold text-xs cursor-pointer disabled:opacity-50">
-            Anuluj
+            {{ 'common.cancel' | t }}
           </button>
           <button type="submit" [disabled]="isSaving()"
                   class="h-10 px-5 rounded-xl bg-[#536500] hover:bg-[#435200] text-white font-bold text-xs shadow-md shadow-[#536500]/20 cursor-pointer disabled:opacity-60">
-            {{ isSaving() ? 'Zapisywanie…' : (isEdit() ? 'Zapisz zmiany' : 'Utwórz użytkownika') }}
+            {{ (isSaving() ? 'common.saving' : (isEdit() ? 'admin.common.saveChanges' : 'admin.userForm.createSubmit')) | t }}
           </button>
         </div>
       </form>
@@ -77,6 +77,7 @@ import { AdminUsersService, RoleDto, UserDto } from '../../services/admin-users.
 export class UserFormModalComponent implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly usersService = inject(AdminUsersService);
+  private readonly translationService = inject(TranslationService);
 
   readonly user = input<UserDto | null>(null);
   readonly roles = input<RoleDto[]>([]);
@@ -129,7 +130,9 @@ export class UserFormModalComponent implements OnInit {
       },
       error: (err) => {
         this.isSaving.set(false);
-        this.errorMessage.set(extractApiError(err, 'Nie udało się zapisać użytkownika.'));
+        this.errorMessage.set(
+          extractApiError(err, this.translationService.translate('admin.userForm.saveError'))
+        );
       }
     });
   }

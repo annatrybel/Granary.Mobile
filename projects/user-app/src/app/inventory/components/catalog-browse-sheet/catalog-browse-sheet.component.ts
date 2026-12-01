@@ -13,7 +13,7 @@ import { catchError, debounceTime, switchMap, tap } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { PantryService } from '../../services/pantry.service';
-import { CatalogProductDto, APP_ICONS, SwipeToCloseDirective, TranslatePipe, TranslationService, compressAndConvertToJpeg, extractApiError } from '@granary/shared';
+import { CatalogProductDto, APP_ICONS, SwipeToCloseDirective, TranslatePipe, TranslationService, compressAndConvertToJpeg, extractApiError, toCanonicalUnit } from '@granary/shared';
 
 @Component({
   selector: 'app-catalog-browse-sheet',
@@ -109,18 +109,18 @@ export class CatalogBrowseSheetComponent implements OnInit {
   async addProductToPantry(product: CatalogProductDto): Promise<void> {
     const loc = this.inferLocation(product.categoryName);
 
-    const unit = (product.defaultUnit || 'szt.').toLowerCase().trim();
+    const unit = toCanonicalUnit(product.defaultUnit);
     const defaultQty = unit === 'g' ? 100 : (unit === 'ml' ? 250 : 1);
 
     await this.pantryService.addProduct({
       name: product.name,
       catalogProductId: product.id,
-      categoryName: product.categoryName || 'Inne',
+      categoryName: product.categoryName || this.translationService.translate('common.other'),
       categoryImageUrl: product.categoryImageUrl ?? null,
       imageUrl: product.imageUrl || null,
       locationName: loc,
       quantity: defaultQty,
-      unit: product.defaultUnit || 'szt.',
+      unit,
       isCustom: false
     });
 
@@ -139,11 +139,11 @@ export class CatalogBrowseSheetComponent implements OnInit {
         isCustom: true,
         catalogProductId: null,
         category: 'ogolne',
-        categoryName: 'Inne',
+        categoryName: this.translationService.translate('common.other'),
         locationName: 'Lodówka',
         imageUrl: null,
         quantity: 1,
-        unit: 'szt.',
+        unit: 'pcs',
         expiryDays: 7
       });
 
@@ -151,7 +151,7 @@ export class CatalogBrowseSheetComponent implements OnInit {
       this.addedCount.update(count => count + 1);
     } catch (error) {
       console.error('Nie udało się dodać własnego produktu:', error);
-      alert('Nie udało się dodać produktu. Spróbuj ponownie.');
+      alert(this.translationService.translate('catalog.addCustomError'));
     } finally {
       this.isAddingCustomProduct.set(false);
     }
@@ -184,7 +184,7 @@ export class CatalogBrowseSheetComponent implements OnInit {
             locationName: loc,
             imageUrl: recognized.imageUrl,
             quantity: 1,
-            unit: recognized.defaultUnit || 'szt.',
+            unit: toCanonicalUnit(recognized.defaultUnit),
             expiryDays: recognized.estimatedExpiryDays || 7
           });
 
@@ -194,13 +194,13 @@ export class CatalogBrowseSheetComponent implements OnInit {
         error: (err: unknown) => {
           this.isAnalyzingImage.set(false);
           input.value = '';
-          alert(extractApiError(err, 'Nie udało się rozpoznać produktu na zdjęciu.'));
+          alert(extractApiError(err, this.translationService.translate('catalog.recognizeError')));
         }
       });
     } catch {
       this.isAnalyzingImage.set(false);
       input.value = '';
-      alert('Nie udało się przygotować formatu zdjęcia.');
+      alert(this.translationService.translate('catalog.photoPrepareError'));
     }
   }
 }

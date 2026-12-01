@@ -1,0 +1,115 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { API_BASE_URL, provideTranslations, TranslationService } from '@granary/shared';
+import { AdminTranslationSyncService, AiTranslationSyncStatus } from './admin-translation-sync.service';
+
+const BASE_STATUS: AiTranslationSyncStatus = {
+  jobId: 'job-1',
+  state: 'Running',
+  currentStage: 'products',
+  productsCount: 1,
+  categoriesCount: 0,
+  dietsCount: 0,
+  recipesCount: 0,
+  totalCount: 1,
+  message: null,
+  errors: [],
+  startedAtUtc: '2026-01-01T00:00:00Z',
+  completedAtUtc: null,
+};
+
+describe('AdminTranslationSyncService', () => {
+  let service: AdminTranslationSyncService;
+  let httpMock: HttpTestingController;
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: '/api' },
+        provideTranslations({
+          pl: () => import('../../i18n/pl.json'),
+          en: () => import('../../i18n/en.json'),
+        }),
+      ],
+    });
+
+    await TestBed.inject(TranslationService).init();
+    service = TestBed.inject(AdminTranslationSyncService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    service.reset();
+    httpMock.verify();
+    vi.useRealTimers();
+  });
+
+  it('recovers from transient polling errors without wedging isRunning', () => {
+    service.triggerSync();
+
+    httpMock.expectOne('/api/translations/sync-ai').flush({ ...BASE_STATUS, state: 'Queued' });
+    expect(service.isRunning()).toBe(true);
+
+    // Transient poll failure 1
+    vi.advanceTimersByTime(2000);
+    httpMock
+      .expectOne('/api/translations/sync-ai/status')
+      .flush('Service Unavailable', { status: 503, statusText: 'Service Unavailable' });
+    expect(service.isRunning()).toBe(true);
+    expect(service.errorMessage()).toBeNull();
+
+    // Next poll succeeds and completes
+    vi.advanceTimersByTime(2000);
+    httpMock
+      .expectOne('/api/translations/sync-ai/status')
+      .flush({ ...BASE_STATUS, state: 'Completed', currentStage: null });
+
+    expect(service.isRunning()).toBe(false);
+    expect(service.status()?.state).toBe('Completed');
+
+    // No further polling after completion
+    vi.advanceTimersByTime(6000);
+    httpMock.expectNone('/api/translations/sync-ai/status');
+  });
+
+  it('stops polling, unwedges isRunning, and shows error after repeated poll failures', () => {
+    service.triggerSync();
+    httpMock.expectOne('/api/translations/sync-ai').flush(BASE_STATUS);
+    expect(service.isRunning()).toBe(true);
+
+    for (let i = 0; i < 3; i++) {
+      vi.advanceTimersByTime(2000);
+      httpMock
+        .expectOne('/api/translations/sync-ai/status')
+        .flush('Bad Gateway', { status: 502, statusText: 'Bad Gateway' });
+    }
+
+    expect(service.isRunning()).toBe(false);
+    expect(service.status()).toBeNull();
+    expect(service.errorMessage()).toBeTruthy();
+
+    vi.advanceTimersByTime(6000);
+    httpMock.expectNone('/api/translations/sync-ai/status');
+  });
+
+  it('stops polling and clears state on reset()', () => {
+    service.triggerSync();
+    httpMock.expectOne('/api/translations/sync-ai').flush(BASE_STATUS);
+    expect(service.isRunning()).toBe(true);
+
+    service.reset();
+
+    expect(service.isRunning()).toBe(false);
+    expect(service.status()).toBeNull();
+    expect(service.errorMessage()).toBeNull();
+
+    vi.advanceTimersByTime(6000);
+    httpMock.expectNone('/api/translations/sync-ai/status');
+  });
+});

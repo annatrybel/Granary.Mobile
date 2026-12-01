@@ -10,7 +10,7 @@
   <div class="flex justify-end w-full px-2">
     <button type="button"
       class="w-8 h-8 rounded-full bg-app-surface-variant hover:bg-app-border flex items-center justify-center border border-app-border/50 cursor-pointer active:scale-95 transition-all text-app-muted hover:text-app-text"
-      (click)="sheet.requestClose()" [attr.aria-label]="'common.close' | t:'Zamknij'">
+      (click)="sheet.requestClose()" [attr.aria-label]="'common.close' | t">
       <svg lucideX [size]="14"></svg>
     </button>
   </div>
@@ -21,25 +21,24 @@
     <header class="flex flex-col gap-1.5 pt-1">
       <span
         class="text-[11px] font-bold text-[#737373] dark:text-app-muted uppercase tracking-[0.55px] leading-[16.5px]">
-        {{ 'faq.overline' | t:'CENTRUM POMOCY' }}
+        {{ 'faq.overline' | t }}
       </span>
 
 
       <h1 class="m-0 text-2xl font-extrabold text-[#171717] dark:text-app-text tracking-[-0.6px] leading-8">
-        {{ 'faq.headline' | t:'W czym możemy Ci dzisiaj pomóc?' }}
+        {{ 'faq.headline' | t }}
       </h1>
 
 
       <p class="m-0 text-xs font-medium text-[#737373] dark:text-app-muted leading-[19.5px]">
-        {{ 'faq.subheadline' | t:'Poniżej znajdziesz odpowiedzi na najczęstsze pytania lub skontaktuj się bezpośrednio z
-        opiekunem Twojej aplikacji.' }}
+        {{ 'faq.subheadline' | t }}
       </p>
     </header>
 
 
     <section class="flex flex-col gap-3">
       <h2 class="m-0 text-sm font-bold text-[#171717] dark:text-app-text leading-5">
-        {{ 'faq.sectionTitle' | t:'Najczęstsze pytania' }}
+        {{ 'faq.sectionTitle' | t }}
       </h2>
 
 
@@ -51,7 +50,7 @@
 
           <div class="flex items-center justify-between gap-3 w-full">
             <span class="text-sm font-bold text-[#171717] dark:text-app-text leading-5 select-none">
-              {{ item.questionKey | t:item.defaultQuestion }}
+              {{ item.questionKey | t }}
             </span>
 
 
@@ -65,7 +64,7 @@
           @if (expandedFaqId() === item.id) {
           <p
             class="m-0 pt-1 text-xs font-medium text-[#525252] dark:text-app-muted leading-[19.5px] animate-in fade-in duration-150">
-            {{ item.answerKey | t:item.defaultAnswer }}
+            {{ item.answerKey | t }}
           </p>
           }
 
@@ -80,10 +79,10 @@
 
       <div>
         <h2 class="m-0 text-sm font-bold text-[#171717] dark:text-app-text leading-5">
-          {{ 'contact.boxTitle' | t:'Napisz do administratora' }}
+          {{ 'contact.boxTitle' | t }}
         </h2>
         <p class="m-0 mt-1 text-[11px] font-medium text-[#737373] dark:text-app-muted leading-[16.5px]">
-          {{ 'contact.replyNote' | t:'Odpowiedź wyślemy na adres:' }}
+          {{ 'contact.replyNote' | t }}
           <strong class="text-app-text">{{ userEmail() }}</strong>
         </p>
       </div>
@@ -94,16 +93,15 @@
         class="p-4 rounded-2xl bg-app-brand/15 border border-app-brand/30 flex flex-col items-center text-center gap-2 animate-in fade-in">
         <svg lucideCircleCheck [size]="28" class="text-app-brand"></svg>
         <span class="text-sm font-bold text-app-text">
-          {{ 'contact.successTitle' | t:'Wiadomość została wysłana!' }}
+          {{ 'contact.successTitle' | t }}
         </span>
         <span class="text-xs text-app-muted leading-relaxed">
-          {{ 'contact.successDesc' | t:'Administrator otrzymał Twoją wiadomość i odpowie bezpośrednio na Twój adres
-          e-mail.' }}
+          {{ 'contact.successDesc' | t }}
         </span>
         <button type="button"
           class="mt-2 px-5 py-2 rounded-full bg-app-brand text-white text-xs font-bold border-none cursor-pointer active:scale-95 transition-all shadow-xs"
           (click)="isSuccess.set(false)">
-          {{ 'contact.sendAnother' | t:'Napisz kolejną wiadomość' }}
+          {{ 'contact.sendAnother' | t }}
         </button>
       </div>
       } @else {
@@ -111,24 +109,24 @@
 
         <div class="flex flex-col gap-2">
           <span class="text-[11px] font-bold text-[#A3A3A3] uppercase tracking-[0.55px] leading-[16.5px]">
-            {{ 'contact.chooseTopic' | t:'WYBIERZ TEMAT:' }}
+            {{ 'contact.chooseTopic' | t }}
           </span>
 
 
           <div class="flex flex-wrap gap-2">
             @for (topic of topics; track topic.id) {
-            <button type="button" (click)="selectTopic(topic.defaultLabel)"
+            <button type="button" (click)="selectTopic(topic.labelKey)"
               class="inline-flex py-1.5 px-3 rounded-full text-xs transition-all active:scale-95 cursor-pointer border-none"
-              [class.bg-[#536500]]="selectedTopic() === topic.defaultLabel"
-              [class.text-white]="selectedTopic() === topic.defaultLabel"
-              [class.font-bold]="selectedTopic() === topic.defaultLabel"
-              [class.shadow-xs]="selectedTopic() === topic.defaultLabel"
-              [class.bg-[#F5F5F5]]="selectedTopic() !== topic.defaultLabel"
-              [class.dark:bg-app-surface-variant]="selectedTopic() !== topic.defaultLabel"
-              [class.text-[#404040]]="selectedTopic() !== topic.defaultLabel"
-              [class.dark:text-app-text]="selectedTopic() !== topic.defaultLabel"
-              [class.font-medium]="selectedTopic() !== topic.defaultLabel">
-              {{ topic.labelKey | t:topic.defaultLabel }}
+              [class.bg-[#536500]]="selectedTopicKey() === topic.labelKey"
+              [class.text-white]="selectedTopicKey() === topic.labelKey"
+              [class.font-bold]="selectedTopicKey() === topic.labelKey"
+              [class.shadow-xs]="selectedTopicKey() === topic.labelKey"
+              [class.bg-[#F5F5F5]]="selectedTopicKey() !== topic.labelKey"
+              [class.dark:bg-app-surface-variant]="selectedTopicKey() !== topic.labelKey"
+              [class.text-[#404040]]="selectedTopicKey() !== topic.labelKey"
+              [class.dark:text-app-text]="selectedTopicKey() !== topic.labelKey"
+              [class.font-medium]="selectedTopicKey() !== topic.labelKey">
+              {{ topic.labelKey | t }}
             </button>
             }
           </div>
@@ -137,7 +135,7 @@
 
         <div class="flex flex-col gap-1">
           <textarea rows="4" [value]="messageText()" (input)="messageText.set($any($event.target).value)"
-            [placeholder]="'contact.textareaPlaceholder' | t:'Opisz w czym możemy Ci pomóc...'"
+            [placeholder]="'contact.textareaPlaceholder' | t"
             class="w-full rounded-[16px] border border-[#E5E5E5] dark:border-app-border bg-[#FAF9F5] dark:bg-app-bg/50 p-3 text-xs font-medium text-app-text placeholder:text-[#A3A3A3] outline-none focus:border-app-brand transition-colors resize-none leading-relaxed"
             required>
 </textarea>
@@ -154,10 +152,10 @@
           class="w-full py-3.5 rounded-full bg-[#536500] hover:brightness-110 active:scale-[0.98] text-white text-xs font-bold border-none shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-50">
           @if (isSending()) {
           <span class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-          <span>{{ 'contact.sending' | t:'Wysyłanie wiadomości...' }}</span>
+          <span>{{ 'contact.sending' | t }}</span>
           } @else {
           <svg lucideSend [size]="14" class="text-white"></svg>
-          <span>{{ 'contact.submitBtn' | t:'Wyślij wiadomość' }}</span>
+          <span>{{ 'contact.submitBtn' | t }}</span>
           }
         </button>
       </form>

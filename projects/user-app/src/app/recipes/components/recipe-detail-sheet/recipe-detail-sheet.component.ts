@@ -10,11 +10,8 @@ import {
   ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RecipeDetailDto, APP_ICONS, SwipeToCloseDirective, PrettyUnitPipe } from '@granary/shared';
+import { RecipeDetailDto, APP_ICONS, SwipeToCloseDirective, PrettyUnitPipe, TranslatePipe, PluralPipe, TranslationService, MediaUrlPipe } from '@granary/shared';
 import { RecipeService, DeductedIngredientDto } from '../../services/recipe.service';
-import { TranslatePipe } from '@granary/shared';
-import { TranslationService } from '@granary/shared';
-import { MediaUrlPipe } from '@granary/shared';
 
 @Component({
   selector: 'app-recipe-detail-sheet',
@@ -22,6 +19,7 @@ import { MediaUrlPipe } from '@granary/shared';
   imports: [
     CommonModule, 
     TranslatePipe, 
+    PluralPipe,
     MediaUrlPipe, 
     PrettyUnitPipe, 
     APP_ICONS, 
@@ -61,15 +59,15 @@ export class RecipeDetailSheetComponent {
   }
 
   metaItems = computed(() => {
+    this.translationService.currentLang();
     const r = this.recipe();
     if (!r) return [];
 
-    const minLabel = this.translationService.translate('common.min', 'min');
-    const servingsLabel = this.translationService.translate('common.servingsPlural', 'porcje');
+    const minLabel = this.translationService.translate('common.min');
 
     const items = [
       { icon: 'clock', text: `${r.prepTimeMinutes} ${minLabel}` },
-      { icon: 'users', text: `${r.servings} ${servingsLabel}` }
+      { icon: 'users', text: this.translationService.plural('common.servings', r.servings) }
     ];
 
     if (r.calories != null) {
@@ -138,9 +136,8 @@ export class RecipeDetailSheetComponent {
     if (!r || this.isCooking()) return;
 
     this.isCooking.set(true);
-    const currentLang = this.translationService.currentLang() || 'pl';
 
-    this.recipeService.cookRecipe(r.id, currentLang).subscribe({
+    this.recipeService.cookRecipe(r.id).subscribe({
       next: (deductedItems) => {
         this.isCooking.set(false);
         this.recipeCooked.emit(deductedItems);
@@ -151,12 +148,7 @@ export class RecipeDetailSheetComponent {
       },
       error: () => {
         this.isCooking.set(false);
-        alert(
-          this.translationService.translate(
-            'recipeDetail.cookError',
-            'Nie udało się zaktualizować stanu spiżarni.'
-          )
-        );
+        alert(this.translationService.translate('recipeDetail.cookError'));
       }
     });
   }

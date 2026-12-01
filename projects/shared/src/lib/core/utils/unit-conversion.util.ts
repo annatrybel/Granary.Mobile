@@ -1,7 +1,58 @@
 export const MAX_ITEM_QUANTITY = 1000;
 
+export type CanonicalUnit = 'pcs' | 'pkg' | 'g' | 'kg' | 'ml' | 'l';
+
+export const CANONICAL_UNITS: readonly CanonicalUnit[] = ['pcs', 'g', 'kg', 'ml', 'l', 'pkg'];
+
+const UNIT_ALIAS_MAP: Record<string, string> = {
+  szt: 'pcs',
+  sztuka: 'pcs',
+  sztuki: 'pcs',
+  sztuk: 'pcs',
+  pc: 'pcs',
+  pcs: 'pcs',
+  piece: 'pcs',
+  pieces: 'pcs',
+  op: 'pkg',
+  opak: 'pkg',
+  opakowanie: 'pkg',
+  opakowania: 'pkg',
+  pkg: 'pkg',
+  pack: 'pkg',
+  package: 'pkg',
+  g: 'g',
+  gr: 'g',
+  gram: 'g',
+  gramy: 'g',
+  kg: 'kg',
+  kilogram: 'kg',
+  ml: 'ml',
+  mililitr: 'ml',
+  l: 'l',
+  litr: 'l',
+  liter: 'l',
+  łyżka: 'tbsp',
+  lyzka: 'tbsp',
+  tbsp: 'tbsp',
+  łyżeczka: 'tsp',
+  lyzeczka: 'tsp',
+  tsp: 'tsp',
+  szklanka: 'cup',
+  cup: 'cup',
+  szczypta: 'pinch',
+  pinch: 'pinch',
+};
+
 export function normalizeUnit(unit: string | null | undefined): string {
-  return (unit ?? '').toLowerCase().replace('.', '').trim();
+  const cleaned = (unit ?? '').toLowerCase().replace(/\./g, '').trim();
+  return UNIT_ALIAS_MAP[cleaned] ?? cleaned;
+}
+
+export function toCanonicalUnit(unit: string | null | undefined): string {
+  const trimmed = (unit ?? '').trim();
+  if (!trimmed) return 'pcs';
+  const cleaned = trimmed.toLowerCase().replace(/\./g, '');
+  return UNIT_ALIAS_MAP[cleaned] ?? trimmed;
 }
 
 export function getQuantityStep(unit: string | null | undefined): number {

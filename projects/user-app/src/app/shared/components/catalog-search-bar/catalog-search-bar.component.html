@@ -5,7 +5,7 @@
     <input 
       type="text" 
       class="flex-1 min-w-0 border-none bg-transparent outline-none text-app-text text-sm font-semibold       placeholder:text-app-muted placeholder:font-normal font-['Plus_Jakarta_Sans',sans-serif]"
-      [placeholder]="placeholderKey() | t:fallbackPlaceholder()"
+      [placeholder]="placeholderKey() | t"
       [value]="searchQuery()"
       (input)="onInput($event)"
       (focus)="onFocus()"
@@ -16,7 +16,8 @@
         type="button" 
         class="bg-transparent border-none text-app-muted hover:text-app-text text-xs cursor-pointer p-1 flex items-center justify-center transition-colors" 
         (click)="resetSearch()" 
-        [title]="'search.clearTitle' | t:'Wyczyść'">
+        [title]="'search.clearTitle' | t"
+        [attr.aria-label]="'search.clearTitle' | t">
         ✕
       </button>
     }
@@ -29,11 +30,11 @@
       
       @if (isSearching()) {
         <div class="py-4 text-center text-xs text-app-muted font-medium">
-          {{ 'search.searching' | t:'Przeszukuję katalog...' }}
+          {{ 'search.searching' | t }}
         </div>
       } @else if (catalogSuggestions().length > 0) {
         <div class="px-4 py-1.5 text-[10px] font-bold text-app-muted uppercase tracking-[0.5px]">
-          {{ 'search.suggestionsHeader' | t:'Podpowiedzi z bazy produktów:' }}
+          {{ 'search.suggestionsHeader' | t }}
         </div>
 
         <ul class="list-none m-0 p-0">
@@ -43,10 +44,10 @@
               (click)="selectCatalog(prod)">
               <div class="flex flex-col gap-0.5">
                 <span class="text-sm font-semibold text-app-text">{{ prod.name }}</span>
-                <span class="text-[11px] text-app-muted">{{ prod.categoryName || prod.category || 'Katalog ogólny' }}</span>
+                <span class="text-[11px] text-app-muted">{{ prod.categoryName || prod.category || ('search.generalCatalog' | t) }}</span>
               </div>
               <span class="px-2.5 py-1 rounded-full bg-app-brand text-white text-[11px] font-bold shadow-2xs">
-                {{ 'search.addBadge' | t:'+ Dodaj' }}
+                {{ 'search.addBadge' | t }}
               </span>
             </li>
           }
@@ -61,15 +62,15 @@
             </div>
             <div class="flex flex-col min-w-0">
               <span class="text-[10px] font-bold text-app-muted uppercase tracking-[0.4px]">
-                {{ 'search.notFoundTitle' | t:'Nie znaleziono w katalogu' }}
+                {{ 'search.notFoundTitle' | t }}
               </span>
               <span class="text-xs text-app-text truncate">
-                {{ 'search.notFoundPrompt' | t:'Dodać' }} <strong>„{{ searchQuery() }}”</strong>?
+                {{ 'search.notFoundPrompt' | t:{ query: searchQuery() } }}
               </span>
             </div>
           </div>
           <button type="button" class="px-3 py-1.5 rounded-full bg-app-brand text-white text-[11px] font-bold border-none cursor-pointer whitespace-nowrap hover:brightness-110 active:scale-95 transition-all">
-            {{ 'search.addCustomBtn' | t:'Dodaj do listy' }}
+            {{ 'search.addCustomBtn' | t }}
           </button>
         </div>
       }

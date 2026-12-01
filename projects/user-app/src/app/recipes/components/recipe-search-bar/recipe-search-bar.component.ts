@@ -15,7 +15,7 @@ import { TranslatePipe, APP_ICONS } from '@granary/shared';
       <input
         type="text"
         class="flex-1 min-w-0 border-none bg-transparent outline-none text-app-text text-sm font-semibold         placeholder:text-app-muted placeholder:font-normal font-['Plus_Jakarta_Sans',sans-serif]"
-        [placeholder]="'recipes.searchPlaceholder' | t:'Szukaj dania lub składnika...'"
+        [placeholder]="'recipes.searchPlaceholder' | t"
         [value]="searchQuery()"
         (input)="queryChange.emit($any($event.target).value)"
       />
@@ -25,7 +25,8 @@ import { TranslatePipe, APP_ICONS } from '@granary/shared';
           type="button"
           class="bg-transparent border-none text-app-muted hover:text-app-text text-xs cursor-pointer p-1 flex items-center justify-center transition-colors"
           (click)="queryChange.emit('')"
-          [title]="'search.clearTitle' | t:'Wyczyść'">
+          [title]="'search.clearTitle' | t"
+          [attr.aria-label]="'search.clearTitle' | t">
           ✕
         </button>
       }
@@ -34,7 +35,8 @@ import { TranslatePipe, APP_ICONS } from '@granary/shared';
         type="button"
         class="flex w-9 h-9 justify-center items-center rounded-full bg-app-brand/15 hover:bg-app-brand/25 border-none cursor-pointer shrink-0 ml-1 active:scale-[0.92] transition-all"
         (click)="openFilters.emit()"
-        [title]="'recipeFilters.buttonTooltip' | t:'Filtry'">
+        [title]="'recipeFilters.buttonTooltip' | t"
+        [attr.aria-label]="'recipeFilters.buttonTooltip' | t">
         <svg lucideSlidersHorizontal [size]="18" class="text-app-brand"></svg>
       </button>
     </div>

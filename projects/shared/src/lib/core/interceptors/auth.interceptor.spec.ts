@@ -12,6 +12,7 @@ import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../services/auth.service';
+import { TranslationService } from '../services/translation.service';
 import { AUTH_LOGIN_ROUTE } from '../tokens/auth-login-route.token';
 import { LOGOUT_CLEANUP } from '../tokens/logout-cleanup.token';
 import { authInterceptor } from './auth.interceptor';
@@ -34,7 +35,7 @@ describe('authInterceptor', () => {
   let router: Router;
   let logoutCleanupSpy: ReturnType<typeof vi.fn>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage?.removeItem?.('granary_token');
     localStorage?.removeItem?.('granary_refresh_token');
     logoutCleanupSpy = vi.fn();
@@ -49,6 +50,9 @@ describe('authInterceptor', () => {
       ],
     });
 
+    const translationService = TestBed.inject(TranslationService);
+    await translationService.setLanguage('pl', false);
+
     httpClient = TestBed.inject(HttpClient);
     httpTestingController = TestBed.inject(HttpTestingController);
     authService = TestBed.inject(AuthService);
@@ -59,18 +63,20 @@ describe('authInterceptor', () => {
     httpTestingController.verify();
     localStorage?.removeItem?.('granary_token');
     localStorage?.removeItem?.('granary_refresh_token');
+    localStorage?.removeItem?.('granary_lang');
   });
 
-  it('adds the saved bearer token to API requests', () => {
+  it('adds the saved bearer token and Accept-Language header without polluting URLs with ?lang=', () => {
     authService.setTokens('test-access-token', 'test-refresh-token');
 
     httpClient.get('/api/profile/me').subscribe();
 
-    const request = httpTestingController.expectOne('/api/profile/me?lang=pl');
+    const request = httpTestingController.expectOne('/api/profile/me');
     expect(request.request.headers.get('Authorization')).toBe(
       'Bearer test-access-token',
     );
     expect(request.request.headers.get('Accept-Language')).toBe('pl');
+    expect(request.request.params.has('lang')).toBe(false);
     request.flush({});
   });
 
@@ -80,14 +86,14 @@ describe('authInterceptor', () => {
 
     httpClient.get('/api/profile/me').subscribe(res => (result = res));
 
-    const firstReq = httpTestingController.expectOne('/api/profile/me?lang=pl');
+    const firstReq = httpTestingController.expectOne('/api/profile/me');
     firstReq.flush({ detail: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
 
-    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token?lang=pl');
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token');
     expect(refreshReq.request.body).toEqual({ refreshToken: 'valid-refresh-token' });
     refreshReq.flush({ token: 'fresh-access-token', refreshToken: 'fresh-refresh-token' });
 
-    const retriedReq = httpTestingController.expectOne('/api/profile/me?lang=pl');
+    const retriedReq = httpTestingController.expectOne('/api/profile/me');
     expect(retriedReq.request.headers.get('Authorization')).toBe('Bearer fresh-access-token');
     retriedReq.flush({ id: 'u1' });
 
@@ -107,13 +113,13 @@ describe('authInterceptor', () => {
       },
     });
 
-    const firstReq = httpTestingController.expectOne('/api/profile/me?lang=pl');
+    const firstReq = httpTestingController.expectOne('/api/profile/me');
     firstReq.flush({}, { status: 401, statusText: 'Unauthorized' });
 
-    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token?lang=pl');
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token');
     refreshReq.flush({}, { status: 401, statusText: 'Unauthorized' });
 
-    const revokeReq = httpTestingController.expectOne('/api/authentication/revoke-token?lang=pl');
+    const revokeReq = httpTestingController.expectOne('/api/authentication/revoke-token');
     revokeReq.flush({});
 
     expect(failed).toBe(true);
@@ -133,10 +139,10 @@ describe('authInterceptor', () => {
       },
     });
 
-    const firstReq = httpTestingController.expectOne('/api/profile/me?lang=pl');
+    const firstReq = httpTestingController.expectOne('/api/profile/me');
     firstReq.flush({}, { status: 401, statusText: 'Unauthorized' });
 
-    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token?lang=pl');
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token');
     refreshReq.error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
 
     expect(errorStatus).toBe(0);
@@ -157,10 +163,10 @@ describe('authInterceptor', () => {
       },
     });
 
-    const firstReq = httpTestingController.expectOne('/api/profile/me?lang=pl');
+    const firstReq = httpTestingController.expectOne('/api/profile/me');
     firstReq.flush({}, { status: 401, statusText: 'Unauthorized' });
 
-    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token?lang=pl');
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token');
     refreshReq.flush({}, { status: 503, statusText: 'Service Unavailable' });
 
     expect(errorStatus).toBe(503);
@@ -176,7 +182,7 @@ describe('authInterceptor', () => {
 
     const checkPromise = firstValueFrom(authService.ensureValidSession());
 
-    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token?lang=pl');
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token');
     refreshReq.error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
 
     expect(await checkPromise).toBe(true);
@@ -190,7 +196,7 @@ describe('authInterceptor', () => {
 
     const checkPromise = firstValueFrom(authService.ensureValidSession('Administrator'));
 
-    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token?lang=pl');
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token');
     refreshReq.error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
 
     expect(await checkPromise).toBe(false);
@@ -206,9 +212,40 @@ describe('authInterceptor', () => {
       error: err => (status = err.status),
     });
 
-    const loginReq = httpTestingController.expectOne('/api/authentication/login?lang=pl');
+    const loginReq = httpTestingController.expectOne('/api/authentication/login');
     loginReq.flush({}, { status: 401, statusText: 'Unauthorized' });
 
     expect(status).toBe(401);
+  });
+
+  it('uses TranslationService.currentLang() signal instead of raw localStorage', async () => {
+    const translationService = TestBed.inject(TranslationService);
+    await translationService.setLanguage('en', false);
+    localStorage?.removeItem?.('granary_lang');
+
+    httpClient.get('/api/recipes').subscribe();
+
+    const req = httpTestingController.expectOne('/api/recipes');
+    expect(req.request.headers.get('Accept-Language')).toBe('en');
+    expect(req.request.params.has('lang')).toBe(false);
+    req.flush({});
+  });
+
+  it('sends Accept-Language header without ?lang= on admin routes', async () => {
+    const translationService = TestBed.inject(TranslationService);
+    await translationService.setLanguage('en', false);
+
+    httpClient.get('/api/admin/catalog-products').subscribe();
+    httpClient.get('/api/adminPanel/users').subscribe();
+
+    const catalogReq = httpTestingController.expectOne('/api/admin/catalog-products');
+    expect(catalogReq.request.headers.get('Accept-Language')).toBe('en');
+    expect(catalogReq.request.params.has('lang')).toBe(false);
+    catalogReq.flush({});
+
+    const usersReq = httpTestingController.expectOne('/api/adminPanel/users');
+    expect(usersReq.request.headers.get('Accept-Language')).toBe('en');
+    expect(usersReq.request.params.has('lang')).toBe(false);
+    usersReq.flush({});
   });
 });

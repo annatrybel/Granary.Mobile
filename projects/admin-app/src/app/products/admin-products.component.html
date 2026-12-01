@@ -1,7 +1,6 @@
 <div>
-  <h1 class="text-2xl font-extrabold text-neutral-900 dark:text-neutral-100 tracking-tight">Katalog produktów</h1>
-  <p class="text-sm text-neutral-500 dark:text-neutral-400 mt-1">Zarządzaj oficjalną bazą produktów oraz pozycjami
-    dodanymi przez użytkowników.</p>
+  <h1 class="text-2xl font-extrabold text-neutral-900 dark:text-neutral-100 tracking-tight">{{ 'admin.products.title' | t }}</h1>
+  <p class="text-sm text-neutral-500 dark:text-neutral-400 mt-1">{{ 'admin.products.subtitle' | t }}</p>
 </div>
 
 @if (errorMessage()) {
@@ -54,15 +53,15 @@
     <!-- Wyszukiwarka -->
     <div class="flex-1 min-w-[200px] max-w-sm">
       <app-admin-search-bar [value]="searchQuery()" (valueChange)="searchQuery.set($event)" (searchSubmit)="onSearch()"
-        placeholder="Szukaj po nazwie produktu..." />
+        [placeholder]="'admin.products.searchPlaceholder' | t" />
     </div>
 
     <div class="relative">
       <select [ngModel]="selectedProductType()" (ngModelChange)="selectedProductType.set($event); onFilterChange()"
         class="appearance-none h-11 pl-4 pr-9 bg-neutral-100/60 dark:bg-neutral-800 hover:bg-neutral-100/90 dark:hover:bg-neutral-700/80 border border-neutral-200/70 dark:border-neutral-700 rounded-xl text-xs font-bold text-neutral-800 dark:text-neutral-100 outline-none cursor-pointer transition-all">
-        <option value="all">Wszystkie typy</option>
-        <option value="system">Tylko oficjalne</option>
-        <option value="custom">Tylko od użytkowników</option>
+        <option value="all">{{ 'admin.products.typeAll' | t }}</option>
+        <option value="system">{{ 'admin.products.typeSystem' | t }}</option>
+        <option value="custom">{{ 'admin.products.typeCustom' | t }}</option>
       </select>
       <svg lucideChevronDown [size]="15"
         class="text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></svg>
@@ -72,7 +71,7 @@
     <div class="relative">
       <select [ngModel]="selectedCategoryId()" (ngModelChange)="selectedCategoryId.set($event); onFilterChange()"
         class="appearance-none h-11 pl-4 pr-9 bg-neutral-100/60 dark:bg-neutral-800 hover:bg-neutral-100/90 dark:hover:bg-neutral-700/80 border border-neutral-200/70 dark:border-neutral-700 rounded-xl text-xs font-bold text-neutral-800 dark:text-neutral-100 outline-none cursor-pointer transition-all">
-        <option value="all">Wszystkie kategorie</option>
+        <option value="all">{{ 'admin.products.allCategories' | t }}</option>
         @for (c of categories(); track c.id) {
         <option [value]="c.id">{{ c.name }}</option>
         }
@@ -88,7 +87,7 @@
     <button type="button" (click)="openCreateProduct()"
       class="h-11 px-5 rounded-xl bg-[#536500] hover:bg-[#435200] text-white font-bold text-xs flex items-center gap-2 transition-all cursor-pointer active:scale-95 shadow-md shadow-[#536500]/20">
       <svg lucidePlus [size]="16"></svg>
-      <span>Dodaj nowy produkt</span>
+      <span>{{ 'admin.products.addBtn' | t }}</span>
     </button>
   </div>
 </div>
@@ -98,7 +97,7 @@
   @if (isLoading()) {
   <div
     class="absolute inset-0 bg-white/70 dark:bg-neutral-900/75 backdrop-blur-[1px] flex items-center justify-center z-10 font-bold text-xs text-[#536500] dark:text-lime-400">
-    Ładowanie produktów z bazy danych...
+    {{ 'admin.products.loading' | t }}
   </div>
   }
 
@@ -107,12 +106,12 @@
       <thead>
         <tr
           class="bg-neutral-50/80 dark:bg-neutral-800/60 border-b border-neutral-200/80 dark:border-neutral-800 text-[11px] font-extrabold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
-          <th class="py-3.5 px-6">Produkt</th>
-          <th class="py-3.5 px-6">Typ</th>
-          <th class="py-3.5 px-6">Kategoria</th>
-          <th class="py-3.5 px-6">Domyślny termin</th>
-          <th class="py-3.5 px-6">Jednostka</th>
-          <th class="py-3.5 px-6 text-right">Akcje</th>
+          <th class="py-3.5 px-6">{{ 'admin.products.colProduct' | t }}</th>
+          <th class="py-3.5 px-6">{{ 'admin.products.colType' | t }}</th>
+          <th class="py-3.5 px-6">{{ 'admin.products.colCategory' | t }}</th>
+          <th class="py-3.5 px-6">{{ 'admin.products.colShelfLife' | t }}</th>
+          <th class="py-3.5 px-6">{{ 'admin.products.colUnit' | t }}</th>
+          <th class="py-3.5 px-6 text-right">{{ 'admin.products.colActions' | t }}</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -132,7 +131,7 @@
               <div class="flex flex-col min-w-0">
                 <span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">{{ product.name }}</span>
                 <span class="text-neutral-500 dark:text-neutral-400 text-[11px] truncate">
-                  {{ product.defaultUnit || 'Opakowanie standardowe' }}
+                  {{ product.defaultUnit ? (null | prettyUnit:product.defaultUnit) : ('admin.products.standardPack' | t) }}
                 </span>
               </div>
             </div>
@@ -143,13 +142,13 @@
             <span
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#536500]/10 text-[#536500] border border-[#536500]/25">
               <span class="w-1.5 h-1.5 rounded-full bg-[#536500]"></span>
-              Oficjalny
+              {{ 'admin.products.typeBadgeOfficial' | t }}
             </span>
             } @else {
             <span
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
               <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-              Użytkownika
+              {{ 'admin.products.typeBadgeUser' | t }}
             </span>
             }
           </td>
@@ -157,26 +156,28 @@
           <td class="py-4 px-6">
             <span
               class="inline-flex items-center px-2.5 py-1 rounded-lg font-semibold text-[11px] bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200/80 dark:border-neutral-700/80">
-              {{ product.categoryName || 'Brak kategorii' }}
+              {{ product.categoryName || ('admin.products.noCategory' | t) }}
             </span>
           </td>
 
           <td class="py-4 px-6 font-bold text-neutral-900 dark:text-neutral-100">
-            {{ product.defaultShelfLifeDays || 7 }} dni
+            {{ 'common.days' | tPlural:(product.defaultShelfLifeDays || 7) }}
           </td>
 
           <td class="py-4 px-6 text-neutral-600 dark:text-neutral-400 font-medium">
-            {{ product.defaultUnit || 'szt.' }}
+            {{ null | prettyUnit:(product.defaultUnit || 'pcs') }}
           </td>
 
           <td class="py-4 px-6 text-right">
             <div class="flex items-center justify-end gap-1.5">
-              <button type="button" (click)="editProduct(product)" title="Edytuj produkt"
+              <button type="button" (click)="editProduct(product)" [title]="'admin.products.editTooltip' | t"
+                [attr.aria-label]="'admin.products.editTooltip' | t"
                 class="w-8 h-8 rounded-lg text-neutral-400 dark:text-neutral-500 hover:text-[#536500] dark:hover:text-lime-400 hover:bg-[#536500]/10 dark:hover:bg-lime-500/10 inline-flex items-center justify-center transition-colors cursor-pointer border-none bg-transparent">
                 <svg lucidePencil [size]="15"></svg>
               </button>
 
-              <button type="button" (click)="askDeleteProduct(product)" title="Usuń produkt z bazy"
+              <button type="button" (click)="askDeleteProduct(product)" [title]="'admin.products.deleteTooltip' | t"
+                [attr.aria-label]="'admin.products.deleteTooltip' | t"
                 class="w-8 h-8 rounded-lg text-neutral-400 dark:text-neutral-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 inline-flex items-center justify-center transition-colors cursor-pointer border-none bg-transparent">
                 <svg lucideTrash [size]="15"></svg>
               </button>
@@ -187,7 +188,7 @@
         @if (!isLoading()) {
         <tr>
           <td colspan="6" class="py-8 text-center text-neutral-400 dark:text-neutral-500">
-            Brak produktów w bazie spełniających kryteria wyszukiwania.
+            {{ 'admin.products.empty' | t }}
           </td>
         </tr>
         }
@@ -200,12 +201,12 @@
   <div
     class="p-4 px-6 bg-neutral-50/70 dark:bg-neutral-900/80 border-t border-neutral-200/80 dark:border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-600 dark:text-neutral-400">
     <span>
-      Wyświetlono <strong class="text-neutral-900 dark:text-neutral-100 font-bold">{{ displayRange() }}</strong> pozycji
-      w katalogu
+      {{ 'admin.products.showingCount' | t:{ range: displayRange() } }}
     </span>
 
     <div class="flex items-center gap-1.5">
       <button type="button" (click)="prevPage()" [disabled]="pageNumber() === 1"
+        [attr.aria-label]="'admin.common.prev' | t"
         class="w-8 h-8 rounded-xl border border-neutral-200/90 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none text-neutral-600 dark:text-neutral-300 flex items-center justify-center transition-all cursor-pointer shadow-2xs">
         <svg lucideChevronLeft [size]="15"></svg>
       </button>
@@ -225,6 +226,7 @@
       }
 
       <button type="button" (click)="nextPage()" [disabled]="pageNumber() >= totalPages()"
+        [attr.aria-label]="'admin.common.next' | t"
         class="w-8 h-8 rounded-xl border border-neutral-200/90 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none text-neutral-600 dark:text-neutral-300 flex items-center justify-center transition-all cursor-pointer shadow-2xs">
         <svg lucideChevronRight [size]="15"></svg>
       </button>
@@ -239,13 +241,12 @@
 }
 
 @if (productToDelete(); as product) {
-<app-confirm-modal title="Usuń produkt"
-  [message]="'Czy na pewno chcesz bezpowrotnie usunąć \'' + product.name + '\' z katalogu produktów?'"
-  confirmText="Usuń z bazy" cancelText="Anuluj" [isDestructive]="true" (cancel)="cancelDelete()"
+<app-confirm-modal
+  [title]="'admin.products.deleteModalTitle' | t"
+  [message]="'admin.products.deleteModalMessage' | t:{ name: product.name }"
+  [confirmText]="'admin.products.deleteModalConfirm' | t"
+  [cancelText]="'common.cancel' | t"
+  [isDestructive]="true"
+  (cancel)="cancelDelete()"
   (confirm)="confirmDelete()" />
-}
-
-@if (editedProduct() !== undefined) {
-<app-product-form-modal [product]="editedProduct() ?? null" [categories]="categories()" (saved)="onProductSaved()"
-  (cancel)="closeProductModal()" />
 }

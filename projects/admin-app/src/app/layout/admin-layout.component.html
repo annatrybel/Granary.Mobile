@@ -8,7 +8,8 @@
     <button 
       type="button"
       (click)="toggleSidebar()"
-      [title]="isCollapsed() ? 'Rozwiń menu' : 'Zwiń menu'"
+      [title]="(isCollapsed() ? 'admin.layout.expandMenu' : 'admin.layout.collapseMenu') | t"
+      [attr.aria-label]="(isCollapsed() ? 'admin.layout.expandMenu' : 'admin.layout.collapseMenu') | t"
       class="absolute -right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-full shadow-sm flex items-center justify-center text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:border-neutral-400 dark:hover:border-neutral-600 transition-all cursor-pointer z-30 active:scale-95">
       @if (isCollapsed()) {
         <svg lucideChevronRight [size]="14"></svg>
@@ -27,7 +28,7 @@
             </div>
             <div class="flex flex-col min-w-0">
               <span class="text-base font-extrabold tracking-tight text-neutral-900 dark:text-neutral-100 leading-none truncate">Smart Pantry</span>
-              <span class="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest mt-1">Console</span>
+              <span class="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest mt-1">{{ 'admin.layout.console' | t }}</span>
             </div>
           </div>
         } @else {
@@ -38,41 +39,41 @@
       </div>
 
       <!-- Menu Nawigacji -->
-      <nav class="flex flex-col gap-1.5" aria-label="Nawigacja główna">
+      <nav class="flex flex-col gap-1.5" [attr.aria-label]="'admin.layout.navAria' | t">
         <a routerLink="/users" 
            routerLinkActive="bg-[#536500] text-white shadow-md shadow-[#536500]/20 font-bold"
-           [title]="isCollapsed() ? 'Użytkownicy' : ''"
+           [title]="isCollapsed() ? ('admin.layout.navUsers' | t) : ''"
            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70 font-semibold text-sm transition-all group cursor-pointer no-underline"
            [ngClass]="isCollapsed() ? 'justify-center px-0' : ''">
           <svg lucideUsers [size]="18" class="shrink-0"></svg>
-          @if (!isCollapsed()) { <span>Użytkownicy</span> }
+          @if (!isCollapsed()) { <span>{{ 'admin.layout.navUsers' | t }}</span> }
         </a>
 
         <a routerLink="/products" 
            routerLinkActive="bg-[#536500] text-white shadow-md shadow-[#536500]/20 font-bold"
-           [title]="isCollapsed() ? 'Katalog produktów' : ''"
+           [title]="isCollapsed() ? ('admin.layout.navProductsTooltip' | t) : ''"
            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70 font-semibold text-sm transition-all group cursor-pointer no-underline"
            [ngClass]="isCollapsed() ? 'justify-center px-0' : ''">
           <svg lucidePackage [size]="18" class="shrink-0"></svg>
-          @if (!isCollapsed()) { <span>Baza produktów</span> }
+          @if (!isCollapsed()) { <span>{{ 'admin.layout.navProducts' | t }}</span> }
         </a>
 
         <a routerLink="/categories"
            routerLinkActive="bg-[#536500] text-white shadow-md shadow-[#536500]/20 font-bold"
-           [title]="isCollapsed() ? 'Kategorie' : ''"
+           [title]="isCollapsed() ? ('admin.layout.navCategories' | t) : ''"
            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70 font-semibold text-sm transition-all group cursor-pointer no-underline"
            [ngClass]="isCollapsed() ? 'justify-center px-0' : ''">
           <svg lucidePackage [size]="18" class="shrink-0"></svg>
-          @if (!isCollapsed()) { <span>Kategorie</span> }
+          @if (!isCollapsed()) { <span>{{ 'admin.layout.navCategories' | t }}</span> }
         </a>
 
         <a routerLink="/recipes" 
            routerLinkActive="bg-[#536500] text-white shadow-md shadow-[#536500]/20 font-bold"
-           [title]="isCollapsed() ? 'Przepisy' : ''"
+           [title]="isCollapsed() ? ('admin.layout.navRecipes' | t) : ''"
            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70 font-semibold text-sm transition-all group cursor-pointer no-underline"
            [ngClass]="isCollapsed() ? 'justify-center px-0' : ''">
           <svg lucideBookOpen [size]="18" class="shrink-0"></svg>
-          @if (!isCollapsed()) { <span>Przepisy</span> }
+          @if (!isCollapsed()) { <span>{{ 'admin.layout.navRecipes' | t }}</span> }
         </a>
       </nav>
     </div>
@@ -81,14 +82,14 @@
     <div class="p-3 border-t border-neutral-200/80 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/60">
       <div class="flex items-center rounded-xl bg-white dark:bg-neutral-800/80 border border-neutral-200/70 dark:border-neutral-700/60 p-2 shadow-2xs"
            [ngClass]="isCollapsed() ? 'justify-center' : 'justify-between'">
-        <div class="flex items-center gap-2.5 min-w-0" [title]="isCollapsed() ? 'Administrator' : ''">
+        <div class="flex items-center gap-2.5 min-w-0" [title]="isCollapsed() ? ('admin.layout.roleAdmin' | t) : ''">
           <div class="w-8 h-8 rounded-lg bg-[#536500]/15 text-[#536500] font-extrabold text-xs flex items-center justify-center shrink-0 border border-[#536500]/20">
             AD
           </div>
           @if (!isCollapsed()) {
             <div class="flex flex-col min-w-0">
-              <span class="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate">Administrator</span>
-              <span class="text-[10px] text-neutral-500 dark:text-neutral-400 truncate">Zalogowany</span>
+              <span class="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate">{{ 'admin.layout.roleAdmin' | t }}</span>
+              <span class="text-[10px] text-neutral-500 dark:text-neutral-400 truncate">{{ 'admin.layout.loggedIn' | t }}</span>
             </div>
           }
         </div>
@@ -97,7 +98,8 @@
           <button 
             type="button" 
             (click)="openLogoutModal()" 
-            title="Wyloguj się" 
+            [title]="'admin.layout.logout' | t"
+            [attr.aria-label]="'admin.layout.logout' | t"
             class="w-7 h-7 rounded-lg text-neutral-400 dark:text-neutral-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition-colors cursor-pointer border-none bg-transparent">
             <svg lucideLogOut [size]="15"></svg>
           </button>
@@ -110,24 +112,101 @@
     <header class="h-16 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-md border-b border-neutral-200/80 dark:border-neutral-800 px-8 flex items-center justify-between sticky top-0 z-10 select-none transition-colors">
       
       <div class="flex items-center gap-2 text-xs font-semibold text-neutral-500 dark:text-neutral-400">
-        <span>Panel Administracyjny</span>
+        <span>{{ 'admin.layout.breadcrumbPanel' | t }}</span>
         <svg lucideChevronRight [size]="14" class="text-neutral-400 dark:text-neutral-600"></svg>
-        <span class="text-neutral-900 dark:text-neutral-100 font-bold">Konsola</span>
+        <span class="text-neutral-900 dark:text-neutral-100 font-bold">{{ 'admin.layout.breadcrumbConsole' | t }}</span>
       </div>
 
-      <button 
-        type="button" 
-        (click)="toggleTheme()" 
-        [title]="themeService.isDark() ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'"
-        class="w-9 h-9 rounded-xl border border-neutral-200 dark:border-neutral-700/80 bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-700/60 flex items-center justify-center transition-all cursor-pointer shadow-2xs active:scale-95">
-        @if (themeService.isDark()) {
-          <svg lucideSun [size]="16" class="text-amber-400"></svg>
-        } @else {
-          <svg lucideMoon [size]="16"></svg>
-        }
-      </button>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          (click)="triggerAiSync()"
+          [disabled]="translationSync.isTriggering() || translationSync.isRunning()"
+          [title]="'admin.aiSync.buttonTooltip' | t"
+          class="h-9 px-3 rounded-xl border border-[#536500]/30 dark:border-lime-500/30 bg-[#536500]/10 dark:bg-lime-500/10 text-[#536500] dark:text-lime-300 hover:bg-[#536500]/20 dark:hover:bg-lime-500/20 flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95 disabled:opacity-60 disabled:cursor-wait">
+          <svg lucideSparkles [size]="14" [class.animate-spin]="translationSync.isRunning() || translationSync.isTriggering()"></svg>
+          <span>{{ (translationSync.isRunning() || translationSync.isTriggering() ? 'admin.aiSync.running' : 'admin.aiSync.button') | t }}</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="toggleLanguage()"
+          [title]="'admin.layout.switchLanguage' | t"
+          [attr.aria-label]="'admin.layout.switchLanguage' | t"
+          class="h-9 px-3 rounded-xl border border-neutral-200 dark:border-neutral-700/80 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700/60 flex items-center gap-1.5 text-xs font-bold uppercase transition-all cursor-pointer shadow-2xs active:scale-95">
+          <span>{{ translationService.currentLanguageDetails()?.flagEmoji }}</span>
+          <span>{{ translationService.currentLang() }}</span>
+        </button>
+
+        <button 
+          type="button" 
+          (click)="toggleTheme()" 
+          [title]="(themeService.isDark() ? 'admin.layout.switchToLight' : 'admin.layout.switchToDark') | t"
+          [attr.aria-label]="(themeService.isDark() ? 'admin.layout.switchToLight' : 'admin.layout.switchToDark') | t"
+          class="w-9 h-9 rounded-xl border border-neutral-200 dark:border-neutral-700/80 bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-700/60 flex items-center justify-center transition-all cursor-pointer shadow-2xs active:scale-95">
+          @if (themeService.isDark()) {
+            <svg lucideSun [size]="16" class="text-amber-400"></svg>
+          } @else {
+            <svg lucideMoon [size]="16"></svg>
+          }
+        </button>
+      </div>
 
     </header>
+
+    @if (translationSync.showBanner()) {
+      <div class="px-8 pt-4 max-w-7xl mx-auto w-full">
+        @if (translationSync.errorMessage(); as syncErr) {
+          <div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center justify-between gap-3" role="alert">
+            <div class="flex items-center gap-2">
+              <svg lucideCircleAlert [size]="16" class="shrink-0"></svg>
+              <span>{{ syncErr }}</span>
+            </div>
+            <button type="button" (click)="translationSync.dismissBanner()" [attr.aria-label]="'common.close' | t" class="w-7 h-7 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/40 flex items-center justify-center border-none bg-transparent text-current cursor-pointer">
+              <svg lucideX [size]="14"></svg>
+            </button>
+          </div>
+        } @else if (translationSync.status(); as s) {
+          <div class="p-3.5 rounded-xl border text-xs font-semibold flex items-start justify-between gap-3"
+               [ngClass]="{
+                 'bg-lime-50/80 dark:bg-lime-950/30 border-lime-200 dark:border-lime-900/50 text-[#536500] dark:text-lime-300': s.state === 'Queued' || s.state === 'Running' || s.state === 'Completed',
+                 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/50 text-amber-800 dark:text-amber-300': s.state === 'CompletedWithErrors',
+                 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300': s.state === 'Failed'
+               }"
+               role="status">
+            <div class="flex flex-col gap-1 min-w-0">
+              <div class="flex items-center gap-2">
+                @if (s.state === 'Queued' || s.state === 'Running') {
+                  <svg lucideSparkles [size]="15" class="animate-spin shrink-0"></svg>
+                  <span>{{ 'admin.aiSync.statusRunning' | t:{ stage: (stageLabelKey(s.currentStage) | t), products: s.productsCount, categories: s.categoriesCount, diets: s.dietsCount, recipes: s.recipesCount } }}</span>
+                } @else if (s.state === 'Completed') {
+                  <svg lucideCircleCheck [size]="15" class="shrink-0"></svg>
+                  <span>{{ 'admin.aiSync.statusCompleted' | t:{ total: s.totalCount, products: s.productsCount, categories: s.categoriesCount, diets: s.dietsCount, recipes: s.recipesCount } }}</span>
+                } @else if (s.state === 'CompletedWithErrors') {
+                  <svg lucideTriangleAlert [size]="15" class="shrink-0"></svg>
+                  <span>{{ 'admin.aiSync.statusCompletedWithErrors' | t:{ total: s.totalCount, errorCount: s.errors.length } }}</span>
+                } @else if (s.state === 'Failed') {
+                  <svg lucideCircleAlert [size]="15" class="shrink-0"></svg>
+                  <span>{{ 'admin.aiSync.statusFailed' | t:{ message: s.message ?? '' } }}</span>
+                }
+              </div>
+              @if (s.errors.length > 0) {
+                <ul class="m-0 pl-5 text-[11px] opacity-90 list-disc">
+                  @for (errItem of s.errors; track $index) {
+                    <li>{{ errItem }}</li>
+                  }
+                </ul>
+              }
+            </div>
+            @if (s.state !== 'Queued' && s.state !== 'Running') {
+              <button type="button" (click)="translationSync.dismissBanner()" [attr.aria-label]="'common.close' | t" class="w-7 h-7 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center border-none bg-transparent text-current cursor-pointer shrink-0">
+                <svg lucideX [size]="14"></svg>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
 
     <main class="p-8 flex flex-col gap-6 max-w-7xl mx-auto w-full">
       <router-outlet />
@@ -137,10 +216,10 @@
   <!-- MODAL POTWIERDZENIA WYLOGOWANIA W KONSOLI ADMINA -->
   @if (isLogoutModalOpen()) {
     <app-confirm-modal
-      title="Wylogowanie"
-      message="Czy na pewno chcesz opuścić konsolę administratora Smart Pantry?"
-      confirmText="Wyloguj się"
-      cancelText="Anuluj"
+      [title]="'admin.layout.logoutModalTitle' | t"
+      [message]="'admin.layout.logoutModalMessage' | t"
+      [confirmText]="'admin.layout.logoutModalConfirm' | t"
+      [cancelText]="'common.cancel' | t"
       [isDestructive]="true"
       (confirm)="confirmLogout()"
       (cancel)="closeLogoutModal()" />

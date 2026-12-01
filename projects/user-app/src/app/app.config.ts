@@ -13,11 +13,14 @@ import { USER_ROUTES } from './user.routes';
 import {
   APP_CONFIG,
   AUTH_LOGIN_ROUTE,
+  LANGUAGE_CHANGE_CLEANUP,
   LOGOUT_CLEANUP,
   ProfileService,
   ThemeService,
+  TranslationService,
   authInterceptor,
   loadAppConfig,
+  provideTranslations,
 } from '@granary/shared';
 import { AppDatabase } from './core/db/app-database';
 import { SyncService } from './core/services/sync.service';
@@ -29,6 +32,19 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     { provide: AUTH_LOGIN_ROUTE, useValue: '/auth' },
+    provideTranslations({
+      pl: () => import('./i18n/pl.json'),
+      en: () => import('./i18n/en.json'),
+    }),
+    // Czyści zależne od języka tabele IndexedDB po zmianie języka.
+    {
+      provide: LANGUAGE_CHANGE_CLEANUP,
+      multi: true,
+      useFactory: () => {
+        const db = inject(AppDatabase);
+        return () => db.clearLocalizedCache();
+      }
+    },
     // Czyści dane offline oraz stan w pamięci poprzedniego użytkownika przy wylogowaniu.
     {
       provide: LOGOUT_CLEANUP,
@@ -69,7 +85,10 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(async () => {
       const injector = inject(EnvironmentInjector);
       const config = inject(APP_CONFIG);
-      await loadAppConfig(config);
+      await Promise.all([
+        loadAppConfig(config),
+        injector.get(TranslationService).init(),
+      ]);
 
       injector.get(ThemeService);
       injector.get(ProfilePreferencesService);

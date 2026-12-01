@@ -23,11 +23,11 @@
       [class.bg-app-surface/90]="(item().expiryDays ?? 0) > 3" [class.text-app-text]="(item().expiryDays ?? 0) > 3">
       <svg lucideClock [size]="11"></svg>
       @if ((item().expiryDays ?? 0) < 0) {
-        <span>{{ 'dashboard.expired' | t:'Po terminie' }}</span>
+        <span>{{ 'dashboard.expired' | t }}</span>
       } @else if ((item().expiryDays ?? 0) === 0) {
-        <span>{{ 'dashboard.today' | t:'Dzisiaj!' }}</span>
+        <span>{{ 'dashboard.today' | t }}</span>
       } @else {
-        <span>{{ item().expiryDays ?? 0 }} {{ 'common.days' | t:'dni' }}</span>
+        <span>{{ 'common.days' | tPlural:(item().expiryDays ?? 0) }}</span>
       }
     </div>
   </div>
@@ -39,9 +39,9 @@
       </h3>
       <span class="text-[11px] text-app-muted mt-0.5 mb-2 block">
         @switch (item().locationName) {
-        @case ('Zamrażarka') { {{ 'inventory.locFreezer' | t:'Zamrażarka' }} }
-        @case ('Spiżarnia') { {{ 'inventory.locPantry' | t:'Spiżarnia' }} }
-        @default { {{ 'inventory.locFridge' | t:'Lodówka' }} }
+        @case ('Zamrażarka') { {{ 'inventory.locFreezer' | t }} }
+        @case ('Spiżarnia') { {{ 'inventory.locPantry' | t }} }
+        @default { {{ 'inventory.locFridge' | t }} }
         }
       </span>
     </div>
@@ -54,15 +54,15 @@
       <div class="flex items-center gap-1">
         <button type="button"
           class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-none bg-app-brand/15 p-0 text-app-brand transition-all duration-200 hover:bg-app-brand hover:text-white active:scale-90 dark:bg-app-brand/25"
-          (click)="onResolve($event, 'consume')" [title]="'inventoryCard.consume' | t:'Zjedz'"
-          [attr.aria-label]="'inventoryCard.consume' | t:'Zjedz'">
+          (click)="onResolve($event, 'consume')" [title]="'inventoryCard.consume' | t"
+          [attr.aria-label]="'inventoryCard.consume' | t">
           <svg lucideUtensils [size]="13" [strokeWidth]="2.2"></svg>
         </button>
 
         <button type="button"
           class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-none bg-transparent p-0 text-rose-600/80 transition-all duration-200 hover:bg-rose-500/10 hover:text-rose-600 active:scale-90 dark:text-rose-400"
-          (click)="onResolve($event, 'waste')" [title]="'inventoryCard.waste' | t:'Wyrzuć'"
-          [attr.aria-label]="'inventoryCard.waste' | t:'Wyrzuć'">
+          (click)="onResolve($event, 'waste')" [title]="'inventoryCard.waste' | t"
+          [attr.aria-label]="'inventoryCard.waste' | t">
           <svg lucideCircleX [size]="14" [strokeWidth]="2.2"></svg>
         </button>
       </div>

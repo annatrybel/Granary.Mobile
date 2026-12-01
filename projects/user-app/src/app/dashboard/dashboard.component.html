@@ -4,10 +4,10 @@
     <header class="flex justify-between items-end flex-wrap gap-2 w-full">
       <div class="flex flex-col">
         <span class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px]">
-          {{ 'dashboard.greeting' | t:'Witaj z powrotem,' }} {{ userName() }}
+          {{ 'dashboard.greeting' | t }} {{ userName() }}
         </span>
         <h1 class="m-0 text-lg font-bold text-app-text leading-6 tracking-tight">
-          {{ 'dashboard.title' | t:'Podsumowanie Twojej kuchni' }}
+          {{ 'dashboard.title' | t }}
         </h1>
       </div>
 
@@ -15,12 +15,12 @@
         <div class="flex items-center gap-1">
           <img src="/icons/hourglass.svg" class="w-3.5 h-3.5 object-contain" alt="" />
           <span class="text-xs font-semibold text-app-text">
-            {{ 'dashboard.expiringLabel' | t:'Warto zużyć najpierw' }}
+            {{ 'dashboard.expiringLabel' | t }}
           </span>
         </div>
         <span
           class="inline-flex py-0.5 px-2 rounded-full border border-amber-500/30 bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold">
-          {{ expiringItems().length }} {{ 'dashboard.expiringCount' | t:'produkty' }}
+          {{ 'dashboard.expiringCount' | tPlural:expiringItems().length }}
         </span>
       </div>
     </header>
@@ -62,10 +62,8 @@
         } @empty {
         <div
           class="w-full bg-app-surface border border-dashed border-app-brand/40 p-4 rounded-2xl flex flex-col items-center text-center gap-0.5">
-          <span class="text-sm font-semibold text-app-text">{{ 'dashboard.allFreshTitle' | t:'Wszystko świeże! 🎉'
-            }}</span>
-          <span class="text-xs text-app-muted">{{ 'dashboard.allFreshDesc' | t:'Żaden produkt nie wygasa w najbliższym
-            czasie.' }}</span>
+          <span class="text-sm font-semibold text-app-text">{{ 'dashboard.allFreshTitle' | t }}</span>
+          <span class="text-xs text-app-muted">{{ 'dashboard.allFreshDesc' | t }}</span>
         </div>
         }
       </div>
@@ -73,12 +71,12 @@
 
     <section class="flex flex-col gap-2">
       <h2 class="m-0 text-[11px] font-bold text-app-muted uppercase tracking-[0.5px]">
-        {{ 'dashboard.stockTitle' | t:'Stan zapasów' }}
+        {{ 'dashboard.stockTitle' | t }}
       </h2>
 
       <div
         class="flex items-center rounded-2xl border border-app-border bg-app-surface shadow-2xs divide-x divide-app-border/60 overflow-hidden">
-        @for (stock of stockSections(); track stock.title) {
+        @for (stock of stockSections(); track stock.type) {
         <article
           class="flex-1 flex flex-col items-center py-2.5 px-2 hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer text-decoration-none active:scale-95 transition-all"
           [routerLink]="['/magazyn']">
@@ -86,14 +84,12 @@
           <div class="flex items-center gap-1.5 mb-0.5">
             <img [src]="stock.icon" [alt]="stock.title" class="w-3.5 h-3.5 object-contain opacity-80" />
             <span class="text-[11px] font-semibold text-app-muted">
-              {{ ('inventory.loc' + (stock.type === 'fridge' ? 'Fridge' : stock.type === 'freezer' ? 'Freezer' :
-              'Pantry')) | t:stock.title }}
+              {{ stock.title }}
             </span>
           </div>
 
           <span class="text-sm font-black text-app-text tracking-tight">
-            {{ stock.count }} <span class="text-[11px] font-medium text-app-muted">{{ 'dashboard.unitPcs' | t:'szt.'
-              }}</span>
+            {{ stock.count }} <span class="text-[11px] font-medium text-app-muted">{{ 'units.short.pcs' | t }}</span>
           </span>
         </article>
         }
@@ -102,7 +98,7 @@
 
     @if (zeroWasteStatsError()) {
     <p class="m-0 text-xs text-rose-600" role="status">
-      {{ 'dashboard.zeroWasteError' | t:'Nie udało się pobrać statystyk Zero-Waste.' }}
+      {{ 'dashboard.zeroWasteError' | t }}
     </p>
     } @else if (!isLoadingZeroWasteStats()) {
     <section
@@ -122,7 +118,7 @@
           <span class="text-sm font-black text-app-text leading-none tracking-tight">
             {{ zeroWasteStats().percentage | number:'1.0-0' }}%
           </span>
-          <span class="text-[8px] font-bold text-app-muted uppercase mt-0.5">uratowane</span>
+          <span class="text-[8px] font-bold text-app-muted uppercase mt-0.5">{{ 'dashboard.zeroWasteSaved' | t }}</span>
         </div>
       </div>
 
@@ -131,27 +127,27 @@
         <div class="flex items-center justify-between gap-1 mb-1.5">
           <div class="flex flex-col">
             <h2 class="m-0 text-xs font-bold text-app-text leading-tight">
-              {{ 'dashboard.zeroWasteTitle' | t:'Bilans Zero-Waste' }}
+              {{ 'dashboard.zeroWasteTitle' | t }}
             </h2>
             <span class="text-[10px] font-medium text-app-muted">
-              {{ 'dashboard.thisMonth' | t:'Bieżący miesiąc' }}
+              {{ 'dashboard.thisMonth' | t }}
             </span>
           </div>
 
           @if (zeroWasteStats().percentage >= 90) {
           <span
             class="px-2 py-0.5 rounded-full bg-app-brand/15 text-app-brand text-[9.5px] font-extrabold border border-app-brand/20">
-            Wzorowo! 🌿
+            {{ 'dashboard.zeroWasteBadgeGreat' | t }}
           </span>
           } @else if (zeroWasteStats().percentage >= 70) {
           <span
             class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[9.5px] font-extrabold border border-amber-500/20">
-            Dobry bilans 👍
+            {{ 'dashboard.zeroWasteBadgeGood' | t }}
           </span>
           } @else {
           <span
             class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-500 text-[9.5px] font-extrabold border border-rose-500/20">
-            Wymaga uwagi ⚠️
+            {{ 'dashboard.zeroWasteBadgeAttention' | t }}
           </span>
           }
         </div>
@@ -160,10 +156,9 @@
           <div class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-app-brand shrink-0"></span>
             <span class="text-[11px] font-bold text-app-text">
-              {{ zeroWasteStats().consumedCount }} {{ 'dashboard.unitPcs' | t:'szt.' }}
+              {{ zeroWasteStats().consumedCount }} {{ 'units.short.pcs' | t }}
             </span>
-            <span class="text-[10px] text-app-muted font-medium">{{ 'dashboard.zeroWasteConsumed' | t:'zjedzone'
-              }}</span>
+            <span class="text-[10px] text-app-muted font-medium">{{ 'dashboard.zeroWasteConsumed' | t }}</span>
           </div>
 
           <div class="h-3 w-px bg-app-border"></div>
@@ -171,10 +166,9 @@
           <div class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
             <span class="text-[11px] font-bold text-app-text">
-              {{ zeroWasteStats().wastedCount }} {{ 'dashboard.unitPcs' | t:'szt.' }}
+              {{ zeroWasteStats().wastedCount }} {{ 'units.short.pcs' | t }}
             </span>
-            <span class="text-[10px] text-app-muted font-medium">{{ 'dashboard.zeroWasteWasted' | t:'wyrzucone'
-              }}</span>
+            <span class="text-[10px] text-app-muted font-medium">{{ 'dashboard.zeroWasteWasted' | t }}</span>
           </div>
         </div>
 
@@ -187,14 +181,14 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="m-0 text-sm font-extrabold text-app-text">
-            {{ 'dashboard.cookTitle' | t:'Gotuj z wygasających produktów' }}
+            {{ 'dashboard.cookTitle' | t }}
           </h2>
           <p class="m-0 mt-0.5 text-[11px] text-app-muted">
-            {{ 'dashboard.cookSubtitle' | t:'Pomysły na wykorzystanie zapasów z lodówki' }}
+            {{ 'dashboard.cookSubtitle' | t }}
           </p>
         </div>
         <a routerLink="/przepisy" class="text-xs font-bold text-app-brand hover:underline">
-          {{ 'dashboard.seeMore' | t:'Zobacz więcej' }}
+          {{ 'dashboard.seeMore' | t }}
         </a>
       </div>
 
@@ -214,18 +208,16 @@
           <div class="flex-1 min-w-0 flex flex-col">
             @if (recipe.canBeCookedNow) {
             <span class="bg-app-brand text-white py-0.5 px-2 rounded-full text-[9.5px] font-bold mb-1 w-fit shadow-2xs">
-              {{ 'dashboard.badgeFullPantry' | t:'100% z magazynu' }}
+              {{ 'dashboard.badgeFullPantry' | t }}
             </span>
             } @else if (recipe.expiringIngredientsSaved > 0) {
             <span class="bg-amber-600 text-white py-0.5 px-2 rounded-full text-[9.5px] font-bold mb-1 w-fit shadow-2xs">
-              {{ 'dashboard.badgeSaves' | t:'Ratuje' }} {{ recipe.expiringIngredientsSaved }} {{
-              (recipe.expiringIngredientsSaved === 1 ? 'dashboard.badgeItemSingular' : 'dashboard.badgeItemPlural') |
-              t:'produkty' }}
+              {{ 'dashboard.badgeSaves' | tPlural:recipe.expiringIngredientsSaved }}
             </span>
             } @else {
             <span
               class="bg-app-surface-variant text-app-text border border-app-border/40 py-0.5 px-2 rounded-full text-[9.5px] font-bold mb-1 w-fit">
-              {{ recipe.matchPercentage }}{{ 'dashboard.badgeFromPantry' | t:'% ze spiżarni' }}
+              {{ 'dashboard.badgeFromPantry' | t:{ percent: recipe.matchPercentage } }}
             </span>
             }
 
@@ -240,7 +232,7 @@
             </div>
 
             <p class="m-0 mt-1 text-[10.5px] text-app-muted font-medium">
-              {{ recipe.prepTimeMinutes }} min • {{ recipe.servings }} {{ 'recipes.servings' | t:'porcje' }}
+              {{ recipe.prepTimeMinutes }} {{ 'common.min' | t }} • {{ 'common.servings' | tPlural:recipe.servings }}
             </p>
           </div>
 
@@ -252,10 +244,8 @@
         @if (!isLoadingRecipes()) {
         <div
           class="w-full bg-app-surface border border-dashed border-app-brand/40 p-4 rounded-2xl flex flex-col items-center text-center gap-0.5">
-          <span class="text-sm font-semibold text-app-text">{{ 'dashboard.noRecipesTitle' | t:'Brak propozycji
-            przepisów' }}</span>
-          <span class="text-xs text-app-muted">{{ 'dashboard.noRecipesDesc' | t:'Dodaj produkty do magazynu, a
-            podpowiemy, co z nich ugotować.' }}</span>
+          <span class="text-sm font-semibold text-app-text">{{ 'dashboard.noRecipesTitle' | t }}</span>
+          <span class="text-xs text-app-muted">{{ 'dashboard.noRecipesDesc' | t }}</span>
         </div>
         }
         }

@@ -38,7 +38,7 @@
   "dataGroups": [
     {
       "name": "reference-data",
-      "urls": ["/api/translations/**", "/api/catalog-products/categories"],
+      "urls": ["/api/catalog-products/categories"],
       "cacheConfig": {
         "strategy": "freshness",
         "maxSize": 100,

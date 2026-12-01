@@ -9,7 +9,7 @@ import {
 } from './services/admin-products.service';
 import { AdminSearchBarComponent } from '../shared/components/admin-search-bar/admin-search-bar.component';
 import { ProductFormModalComponent } from './components/product-form-modal/product-form-modal.component';
-import { APP_ICONS, extractApiError, ConfirmModalComponent } from '@granary/shared';
+import { APP_ICONS, TranslatePipe, PluralPipe, PrettyUnitPipe, TranslationService, extractApiError, ConfirmModalComponent } from '@granary/shared';
 import { buildPagesList, formatDisplayRange } from '../shared/utils/pagination.util';
 
 @Component({
@@ -21,6 +21,9 @@ import { buildPagesList, formatDisplayRange } from '../shared/utils/pagination.u
     AdminSearchBarComponent, 
     ProductFormModalComponent, 
     ConfirmModalComponent,
+    TranslatePipe,
+    PluralPipe,
+    PrettyUnitPipe,
     APP_ICONS
   ],
   templateUrl: './admin-products.component.html',
@@ -29,6 +32,7 @@ import { buildPagesList, formatDisplayRange } from '../shared/utils/pagination.u
 })
 export class AdminProductsComponent implements OnInit {
   private readonly productsService = inject(AdminProductsService);
+  private readonly translationService = inject(TranslationService);
 
   readonly products = signal<CatalogProductDto[]>([]);
   readonly totalCount = signal<number>(0);
@@ -48,26 +52,32 @@ export class AdminProductsComponent implements OnInit {
   readonly pageNumber = signal<number>(1);
   readonly pageSize = signal<number>(10);
 
-  readonly kpiCards = computed(() => [
-    {
-      label: 'Pozycje w katalogu',
-      val: this.totalCount(),
-      sub: 'Zgodne z aktualnymi filtrami',
-      icon: 'package',
-      iconBg: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800/40'
-    },
-    {
-      label: 'Produkty użytkowników',
-      val: this.customProductsCount(),
-      sub: 'Własne pozycje dodane przez użytkowników',
-      badge: 'Własne',
-      icon: 'clock',
-      iconBg: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-100 dark:border-amber-800/40'
-    }
-  ]);
+  readonly kpiCards = computed(() => {
+    this.translationService.currentLang();
+    return [
+      {
+        label: this.translationService.translate('admin.products.kpiCatalogLabel'),
+        val: this.totalCount(),
+        sub: this.translationService.translate('admin.products.kpiCatalogSub'),
+        icon: 'package',
+        iconBg: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800/40'
+      },
+      {
+        label: this.translationService.translate('admin.products.kpiCustomLabel'),
+        val: this.customProductsCount(),
+        sub: this.translationService.translate('admin.products.kpiCustomSub'),
+        badge: this.translationService.translate('admin.products.kpiCustomBadge'),
+        icon: 'clock',
+        iconBg: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-100 dark:border-amber-800/40'
+      }
+    ];
+  });
 
   readonly totalPages = computed(() => Math.ceil(this.totalCount() / this.pageSize()) || 1);
-  readonly displayRange = computed(() => formatDisplayRange(this.pageNumber(), this.pageSize(), this.totalCount()));
+  readonly displayRange = computed(() => {
+    this.translationService.currentLang();
+    return formatDisplayRange(this.pageNumber(), this.pageSize(), this.totalCount(), this.translationService);
+  });
   readonly pagesList = computed<(number | string)[]>(() => buildPagesList(this.pageNumber(), this.totalPages()));
 
   ngOnInit(): void {
@@ -103,7 +113,9 @@ export class AdminProductsComponent implements OnInit {
         },
         error: (err) => {
           this.isLoading.set(false);
-          this.errorMessage.set(extractApiError(err, 'Błąd pobierania bazy produktów.'));
+          this.errorMessage.set(
+            extractApiError(err, this.translationService.translate('admin.products.loadError'))
+          );
         }
       });
   }
@@ -168,7 +180,9 @@ export class AdminProductsComponent implements OnInit {
       },
       error: (err) => {
         this.productToDelete.set(null);
-        this.errorMessage.set(extractApiError(err, 'Błąd usuwania produktu.'));
+        this.errorMessage.set(
+          extractApiError(err, this.translationService.translate('admin.products.deleteError'))
+        );
       }
     });
   }

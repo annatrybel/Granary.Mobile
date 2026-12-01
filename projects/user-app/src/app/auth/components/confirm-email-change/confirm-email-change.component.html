@@ -3,35 +3,35 @@
     @if (status() === 'loading') {
       <div class="w-10 h-10 rounded-full border-4 border-app-brand border-t-transparent animate-spin"></div>
       <h1 class="m-0 text-lg font-extrabold text-app-text">
-        {{ 'emailChange.confirming' | t:'Potwierdzanie nowego adresu e-mail...' }}
+        {{ 'emailChange.confirming' | t }}
       </h1>
     } @else if (status() === 'success') {
       <div class="w-12 h-12 rounded-2xl bg-app-brand/15 text-app-brand flex items-center justify-center text-2xl">
         ✓
       </div>
       <h1 class="m-0 text-lg font-extrabold text-app-text">
-        {{ 'emailChange.successTitle' | t:'Adres e-mail został zmieniony' }}
+        {{ 'emailChange.successTitle' | t }}
       </h1>
       <p class="m-0 text-xs leading-5 text-app-muted">
-        {{ 'emailChange.successDesc' | t:'Ze względów bezpieczeństwa wylogowaliśmy stare sesje. Zaloguj się ponownie, używając nowego adresu e-mail.' }}
+        {{ 'emailChange.successDesc' | t }}
       </p>
       <a routerLink="/auth"
         class="mt-1 h-11 w-full rounded-full bg-app-brand text-white text-xs font-bold flex items-center justify-center no-underline">
-        {{ 'emailChange.goToLogin' | t:'Przejdź do logowania' }}
+        {{ 'emailChange.goToLogin' | t }}
       </a>
     } @else {
       <div class="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center text-2xl">
         !
       </div>
       <h1 class="m-0 text-lg font-extrabold text-app-text">
-        {{ 'emailChange.errorTitle' | t:'Nie udało się potwierdzić zmiany' }}
+        {{ 'emailChange.errorTitle' | t }}
       </h1>
       <p class="m-0 text-xs leading-5 text-app-muted">
         {{ errorMessage() }}
       </p>
       <a routerLink="/auth"
         class="mt-1 h-11 w-full rounded-full bg-app-surface-variant border border-app-border text-app-text text-xs font-bold flex items-center justify-center no-underline">
-        {{ 'emailChange.backToLogin' | t:'Wróć do logowania' }}
+        {{ 'emailChange.backToLogin' | t }}
       </a>
     }
   </div>

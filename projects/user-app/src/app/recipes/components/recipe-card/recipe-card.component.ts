@@ -1,13 +1,11 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RecipeMatchDto, APP_ICONS } from '@granary/shared';
-import { TranslatePipe } from '@granary/shared';
-import { MediaUrlPipe } from '@granary/shared';
+import { RecipeMatchDto, APP_ICONS, TranslatePipe, PluralPipe, MediaUrlPipe } from '@granary/shared';
 
 @Component({
   selector: 'app-recipe-card',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, MediaUrlPipe, APP_ICONS],
+  imports: [CommonModule, TranslatePipe, PluralPipe, MediaUrlPipe, APP_ICONS],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './recipe-card.component.html'
 })

@@ -6,7 +6,7 @@
         <input type="text"
           [ngModel]="searchQuery()"
           (ngModelChange)="searchQuery.set($event)"
-          [placeholder]="'inventory.searchPlaceholder' | t:'Szukaj w swoich zapasach...'"
+          [placeholder]="'inventory.searchPlaceholder' | t"
           class="w-full h-12 pl-11 pr-4 rounded-2xl bg-app-surface-variant border border-app-border text-sm font-semibold text-app-text outline-none focus:border-app-brand transition-colors box-border" />
         
         <svg lucideSearch [size]="18" class="absolute left-4 top-1/2 -translate-y-1/2 text-app-muted pointer-events-none"></svg>
@@ -21,13 +21,7 @@
         [class.border-app-brand]="selectedLocation() === loc.key" [class.shadow-xs]="selectedLocation() === loc.key"
         [class.bg-app-surface]="selectedLocation() !== loc.key" [class.text-app-text]="selectedLocation() !== loc.key"
         [class.border-app-border]="selectedLocation() !== loc.key" (click)="setLocation(loc.key)">
-
-        @switch (loc.key) {
-        @case ('all') { {{ 'inventory.locAll' | t:'Wszystko' }} }
-        @case ('Lodówka') { {{ 'inventory.locFridge' | t:'Lodówka' }} }
-        @case ('Zamrażarka') { {{ 'inventory.locFreezer' | t:'Zamrażarka' }} }
-        @case ('Spiżarnia') { {{ 'inventory.locPantry' | t:'Spiżarnia' }} }
-        }
+        {{ loc.labelKey | t }}
       </button>
       }
     </div>
@@ -40,9 +34,9 @@
       } @empty {
       <div class="col-span-2 text-center py-12 px-5 text-[13px] text-app-muted leading-relaxed">
         @if (searchQuery()) {
-          Nie znaleziono produktów pasujących do „{{ searchQuery() }}”.
+          {{ 'inventory.emptySearch' | t:{ query: searchQuery() } }}
         } @else {
-          {{ 'inventory.empty' | t:'Brak produktów w wybranej lokalizacji.' }}
+          {{ 'inventory.empty' | t }}
         }
       </div>
       }
@@ -54,7 +48,8 @@
     <button type="button"
       (click)="isCatalogSheetOpen.set(true)"
       class="pointer-events-auto w-14 h-14 rounded-full bg-app-brand hover:brightness-110 active:scale-90 text-white shadow-lg flex items-center justify-center cursor-pointer transition-all border-none shadow-[0_4px_16px_rgba(83,101,0,0.35)]"
-      [title]="'inventory.addFromCatalog' | t:'Dodaj z katalogu'">
+      [title]="'inventory.addFromCatalog' | t"
+      [attr.aria-label]="'inventory.addFromCatalog' | t">
       <svg lucidePlus [size]="28" class="text-white"></svg>
     </button>
   </div>
@@ -75,10 +70,10 @@
   @if (productToDelete(); as item) {
     <div class="relative z-[100]">
       <app-confirm-modal
-        [title]="'confirmModal.title' | t:'Usunąć produkt?'"
-        [message]="('confirmModal.descPrefix' | t:'Czy na pewno chcesz usunąć') + ' „' + item.name + '” ' + ('inventory.deleteContext' | t:'ze spiżarni') + '?'"
-        [confirmText]="'confirmModal.confirm' | t:'Usuń'"
-        [cancelText]="'confirmModal.cancel' | t:'Anuluj'"
+        [title]="'confirmModal.title' | t"
+        [message]="'inventory.confirmDeleteMessage' | t:{ name: item.name }"
+        [confirmText]="'confirmModal.confirm' | t"
+        [cancelText]="'confirmModal.cancel' | t"
         [isDestructive]="true"
         (cancel)="cancelDelete()"
         (confirm)="confirmDelete()" />

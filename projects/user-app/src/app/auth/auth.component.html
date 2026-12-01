@@ -8,10 +8,10 @@
         <svg lucideRefrigerator [size]="28" class="text-app-brand"></svg>
       </div>
       <h1 class="text-2xl font-extrabold text-app-text tracking-tight text-center mt-3">
-        {{ 'auth.title' | t:'Witaj w Smart Pantry' }}
+        {{ 'auth.title' | t }}
       </h1>
       <p class="text-xs text-app-muted font-medium text-center mt-1">
-        {{ 'auth.subtitle' | t:'Twoja domowa spiżarnia i kuchnia w pełnej harmonii' }}
+        {{ 'auth.subtitle' | t }}
       </p>
     </header>
 
@@ -26,7 +26,7 @@
         [class.shadow-xs]="mode() === 'login'"
         [class.text-app-muted]="mode() !== 'login'"
         class="flex-1 py-2 rounded-full text-xs text-center transition-all cursor-pointer border-none outline-none">
-        {{ 'auth.tabLogin' | t:'Zaloguj się' }}
+        {{ 'auth.tabLogin' | t }}
       </button>
       
       <button 
@@ -38,7 +38,7 @@
         [class.shadow-xs]="mode() === 'register'"
         [class.text-app-muted]="mode() !== 'register'"
         class="flex-1 py-2 rounded-full text-xs text-center transition-all cursor-pointer border-none outline-none">
-        {{ 'auth.tabRegister' | t:'Utwórz konto' }}
+        {{ 'auth.tabRegister' | t }}
       </button>
     </div>
 
@@ -56,16 +56,16 @@
         <div class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-medium flex flex-col gap-2 animate-in fade-in">
           <div class="flex items-center gap-2 font-bold text-sm">
             <svg lucideCircleCheck [size]="18" class="text-emerald-600 shrink-0"></svg>
-            <span>Sprawdź swoją skrzynkę e-mail!</span>
+            <span>{{ 'auth.registrationSuccessTitle' | t }}</span>
           </div>
           <p class="m-0 leading-relaxed text-slate-600 dark:text-slate-300">
-            Wysłaliśmy na Twój adres e-mail link do utworzenia hasła i aktywacji konta.
+            {{ 'auth.registrationSuccessDesc' | t }}
           </p>
           <button 
             type="button" 
             (click)="setMode('login')" 
             class="mt-2 text-app-brand font-bold underline cursor-pointer bg-transparent border-none text-left p-0 text-xs">
-            Przejdź do logowania
+            {{ 'auth.goToLogin' | t }}
           </button>
         </div>
       } @else {
@@ -76,14 +76,14 @@
             <div class="flex flex-col gap-1.5">
               <label class="text-xs font-bold text-app-text flex items-center gap-1.5">
                 <svg lucideUser [size]="15" class="text-app-brand"></svg>
-                {{ 'auth.identifierLabel' | t:'E-mail lub nazwa użytkownika' }}
+                {{ 'auth.identifierLabel' | t }}
               </label>
               <div class="h-[52px] bg-app-surface-variant border border-app-border rounded-2xl px-4 flex items-center focus-within:border-app-brand transition-colors">
                 <input 
                   type="text" 
                   [value]="identifier()" 
                   (input)="identifier.set($any($event.target).value)"
-                  placeholder="np. anna_k lub anna@email.com" 
+                  [placeholder]="'auth.identifierPlaceholder' | t" 
                   class="w-full bg-transparent border-none text-sm text-app-text placeholder:text-app-muted font-medium outline-none" 
                   required
                 />
@@ -93,21 +93,21 @@
             <div class="flex flex-col gap-1.5">
               <label class="text-xs font-bold text-app-text flex items-center gap-1.5">
                 <svg lucideLock [size]="15" class="text-app-brand"></svg>
-                {{ 'auth.passwordLabel' | t:'Hasło' }}
+                {{ 'auth.passwordLabel' | t }}
               </label>
               <div class="h-[52px] bg-app-surface-variant border border-app-border rounded-2xl px-4 flex items-center justify-between focus-within:border-app-brand transition-colors">
                 <input 
                   [type]="showPassword() ? 'text' : 'password'" 
                   [value]="password()" 
                   (input)="password.set($any($event.target).value)"
-                  [placeholder]="'auth.passwordPlaceholder' | t:'Wpisz swoje hasło'" 
+                  [placeholder]="'auth.passwordPlaceholder' | t" 
                   class="w-full bg-transparent border-none text-sm text-app-text placeholder:text-app-muted font-medium outline-none pr-2" 
                   required
                 />
                 <button 
                   type="button" 
                   (click)="togglePasswordVisibility()"
-                  aria-label="Pokaż lub ukryj hasło" 
+                  [attr.aria-label]="'auth.togglePasswordAria' | t" 
                   class="text-app-muted hover:text-app-text p-1 flex items-center justify-center transition-colors cursor-pointer border-none bg-transparent">
                   @if (showPassword()) {
                     <svg lucideEyeOff [size]="16"></svg>
@@ -121,7 +121,7 @@
             <!-- Opcje logowania -->
             <div class="flex items-center justify-end pt-0.5">
               <button type="button" (click)="openForgotPassword()" class="text-xs font-bold text-app-brand hover:underline cursor-pointer bg-transparent border-none p-0">
-                {{ 'auth.forgotPassword' | t:'Nie pamiętasz hasła?' }}
+                {{ 'auth.forgotPassword' | t }}
               </button>
             </div>
           }
@@ -130,20 +130,20 @@
             <div class="flex flex-col gap-1.5 animate-in fade-in duration-200">
               <label class="text-xs font-bold text-app-text flex items-center gap-1.5">
                 <svg lucideMail [size]="15" class="text-app-brand"></svg>
-                {{ 'auth.emailLabel' | t:'Adres e-mail' }}
+                {{ 'auth.emailLabel' | t }}
               </label>
               <div class="h-[52px] bg-app-surface-variant border border-app-border rounded-2xl px-4 flex items-center focus-within:border-app-brand transition-colors">
                 <input 
                   type="email" 
                   [value]="email()" 
                   (input)="email.set($any($event.target).value)"
-                  placeholder="np. anna.kowalska@email.com" 
+                  [placeholder]="'auth.emailPlaceholder' | t" 
                   class="w-full bg-transparent border-none text-sm text-app-text placeholder:text-app-muted font-medium outline-none" 
                   required
                 />
               </div>
               <p class="m-0 mt-1 text-[11px] text-app-muted leading-relaxed">
-                Na podany adres wyślemy jednorazowy link do ustawienia hasła i aktywacji spiżarni.
+                {{ 'auth.registerHint' | t }}
               </p>
             </div>
           }
@@ -157,21 +157,21 @@
             @if (!isLoading()) {
               @if (mode() === 'login') {
                 <svg lucideLogIn [size]="16"></svg>
-                <span>{{ 'auth.btnLoginSubmit' | t:'Zaloguj się do spiżarni' }}</span>
+                <span>{{ 'auth.btnLoginSubmit' | t }}</span>
               } @else {
                 <svg lucideMail [size]="16"></svg>
-                <span>{{ 'auth.btnRegisterSubmit' | t:'Wyślij link aktywacyjny' }}</span>
+                <span>{{ 'auth.btnRegisterSubmit' | t }}</span>
               }
             } @else {
               <span class="inline-block animate-spin border-2 border-white border-t-transparent rounded-full w-4 h-4"></span>
-              <span>{{ 'auth.processing' | t:'Przetwarzanie...' }}</span>
+              <span>{{ 'auth.processing' | t }}</span>
             }
           </button>
         </form>
 
         <div class="flex items-center gap-3 my-1">
           <div class="h-px bg-app-border flex-1"></div>
-          <span class="text-[11px] font-medium text-app-muted uppercase tracking-wider">{{ 'auth.orContinueWith' | t:'lub kontynuuj przez' }}</span>
+          <span class="text-[11px] font-medium text-app-muted uppercase tracking-wider">{{ 'auth.orContinueWith' | t }}</span>
           <div class="h-px bg-app-border flex-1"></div>
         </div>
 
@@ -181,7 +181,7 @@
           (click)="loginWithGoogle()"
           class="w-full h-12 bg-app-surface-variant hover:brightness-105 border border-app-border rounded-2xl flex items-center justify-center gap-2.5 text-xs font-bold text-app-text active:scale-[0.98] shadow-2xs transition-all cursor-pointer">
           <span class="font-extrabold text-app-brand text-sm leading-none">G</span>
-          <span>{{ 'auth.google' | t:'Kontynuuj z kontem Google' }}</span>
+          <span>{{ 'auth.google' | t }}</span>
         </button>
 
       }
@@ -191,8 +191,8 @@
     <!-- 4. STOPKA -->
     <footer class="text-center pt-1 pb-2">
       <p class="text-center text-[11px] text-app-muted font-medium leading-relaxed max-w-xs mx-auto m-0">
-        {{ 'auth.footerText' | t:'Logując się, zyskujesz bezpieczny dostęp do swojego konta domowego. Przeczytaj naszą' }} 
-        <a routerLink="/polityka-prywatnosci" class="text-app-brand underline font-bold">{{ 'auth.privacyPolicy' | t:'Politykę prywatności' }}</a>.
+        {{ 'auth.footerText' | t }} 
+        <a routerLink="/polityka-prywatnosci" class="text-app-brand underline font-bold">{{ 'auth.privacyPolicy' | t }}</a>.
       </p>
     </footer>
 

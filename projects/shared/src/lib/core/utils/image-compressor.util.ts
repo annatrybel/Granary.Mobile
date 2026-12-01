@@ -1,10 +1,18 @@
 import imageCompression from 'browser-image-compression';
 
-export function validateImageFile(file: File, maxFileSizeBytes: number): string | null {
-  if (!file.type.startsWith('image/')) return 'Wybierz plik graficzny.';
+export type ImageValidationError =
+  | { readonly kind: 'invalidType' }
+  | { readonly kind: 'tooLarge'; readonly maxMb: number };
+
+export function validateImageFile(
+  file: File,
+  maxFileSizeBytes: number
+): ImageValidationError | null {
+  if (!file.type.startsWith('image/')) {
+    return { kind: 'invalidType' };
+  }
   if (file.size > maxFileSizeBytes) {
-    const maxSizeInMegabytes = maxFileSizeBytes / (1024 * 1024);
-    return `Plik jest za duży (maksymalnie ${maxSizeInMegabytes} MB).`;
+    return { kind: 'tooLarge', maxMb: maxFileSizeBytes / (1024 * 1024) };
   }
   return null;
 }

@@ -2,18 +2,19 @@ import { Component, ChangeDetectionStrategy, inject, signal, ChangeDetectorRef }
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AuthService, extractApiError } from '@granary/shared';
+import { AuthService, TranslatePipe, TranslationService, extractApiError } from '@granary/shared';
 
 @Component({
   selector: 'app-admin-login',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-login.component.html'
 })
 export class AdminLoginComponent {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly translationService = inject(TranslationService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   readonly identifier = signal<string>('');
@@ -63,7 +64,9 @@ export class AdminLoginComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.isResetLoading.set(false);
-        this.resetError.set(extractApiError(err, 'Nie udało się wysłać linku do resetowania hasła.'));
+        this.resetError.set(
+          extractApiError(err, this.translationService.translate('admin.login.resetErrorFallback'))
+        );
         this.cdr.markForCheck();
       }
     });
@@ -85,7 +88,10 @@ export class AdminLoginComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
-        const msg = extractApiError(err, 'Brak uprawnień lub błędne dane logowania.');
+        const msg = extractApiError(
+          err,
+          this.translationService.translate('admin.login.loginErrorFallback')
+        );
         this.errorMessage.set(msg);
         this.cdr.markForCheck();
       }

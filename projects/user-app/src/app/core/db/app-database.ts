@@ -157,4 +157,12 @@ export class AppDatabase extends Dexie {
     if (entities.length === 0) return this.syncQueue.count();
     return this.syncQueue.where('entity').anyOf(entities).count();
   }
+
+  async clearLocalizedCache(): Promise<void> {
+    await this.transaction('rw', this.recipes, this.recipeDetails, this.suggestedRecipes, async () => {
+      await this.recipes.clear();
+      await this.recipeDetails.clear();
+      await this.suggestedRecipes.clear();
+    });
+  }
 }

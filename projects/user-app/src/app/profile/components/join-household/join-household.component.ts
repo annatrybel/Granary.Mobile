@@ -17,11 +17,11 @@ import { AuthService, APP_ICONS, TranslatePipe } from '@granary/shared';
 
         <div class="flex flex-col gap-1.5">
           <h1 class="text-2xl font-black tracking-tight text-app-text m-0">
-            {{ 'householdJoin.title' | t:'Wspólna spiżarnia' }}
+            {{ 'householdJoin.title' | t }}
           </h1>
 
           <p class="text-xs text-app-muted font-medium m-0 max-w-xs leading-relaxed">
-            {{ 'householdJoin.unavailable' | t:'Funkcja współdzielonej spiżarni jest obecnie w przygotowaniu i będzie dostępna wkrótce.' }}
+            {{ 'householdJoin.unavailable' | t }}
           </p>
         </div>
 
@@ -31,7 +31,7 @@ import { AuthService, APP_ICONS, TranslatePipe } from '@granary/shared';
               type="button"
               (click)="goHome()"
               class="w-full h-12 bg-app-brand hover:brightness-110 active:scale-[0.98] text-white font-bold text-sm rounded-full shadow-md flex items-center justify-center gap-2 border-none cursor-pointer transition-all">
-              <span>{{ 'householdJoin.backToDashboard' | t:'Wróć do mojego pulpitu' }}</span>
+              <span>{{ 'householdJoin.backToDashboard' | t }}</span>
             </button>
           } @else {
             <button
@@ -39,7 +39,7 @@ import { AuthService, APP_ICONS, TranslatePipe } from '@granary/shared';
               (click)="goToAuth()"
               class="w-full h-12 bg-app-brand hover:brightness-110 active:scale-[0.98] text-white font-bold text-sm rounded-full shadow-md flex items-center justify-center gap-2 border-none cursor-pointer transition-all">
               <svg lucideLogIn [size]="16"></svg>
-              <span>{{ 'auth.login' | t:'Zaloguj się' }}</span>
+              <span>{{ 'auth.login' | t }}</span>
             </button>
           }
         </div>

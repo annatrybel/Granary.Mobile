@@ -6,11 +6,11 @@
     <div class="w-12 h-1 bg-app-border rounded-full mb-3 shrink-0"></div>
     <div class="w-full flex items-center justify-between">
       <h2 class="text-xl font-bold text-app-text m-0">
-        {{ 'productDetail.title' | t:'Szczegóły produktu' }}
+        {{ 'productDetail.title' | t }}
       </h2>
       <button type="button"
         class="w-8 h-8 rounded-full bg-app-surface-variant hover:bg-app-border text-app-muted hover:text-app-text flex items-center justify-center border-none cursor-pointer active:scale-95 transition-all"
-        (click)="sheet.requestClose()" [attr.aria-label]="'common.close' | t:'Zamknij'">
+        (click)="sheet.requestClose()" [attr.aria-label]="'common.close' | t">
         ✕
       </button>
     </div>
@@ -31,7 +31,8 @@
         @if (isCustomProduct && hasDisplayedImage() && !showImageActions()) {
         <button type="button" (click)="removeImage()"
           class="absolute top-2 right-2 bg-black/65 hover:bg-black/80 border-none rounded-full w-8 h-8 flex items-center justify-center cursor-pointer active:scale-90 text-white transition-all shadow-xs"
-          [title]="'productDetail.changePhoto' | t:'Zmień zdjęcie'">
+          [title]="'productDetail.changePhoto' | t"
+          [attr.aria-label]="'productDetail.changePhoto' | t">
           <svg lucideX [size]="14"></svg>
         </button>
         }
@@ -43,10 +44,10 @@
         @if (isGeneratingImage()) {
         <span
           class="inline-block animate-spin border-2 border-app-brand border-t-transparent rounded-full w-4 h-4"></span>
-        <span>{{ 'productDetail.generatingAi' | t:'Generuję zdjęcie produktu przez AI...' }}</span>
+        <span>{{ 'productDetail.generatingAi' | t }}</span>
         } @else {
         <svg lucideSparkles [size]="15"></svg>
-        <span>{{ 'productDetail.generateAiBtn' | t:'Wygeneruj zdjęcie produktu przez AI' }}</span>
+        <span>{{ 'productDetail.generateAiBtn' | t }}</span>
         }
       </button>
       }
@@ -55,7 +56,7 @@
       <label
         class="text-[11px] font-semibold text-app-muted flex items-center gap-1.5 p-1 cursor-pointer hover:text-app-text transition-colors">
         <svg lucideImage [size]="14"></svg>
-        <span>{{ 'productDetail.uploadPhoto' | t:'lub wgraj własne zdjęcie z telefonu' }}</span>
+        <span>{{ 'productDetail.uploadPhoto' | t }}</span>
         <input type="file" accept="image/*" class="hidden" (change)="onImageFileChange($event)" />
       </label>
       }
@@ -63,11 +64,11 @@
       <div class="flex items-center justify-between w-full px-1 pt-1">
         <span class="font-bold text-app-text text-base truncate">{{ isCustomProduct ? (detailName() || product().name) : product().name }}</span>
         <span class="text-xs text-app-muted font-medium shrink-0 ml-2">
-          {{ 'productDetail.locationPrefix' | t:'Lokalizacja:' }}
+          {{ 'productDetail.locationPrefix' | t }}
           @switch (detailLocation()) {
-          @case ('Zamrażarka') { {{ 'inventory.locFreezer' | t:'Zamrażarka' }} }
-          @case ('Spiżarnia') { {{ 'inventory.locPantry' | t:'Spiżarnia' }} }
-          @default { {{ 'inventory.locFridge' | t:'Lodówka' }} }
+          @case ('Zamrażarka') { {{ 'inventory.locFreezer' | t }} }
+          @case ('Spiżarnia') { {{ 'inventory.locPantry' | t }} }
+          @default { {{ 'inventory.locFridge' | t }} }
           }
         </span>
       </div>
@@ -77,7 +78,7 @@
     <!-- Wybór miejsca przechowywania -->
     <div class="flex flex-col gap-2">
       <label class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px]">
-        {{ 'productDetail.storageLocation' | t:'Miejsce przechowywania' }}
+        {{ 'productDetail.storageLocation' | t }}
       </label>
       <div class="grid grid-cols-3 gap-2">
         @for (loc of locationOptions; track loc.key) {
@@ -88,18 +89,12 @@
           [class.bg-app-surface-variant]="detailLocation() !== loc.key"
           [class.text-app-text]="detailLocation() !== loc.key" [class.border-app-border]="detailLocation() !== loc.key">
 
-          <img [src]="loc.icon" [alt]="loc.key" class="w-5 h-5 object-contain transition-all"
+          <img [src]="loc.icon" [alt]="loc.labelKey | t" class="w-5 h-5 object-contain transition-all"
             [class.brightness-0]="detailLocation() === loc.key" [class.invert]="detailLocation() === loc.key"
             [class.dark:brightness-0]="detailLocation() !== loc.key" [class.dark:invert]="detailLocation() !== loc.key"
             [class.dark:opacity-80]="detailLocation() !== loc.key" />
 
-          <span>
-            @switch (loc.key) {
-            @case ('Zamrażarka') { {{ 'inventory.locFreezer' | t:'Zamrażarka' }} }
-            @case ('Spiżarnia') { {{ 'inventory.locPantry' | t:'Spiżarnia' }} }
-            @default { {{ 'inventory.locFridge' | t:'Lodówka' }} }
-            }
-          </span>
+          <span>{{ loc.labelKey | t }}</span>
         </button>
         }
       </div>
@@ -108,19 +103,19 @@
     @if (isCustomProduct) {
     <div class="flex flex-col gap-2">
       <label class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px]">
-        {{ 'productDetail.productName' | t:'Nazwa produktu' }}
+        {{ 'productDetail.productName' | t }}
       </label>
       <div class="bg-app-surface-variant rounded-2xl flex items-center px-4 border border-app-border focus-within:border-app-brand transition-colors">
         <input type="text" [value]="detailName()" (input)="detailName.set($any($event.target).value)"
           maxlength="100"
-          [placeholder]="'productDetail.productNamePlaceholder' | t:'Wpisz nazwę produktu'"
+          [placeholder]="'productDetail.productNamePlaceholder' | t"
           class="bg-transparent border-none outline-none font-bold text-app-text text-[13px] w-full h-11 placeholder:text-app-muted/70" />
       </div>
     </div>
 
     <div class="flex flex-col gap-2">
       <label class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px]">
-        {{ 'productDetail.category' | t:'Kategoria produktu' }}
+        {{ 'productDetail.category' | t }}
       </label>
       <div class="bg-app-surface-variant rounded-2xl flex items-center px-4 border border-app-border">
         <select [value]="detailCategoryName()" (change)="detailCategoryName.set($any($event.target).value)"
@@ -136,7 +131,7 @@
     <!-- Wybór ilości -->
     <div class="flex flex-col gap-2">
       <label class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px]">
-        {{ 'productDetail.quantity' | t:'Ilość' }}
+        {{ 'productDetail.quantity' | t }}
       </label>
       <div class="flex gap-3">
         
@@ -144,7 +139,7 @@
           class="flex-1 bg-app-surface-variant rounded-2xl flex items-center justify-between p-1.5 border border-app-border focus-within:border-app-brand transition-colors">
           <button type="button" (click)="changeQuantity(-1)"
             class="w-[38px] h-[38px] rounded-xl bg-app-surface text-app-text font-bold text-base border border-app-border shadow-xs cursor-pointer active:scale-90 flex items-center justify-center shrink-0"
-            [attr.aria-label]="'productDetail.decreaseQty' | t:'Zmniejsz ilość'">
+            [attr.aria-label]="'productDetail.decreaseQty' | t">
             -
           </button>
 
@@ -161,7 +156,7 @@
 
           <button type="button" (click)="changeQuantity(1)"
             class="w-[38px] h-[38px] rounded-xl bg-app-surface text-app-text font-bold text-base border border-app-border shadow-xs cursor-pointer active:scale-90 flex items-center justify-center shrink-0"
-            [attr.aria-label]="'productDetail.increaseQty' | t:'Zwiększ ilość'">
+            [attr.aria-label]="'productDetail.increaseQty' | t">
             +
           </button>
         </div>
@@ -173,21 +168,13 @@
               class="bg-transparent border-none outline-none font-bold text-app-text text-[13px] cursor-pointer h-11">
               @for (u of allowedUnits(); track u) {
                 <option class="bg-app-surface text-app-text" [value]="u">
-                  @switch (u) {
-                    @case ('szt.') { {{ 'units.pcs' | t:'szt.' }} }
-                    @case ('g') { {{ 'units.gram' | t:'gram (g)' }} }
-                    @case ('kg') { {{ 'units.kg' | t:'kg' }} }
-                    @case ('ml') { {{ 'units.ml' | t:'mililitr (ml)' }} }
-                    @case ('l') { {{ 'units.liter' | t:'litr (l)' }} }
-                    @case ('op.') { {{ 'units.package' | t:'opakowanie' }} }
-                    @default { {{ u }} }
-                  }
+                  {{ formatUnitOption(u) }}
                 </option>
               }
             </select>
           } @else {
             <span class="font-bold text-app-text text-[13px] h-11 flex items-center select-none">
-              {{ detailUnit() }}
+              {{ formatUnitShort(detailUnit()) }}
             </span>
           }
         </div>
@@ -198,7 +185,7 @@
     <!-- Data ważności -->
     <div class="flex flex-col gap-2">
       <label class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px]">
-        {{ 'productDetail.expiryDate' | t:'Data ważności' }}
+        {{ 'productDetail.expiryDate' | t }}
       </label>
       <div
         class="bg-app-surface-variant rounded-2xl p-3 px-4 flex items-center gap-3 border border-app-border focus-within:border-app-brand">
@@ -212,7 +199,7 @@
         @for (q of quickDayOptions; track q.days) {
         <button type="button" (click)="addDaysToExpiry(q.days)"
           class="py-1.5 px-3.5 rounded-xl bg-app-surface-variant hover:bg-app-surface text-app-text text-[11px] font-bold border border-app-border cursor-pointer active:scale-95 transition-all">
-          {{ ('productDetail.' + q.key) | t:q.label }}
+          {{ q.labelKey | t }}
         </button>
         }
       </div>
@@ -221,14 +208,14 @@
     <div class="pt-2">
       <button type="button" (click)="onSave()" [disabled]="!canSave()"
         class="w-full h-12 bg-app-brand hover:brightness-110 text-white text-sm font-bold rounded-full border-none shadow-[0_4px_12px_rgba(83,101,0,0.2)] flex items-center justify-center cursor-pointer active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-        {{ 'productDetail.saveBtn' | t:'Zaktualizuj w spiżarni' }}
+        {{ 'productDetail.saveBtn' | t }}
       </button>
     </div>
 
     <button type="button" (click)="deleteProduct.emit()"
       class="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-rose-500/30 bg-transparent py-3 text-xs font-bold text-rose-600 transition-all hover:bg-rose-500/10 active:scale-[0.98] dark:text-rose-400">
       <svg lucideTrash2 [size]="15"></svg>
-      <span>{{ 'productDetail.deleteBtn' | t:'Usuń ze spiżarni' }}</span>
+      <span>{{ 'productDetail.deleteBtn' | t }}</span>
     </button>
 
   </div>

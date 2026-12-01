@@ -2,7 +2,7 @@ import { Component, signal, ChangeDetectionStrategy, inject, OnInit } from '@ang
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AuthService, APP_ICONS, AuthMode, TranslatePipe, extractApiError } from '@granary/shared';
+import { AuthService, APP_ICONS, AuthMode, TranslatePipe, TranslationService, extractApiError } from '@granary/shared';
 import { ForgotPasswordModalComponent } from './components/forgot-password-modal/forgot-password-modal.component';
 
 @Component({
@@ -16,6 +16,7 @@ export class AuthComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
+  private readonly translationService = inject(TranslationService);
 
   mode = signal<AuthMode>('login');
   showPassword = signal<boolean>(false);
@@ -80,7 +81,7 @@ export class AuthComponent implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
-          const msg = extractApiError(err, 'Błędne dane logowania lub konto nieaktywne.');
+          const msg = extractApiError(err, this.translationService.translate('auth.loginErrorFallback'));
           this.errorMessage.set(msg);
         }
       });
@@ -95,7 +96,7 @@ export class AuthComponent implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
-          const msg = extractApiError(err, 'Nie udało się wysłać linku rejestracyjnego.');
+          const msg = extractApiError(err, this.translationService.translate('auth.registerErrorFallback'));
           this.errorMessage.set(msg);
         }
       });

@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, ChangeDetectorRef, OnInit, inject, 
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AuthService, ProfileService, TranslatePipe, extractApiError } from '@granary/shared';
+import { AuthService, ProfileService, TranslatePipe, TranslationService, extractApiError } from '@granary/shared';
 
 @Component({
   selector: 'app-confirm-email-change',
@@ -16,6 +16,7 @@ export class ConfirmEmailChangeComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly profileService = inject(ProfileService);
   private readonly authService = inject(AuthService);
+  private readonly translationService = inject(TranslationService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   readonly status = signal<'loading' | 'success' | 'error'>('loading');
@@ -31,7 +32,7 @@ export class ConfirmEmailChangeComponent implements OnInit {
 
     if (!userId || !newEmail || !token) {
       this.status.set('error');
-      this.errorMessage.set('Link potwierdzający jest niekompletny lub nieprawidłowy.');
+      this.errorMessage.set(this.translationService.translate('emailChange.invalidLink'));
       this.cdr.markForCheck();
       return;
     }
@@ -44,7 +45,7 @@ export class ConfirmEmailChangeComponent implements OnInit {
       },
       error: (err: HttpErrorResponse) => {
         this.status.set('error');
-        this.errorMessage.set(extractApiError(err, 'Link potwierdzający wygasł lub jest nieprawidłowy.'));
+        this.errorMessage.set(extractApiError(err, this.translationService.translate('emailChange.expiredLink')));
         this.cdr.markForCheck();
       }
     });

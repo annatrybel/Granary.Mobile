@@ -4,12 +4,12 @@
     class="fixed top-0 inset-x-0 h-14 px-4 flex justify-between items-center border-b border-app-border bg-app-bg/90 backdrop-blur-md z-50 max-w-[480px] mx-auto transition-colors duration-200">
     <button type="button"
       class="w-10 h-10 rounded-full flex items-center justify-center border-none bg-transparent hover:bg-black/5 dark:hover:bg-white/10 active:scale-90 cursor-pointer transition-all"
-      (click)="goBack()" aria-label="Wróć">
+      (click)="goBack()" [attr.aria-label]="'common.back' | t">
       <svg lucideArrowLeft [size]="18" class="text-app-text"></svg>
     </button>
 
     <h1 class="m-0 text-app-text font-bold text-base leading-6">
-      {{ 'profile.title' | t:'Ustawienia profilu' }}
+      {{ 'profile.title' | t }}
     </h1>
 
     <div class="w-10 h-10"></div>
@@ -25,7 +25,7 @@
           class="w-full h-full rounded-full object-cover shadow-md border-[3px] border-app-surface" loading="lazy" />
         <label
           class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-app-brand hover:brightness-110 active:scale-90 shadow-md flex items-center justify-center cursor-pointer border-2 border-app-bg transition-all"
-          title="Zmień zdjęcie">
+          [title]="'profile.changePhotoTitle' | t">
           <svg lucideCamera [size]="14" class="text-white"></svg>
           <input type="file" accept="image/*" class="hidden" (change)="onAvatarFileChange($event)" />
         </label>
@@ -42,15 +42,15 @@
           <input type="text" [value]="editNameValue()" (input)="editNameValue.set($any($event.target).value)"
             (keydown.enter)="saveName()" (keydown.escape)="cancelEditName()" maxlength="30"
             class="h-9 px-3 rounded-xl border border-app-brand bg-app-surface text-app-text text-sm font-semibold focus:outline-none shadow-xs text-center"
-            placeholder="Twoja nazwa" autofocus />
+            [placeholder]="'profile.namePlaceholder' | t" autofocus />
           <button type="button" (click)="saveName()"
             class="w-9 h-9 rounded-xl bg-app-brand text-white flex items-center justify-center border-none cursor-pointer active:scale-95 shadow-xs transition-transform"
-            title="Zapisz">
+            [title]="'common.save' | t">
             <svg lucideCheck [size]="15"></svg>
           </button>
           <button type="button" (click)="cancelEditName()"
             class="w-9 h-9 rounded-xl bg-app-surface border border-app-border text-app-muted hover:text-app-text flex items-center justify-center cursor-pointer active:scale-95 transition-colors"
-            title="Anuluj">
+            [title]="'common.cancel' | t">
             <svg lucideX [size]="15"></svg>
           </button>
         </div>
@@ -59,7 +59,7 @@
           <h2 class="m-0 text-app-text text-center text-2xl font-extrabold leading-8 tracking-tight">{{ name() }}</h2>
           <button type="button" (click)="startEditName()"
             class="w-7 h-7 rounded-full flex items-center justify-center border-none bg-transparent text-app-muted hover:text-app-text hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer transition-all active:scale-90"
-            title="Edytuj nazwę">
+            [title]="'profile.editNameTitle' | t">
             <svg lucidePencil [size]="14"></svg>
           </button>
         </div>
@@ -70,7 +70,7 @@
           @if (hasPassword()) {
           <button type="button" (click)="openEmailModal()"
             class="w-6 h-6 rounded-full flex items-center justify-center border-none bg-transparent text-app-muted hover:text-app-text hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer transition-all active:scale-90"
-            [title]="'profile.editEmail' | t:'Zmień adres e-mail'">
+            [title]="'profile.editEmail' | t">
             <svg lucidePencil [size]="12"></svg>
           </button>
           }
@@ -83,7 +83,7 @@
       class="relative p-4 flex flex-col gap-3 w-full rounded-3xl border border-app-border bg-app-surface shadow-sm backdrop-blur-md transition-colors duration-200"
       [class.z-50]="isDietaryPreferenceDropdownOpen()">
       <span class="text-[10px] font-bold text-app-muted uppercase tracking-[0.5px]">
-        {{ 'profile.sectionPantry' | t:'SPIŻARNIA I DOM' }}
+        {{ 'profile.sectionPantry' | t }}
       </span>
 
       <!-- Gospodarstwo domowe -->
@@ -93,12 +93,12 @@
             <svg lucideUsers [size]="18" class="text-app-brand"></svg>
           </div>
           <span class="text-sm font-semibold text-app-text">
-            {{ 'profile.household' | t:'Gospodarstwo domowe' }}
+            {{ 'profile.household' | t }}
           </span>
         </div>
 
         <span class="px-2.5 py-0.5 rounded-full border border-app-border bg-app-bg text-app-muted text-[11px] font-bold">
-          {{ 'profile.comingSoon' | t:'Wkrótce' }}
+          {{ 'profile.comingSoon' | t }}
         </span>
       </div>
 
@@ -110,19 +110,19 @@
           </div>
           <div class="flex flex-col min-w-0">
             <span class="text-sm font-semibold text-app-text">
-              {{ 'profile.pushNotifications' | t:'Powiadomienia Push (telefon)' }}
+              {{ 'profile.pushNotifications' | t }}
             </span>
             @if (!pushService.isSupported) {
               <span class="text-[11px] text-app-muted leading-tight">
-                {{ 'profile.pushRequiresPwa' | t:'Wymaga wersji produkcyjnej (PWA)' }}
+                {{ 'profile.pushRequiresPwa' | t }}
               </span>
             } @else if (pushService.permission() === 'denied') {
               <span class="text-[11px] text-red-500 leading-tight">
-                {{ 'profile.pushPermissionDenied' | t:'Zablokowane w ustawieniach przeglądarki' }}
+                {{ 'profile.pushPermissionDenied' | t }}
               </span>
             } @else if (expiryNotifications() && !pushService.isDeviceSubscribed()) {
               <span class="text-[11px] text-app-muted leading-tight">
-                {{ 'profile.pushEnableDevice' | t:'Kliknij, aby włączyć na tym urządzeniu' }}
+                {{ 'profile.pushEnableDevice' | t }}
               </span>
             }
           </div>
@@ -143,14 +143,14 @@
         <button type="button"
           class="flex items-center justify-between w-full py-1 border-none bg-transparent text-left cursor-pointer select-none"
           (click)="toggleDietaryPreferenceDropdown($event)"
-          [attr.aria-label]="'profile.diet' | t:'Preferencje diety'"
+          [attr.aria-label]="'profile.diet' | t"
           [attr.aria-expanded]="isDietaryPreferenceDropdownOpen()">
           <span class="flex items-center gap-3">
             <span class="w-10 h-10 rounded-full bg-app-brand/15 flex items-center justify-center shrink-0">
               <svg lucideUtensils [size]="18" class="text-app-brand"></svg>
             </span>
             <span class="text-sm font-semibold text-app-text">
-              {{ 'profile.diet' | t:'Preferencje diety' }}
+              {{ 'profile.diet' | t }}
             </span>
           </span>
 
@@ -186,7 +186,7 @@
             }
           </button>
           } @empty {
-          <span class="px-3 py-2 text-xs text-app-muted">Ładowanie diet...</span>
+          <span class="px-3 py-2 text-xs text-app-muted">{{ 'profile.loadingDiets' | t }}</span>
           }
         </div>
         }
@@ -197,7 +197,7 @@
     <section
       class="p-4 flex flex-col gap-3 w-full rounded-3xl border border-app-border bg-app-surface shadow-sm backdrop-blur-md transition-colors duration-200">
       <span class="text-[10px] font-bold text-app-muted uppercase tracking-[0.5px]">
-        {{ 'profile.sectionApp' | t:'APLIKACJA' }}
+        {{ 'profile.sectionApp' | t }}
       </span>
 
       <!-- Ciemny motyw -->
@@ -207,7 +207,7 @@
             <svg lucideMoon [size]="18" class="text-app-brand"></svg>
           </div>
           <span class="text-sm font-semibold text-app-text">
-            {{ 'profile.darkMode' | t:'Ciemny motyw' }}
+            {{ 'profile.darkMode' | t }}
           </span>
         </div>
 
@@ -230,7 +230,7 @@
               <svg lucideGlobe [size]="18" class="text-app-brand"></svg>
             </div>
             <span class="text-sm font-semibold text-app-text">
-              {{ 'profile.language' | t:'Język' }}
+              {{ 'profile.language' | t }}
             </span>
           </div>
 
@@ -289,10 +289,10 @@
             </div>
             <div class="flex flex-col">
               <span class="text-sm font-semibold text-app-text">
-                {{ 'profile.installApp' | t:'Zainstaluj aplikację' }}
+                {{ 'profile.installApp' | t }}
               </span>
               <span class="text-xs text-app-muted">
-                {{ 'profile.installAppHint' | t:'Dodaj Granary do ekranu głównego' }}
+                {{ 'profile.installAppHint' | t }}
               </span>
             </div>
           </div>
@@ -303,9 +303,9 @@
         @if (isInstallHelpOpen()) {
         <p class="m-0 mt-2 ml-[52px] text-xs leading-5 text-app-muted">
           @if (pwaInstall.isIos) {
-          {{ 'profile.installAppIos' | t:'Stuknij ikonę Udostępnij w Safari, a następnie wybierz „Do ekranu początkowego”.' }}
+          {{ 'profile.installAppIos' | t }}
           } @else {
-          {{ 'profile.installAppGeneric' | t:'Otwórz menu przeglądarki i wybierz „Zainstaluj aplikację” lub „Dodaj do ekranu głównego”.' }}
+          {{ 'profile.installAppGeneric' | t }}
           }
         </p>
         }
@@ -317,7 +317,7 @@
             <svg lucideCircleCheck [size]="18" class="text-app-brand"></svg>
           </div>
           <span class="text-sm font-semibold text-app-text">
-            {{ 'profile.appInstalled' | t:'Aplikacja zainstalowana' }}
+            {{ 'profile.appInstalled' | t }}
           </span>
         </div>
       </div>
@@ -328,7 +328,7 @@
     <section
       class="p-4 flex flex-col gap-3 w-full rounded-3xl border border-app-border bg-app-surface shadow-sm backdrop-blur-md transition-colors duration-200">
       <span class="text-[10px] font-bold text-app-muted uppercase tracking-[0.5px]">
-        {{ 'profile.sectionHelp' | t:'POMOC I KONTO' }}
+        {{ 'profile.sectionHelp' | t }}
       </span>
 
       <div class="flex items-center justify-between w-full py-1 cursor-pointer" (click)="isHelpSheetOpen.set(true)">
@@ -337,7 +337,7 @@
             <svg lucideCircleQuestionMark [size]="18" class="text-app-brand"></svg>
           </div>
           <span class="text-sm font-semibold text-app-text">
-            {{ 'profile.help' | t:'Pomoc i FAQ' }}
+            {{ 'profile.help' | t }}
           </span>
         </div>
         <svg lucideChevronRight [size]="14" class="text-app-muted"></svg>
@@ -349,7 +349,7 @@
             <svg lucideLock [size]="18" class="text-app-brand"></svg>
           </div>
           <span class="text-sm font-semibold text-app-text">
-            {{ 'profile.privacy' | t:'Polityka prywatności' }}
+            {{ 'profile.privacy' | t }}
           </span>
         </div>
         <svg lucideChevronRight [size]="14" class="text-app-muted"></svg>
@@ -361,7 +361,7 @@
       class="h-12 w-full rounded-full border border-rose-200 dark:border-rose-500/20 bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-100/90 dark:hover:bg-rose-900/40 text-rose-800 dark:text-rose-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer mt-1 active:scale-[0.98] transition-all"
       (click)="openLogoutModal()">
       <svg lucideLogOut [size]="16" class="text-rose-800 dark:text-rose-200"></svg>
-      <span>{{ 'profile.logout' | t:'Wyloguj się' }}</span>
+      <span>{{ 'profile.logout' | t }}</span>
     </button>
 
   </div>
@@ -376,9 +376,9 @@
       (click)="$event.stopPropagation()">
       <div class="flex items-center justify-between">
         <h3 class="m-0 text-base font-extrabold text-app-text">
-          {{ 'profile.changeEmailTitle' | t:'Zmiana adresu e-mail' }}
+          {{ 'profile.changeEmailTitle' | t }}
         </h3>
-        <button type="button" (click)="closeEmailModal()"
+        <button type="button" (click)="closeEmailModal()" [attr.aria-label]="'common.close' | t"
           class="w-8 h-8 rounded-full bg-app-surface-variant text-app-muted hover:text-app-text border-none cursor-pointer flex items-center justify-center">
           <svg lucideX [size]="14"></svg>
         </button>
@@ -386,15 +386,15 @@
 
       @if (emailChangeSuccess()) {
       <p class="m-0 text-xs leading-5 text-app-text">
-        {{ 'profile.changeEmailSent' | t:'Wysłaliśmy link potwierdzający na nowy adres e-mail. Kliknij go w ciągu 24 godzin, aby dokończyć zmianę.' }}
+        {{ 'profile.changeEmailSent' | t }}
       </p>
       <button type="button" (click)="closeEmailModal()"
         class="h-11 w-full rounded-full bg-app-brand text-white text-xs font-bold border-none cursor-pointer">
-        {{ 'common.ok' | t:'OK' }}
+        {{ 'common.ok' | t }}
       </button>
       } @else {
       <p class="m-0 text-xs leading-5 text-app-muted">
-        {{ 'profile.changeEmailHint' | t:'Wyślemy link potwierdzający na nowy adres. Twój obecny e-mail pozostanie aktywny do momentu potwierdzenia.' }}
+        {{ 'profile.changeEmailHint' | t }}
       </p>
 
       @if (emailChangeError()) {
@@ -406,16 +406,16 @@
       <form (submit)="$event.preventDefault(); submitEmailChange()" class="flex flex-col gap-3">
         <div class="flex flex-col gap-1">
           <label class="text-[11px] font-bold text-app-muted uppercase">
-            {{ 'profile.newEmailLabel' | t:'Nowy adres e-mail' }}
+            {{ 'profile.newEmailLabel' | t }}
           </label>
           <input type="email" [value]="newEmailValue()" (input)="newEmailValue.set($any($event.target).value)"
             class="h-11 px-3.5 rounded-xl border border-app-border bg-app-surface-variant text-app-text text-sm outline-none focus:border-app-brand"
-            [placeholder]="'profile.newEmailPlaceholder' | t:'nowy@email.pl'" required />
+            [placeholder]="'profile.newEmailPlaceholder' | t" required />
         </div>
 
         <div class="flex flex-col gap-1">
           <label class="text-[11px] font-bold text-app-muted uppercase">
-            {{ 'profile.currentPasswordLabel' | t:'Aktualne hasło' }}
+            {{ 'profile.currentPasswordLabel' | t }}
           </label>
           <input type="password" [value]="currentPasswordValue()" (input)="currentPasswordValue.set($any($event.target).value)"
             class="h-11 px-3.5 rounded-xl border border-app-border bg-app-surface-variant text-app-text text-sm outline-none focus:border-app-brand"
@@ -425,14 +425,14 @@
         <div class="flex gap-2 pt-1">
           <button type="button" (click)="closeEmailModal()"
             class="flex-1 h-11 rounded-full bg-app-surface-variant border border-app-border text-app-text text-xs font-bold cursor-pointer">
-            {{ 'common.cancel' | t:'Anuluj' }}
+            {{ 'common.cancel' | t }}
           </button>
           <button type="submit" [disabled]="isSubmittingEmailChange()"
             class="flex-1 h-11 rounded-full bg-app-brand text-white text-xs font-bold border-none cursor-pointer disabled:opacity-60">
             @if (isSubmittingEmailChange()) {
-              {{ 'common.saving' | t:'Wysyłanie...' }}
+              {{ 'profile.sendingLink' | t }}
             } @else {
-              {{ 'profile.sendConfirmLink' | t:'Wyślij link' }}
+              {{ 'profile.sendConfirmLink' | t }}
             }
           </button>
         </div>
@@ -444,10 +444,10 @@
 
   @if (isLogoutModalOpen()) {
   <app-confirm-modal
-    [title]="'profile.logoutTitle' | t:'Wylogowanie'"
-    [message]="'profile.logoutMessage' | t:'Czy na pewno chcesz się wylogować ze spiżarni?'"
-    [confirmText]="'profile.logoutConfirm' | t:'Wyloguj się'"
-    [cancelText]="'common.cancel' | t:'Anuluj'"
+    [title]="'profile.logoutTitle' | t"
+    [message]="'profile.logoutMessage' | t"
+    [confirmText]="'profile.logoutConfirm' | t"
+    [cancelText]="'common.cancel' | t"
     [isDestructive]="true"
     (confirm)="performLogout()"
     (cancel)="closeLogoutModal()"

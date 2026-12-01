@@ -1,3 +1,11 @@
+export type ErrorCodeTranslator = (code: string) => string | null | undefined;
+
+let activeErrorTranslator: ErrorCodeTranslator | null = null;
+
+export function registerApiErrorTranslator(translator: ErrorCodeTranslator | null): void {
+  activeErrorTranslator = translator;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -14,20 +22,42 @@ function getValidationMessages(value: unknown): string[] {
   });
 }
 
-export function extractApiError(error: unknown, fallback: string): string {
+export function extractApiError(
+  error: unknown,
+  fallback: string,
+  translator?: ErrorCodeTranslator
+): string {
   if (!isRecord(error)) return fallback;
 
   const body = error['error'];
   if (typeof body === 'string' && body.trim()) return body;
   if (!isRecord(body)) return fallback;
 
-  const errors = getValidationMessages(body['errors']).join(' ');
+  const lookup = translator ?? activeErrorTranslator;
+  const errorType = typeof body['type'] === 'string' ? body['type'].trim() : '';
+  const validationErrors = getValidationMessages(body['errors']).join(' ');
+
+  if (errorType && errorType !== 'Validation.Failed') {
+    const localized = lookup?.(errorType);
+    if (typeof localized === 'string' && localized.trim()) {
+      return localized;
+    }
+  }
+
   const detail = body['detail'];
   const title = body['title'];
-  const isValidationError = title === 'One or more validation errors occurred.';
+  const isValidationError =
+    errorType === 'Validation.Failed' || title === 'One or more validation errors occurred.';
 
-  if (errors && (isValidationError || (typeof detail !== 'string' || !detail.trim()))) {
-    return errors;
+  if (validationErrors && (isValidationError || typeof detail !== 'string' || !detail.trim())) {
+    return validationErrors;
+  }
+
+  if (errorType === 'Validation.Failed') {
+    const localizedValidation = lookup?.(errorType);
+    if (typeof localizedValidation === 'string' && localizedValidation.trim()) {
+      return localizedValidation;
+    }
   }
 
   for (const key of ['detail', 'message']) {
@@ -35,5 +65,5 @@ export function extractApiError(error: unknown, fallback: string): string {
     if (typeof message === 'string' && message.trim()) return message;
   }
 
-  return (errors || (typeof title === 'string' && title.trim() ? title : fallback));
+  return validationErrors || (typeof title === 'string' && title.trim() ? title : fallback);
 }

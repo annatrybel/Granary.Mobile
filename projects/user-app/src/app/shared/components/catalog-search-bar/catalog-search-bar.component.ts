@@ -18,6 +18,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   CatalogProductDto,
   TranslatePipe,
+  TranslationKey,
   TranslationService,
   APP_ICONS,
 } from '@granary/shared';
@@ -37,8 +38,7 @@ export class CatalogSearchBarComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly translationService = inject(TranslationService);
 
-  placeholderKey = input<string>('search.defaultPlaceholder');
-  fallbackPlaceholder = input<string>('Szukaj lub dodaj produkt...');
+  placeholderKey = input<TranslationKey>('search.defaultPlaceholder');
   excludePantry = input<boolean>(false);
 
   selectProduct = output<CatalogProductDto>();

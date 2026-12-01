@@ -1,7 +1,6 @@
 import { Component, input, output, signal, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AuthService, APP_ICONS, SwipeToCloseDirective, extractApiError } from '@granary/shared';
-import { TranslatePipe } from '@granary/shared';
+import { AuthService, APP_ICONS, SwipeToCloseDirective, TranslatePipe, TranslationService, extractApiError } from '@granary/shared';
 
 
 @Component({
@@ -14,6 +13,7 @@ import { TranslatePipe } from '@granary/shared';
 })
 export class ForgotPasswordModalComponent implements OnInit {
   private readonly authService = inject(AuthService);
+  private readonly translationService = inject(TranslationService);
 
   initialEmail = input<string>('');
   closeModal = output<void>();
@@ -43,7 +43,7 @@ export class ForgotPasswordModalComponent implements OnInit {
       },
       error: (err) => {
         this.isLoading.set(false);
-        this.errorMessage.set(extractApiError(err, 'Nie udało się wysłać linku. Spróbuj ponownie.'));
+        this.errorMessage.set(extractApiError(err, this.translationService.translate('forgotPassword.defaultError')));
       }
     });
   }

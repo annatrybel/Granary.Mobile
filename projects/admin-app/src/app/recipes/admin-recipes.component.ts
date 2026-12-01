@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, effect, untracked, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { 
@@ -7,7 +7,7 @@ import {
   AdminRecipeKpis, 
   DietDto 
 } from './services/admin-recipes.service';
-import { ConfirmModalComponent, APP_ICONS, extractApiError } from '@granary/shared';
+import { ConfirmModalComponent, APP_ICONS, TranslatePipe, PluralPipe, TranslationService, extractApiError } from '@granary/shared';
 import { AdminSearchBarComponent } from '../shared/components/admin-search-bar/admin-search-bar.component';
 import { RecipeFormModalComponent } from './components/recipe-form-modal/recipe-form-modal.component';
 import { buildPagesList, formatDisplayRange } from '../shared/utils/pagination.util';
@@ -21,6 +21,8 @@ import { buildPagesList, formatDisplayRange } from '../shared/utils/pagination.u
     ConfirmModalComponent,
     AdminSearchBarComponent,
     RecipeFormModalComponent,
+    TranslatePipe,
+    PluralPipe,
     APP_ICONS
   ],
   templateUrl: './admin-recipes.component.html',
@@ -29,6 +31,7 @@ import { buildPagesList, formatDisplayRange } from '../shared/utils/pagination.u
 })
 export class AdminRecipesComponent implements OnInit {
   private readonly recipesService = inject(AdminRecipesService);
+  private readonly translationService = inject(TranslationService);
 
   readonly kpis = signal<AdminRecipeKpis | null>(null);
   readonly recipes = signal<AdminRecipeItem[]>([]);
@@ -48,8 +51,27 @@ export class AdminRecipesComponent implements OnInit {
   readonly pageSize = signal(10);
 
   readonly totalPages = computed(() => Math.ceil(this.totalCount() / this.pageSize()) || 1);
-  readonly displayRange = computed(() => formatDisplayRange(this.pageNumber(), this.pageSize(), this.totalCount()));
+  readonly displayRange = computed(() => {
+    this.translationService.currentLang();
+    return formatDisplayRange(this.pageNumber(), this.pageSize(), this.totalCount(), this.translationService);
+  });
   readonly pagesList = computed<(number | string)[]>(() => buildPagesList(this.pageNumber(), this.totalPages()));
+
+  private isFirstLangRun = true;
+
+  constructor() {
+    effect(() => {
+      this.translationService.currentLang();
+      untracked(() => {
+        if (this.isFirstLangRun) {
+          this.isFirstLangRun = false;
+          return;
+        }
+        this.loadDiets();
+        this.loadRecipes();
+      });
+    });
+  }
 
   ngOnInit(): void {
     this.loadDiets();
@@ -89,7 +111,9 @@ export class AdminRecipesComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.isLoading.set(false);
-        this.errorMessage.set(extractApiError(err, 'Błąd pobierania bazy dań.'));
+        this.errorMessage.set(
+          extractApiError(err, this.translationService.translate('admin.recipes.loadError'))
+        );
       }
     });
   }
@@ -159,7 +183,7 @@ export class AdminRecipesComponent implements OnInit {
         this.loadKpis();
       },
       error: (err: unknown) => {
-        alert(extractApiError(err, 'Błąd usuwania dania.'));
+        alert(extractApiError(err, this.translationService.translate('admin.recipes.deleteError')));
         this.recipeToDelete.set(null);
       }
     });

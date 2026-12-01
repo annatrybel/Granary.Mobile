@@ -19,12 +19,15 @@ import {
   TranslationService, 
   APP_ICONS, 
   TranslatePipe, 
+  PluralPipe,
   ConfirmModalComponent,
   ShoppingListItem, 
   RestockSuggestion, 
   CatalogProductDto, 
   ShoppingListDto, 
-  ShoppingItemDto 
+  ShoppingItemDto,
+  normalizeUnit,
+  toCanonicalUnit,
 } from '@granary/shared';
 import { ProductItem } from '../core/db/app-database';
 import { CatalogSearchBarComponent } from '../shared/components/catalog-search-bar/catalog-search-bar.component';
@@ -41,6 +44,7 @@ import { ShoppingItemCardComponent } from './components/shopping-item-card/shopp
     RestockSuggestionsComponent,
     ShoppingItemCardComponent,
     TranslatePipe,
+    PluralPipe,
     APP_ICONS,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,14 +74,14 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
   readonly listToDelete = signal<ShoppingListDto | null>(null);
 
   readonly suggestions = computed<RestockSuggestion[]>(() => {
+    this.translationService.currentLang();
     const products: ProductItem[] = this.pantryService.products() || [];
     const existingNames = new Set(this.items().map(i => i.name?.trim().toLowerCase()));
 
-    const expiredText = this.translationService.translate('dashboard.expired', 'Po terminie');
-    const todayText = this.translationService.translate('dashboard.today', 'Dzisiaj!');
-    const hours24Text = this.translationService.translate('dashboard.hours24', 'Zostało 24h');
-    const leftText = this.translationService.translate('dashboard.leftPrefix', 'Zostało');
-    const daysText = this.translationService.translate('common.days', 'dni');
+    const expiredText = this.translationService.translate('dashboard.expired');
+    const todayText = this.translationService.translate('dashboard.today');
+    const hours24Text = this.translationService.translate('dashboard.hours24');
+    const pantryLabel = this.translationService.translate('inventory.locPantry');
 
     return products
       .filter(p => (p.expiryDays ?? 99) <= 7 && !existingNames.has(p.name?.trim().toLowerCase()))
@@ -91,13 +95,15 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
             ? todayText
             : days === 1
               ? hours24Text
-              : `${leftText} ${days} ${daysText}`;
+              : this.translationService.plural('dashboard.daysLeft', days);
+        const unitCode = normalizeUnit(p.unit || 'pcs');
+        const unitLabel = this.translationService.tryTranslate(`units.short.${unitCode}`) ?? (p.unit || 'pcs');
         return {
           id: p.id,
           name: p.name,
-          categoryName: p.categoryName || p.category || this.translationService.translate('inventory.locPantry', 'Spiżarnia'),
-          locationName: p.locationName || this.translationService.translate('inventory.locPantry', 'Spiżarnia'),
-          quantityDesc: `${p.quantity || 1} ${p.unit || 'szt.'}`,
+          categoryName: p.categoryName || p.category || pantryLabel,
+          locationName: p.locationName || pantryLabel,
+          quantityDesc: `${p.quantity || 1} ${unitLabel}`,
           timeLeftText
         };
       });
@@ -115,7 +121,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
           return;
         }
         const cur = this.currentList();
-        cur ? this.loadListDetails(cur.id) : this.loadLists();
+        this.loadLists(cur?.id);
       });
     });
 
@@ -175,7 +181,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
             this.loadListDetails(target.id);
           }
         } else {
-          const defaultName = this.translationService.translate('shopping.defaultListName', 'Główna lista');
+          const defaultName = this.translationService.translate('shopping.defaultListName');
           this.shoppingService.createList({ name: defaultName }).subscribe(newList => {
             this.userLists.set([newList]);
             this.loadListDetails(newList.id);
@@ -199,13 +205,15 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
 
   private applyList(dto: ShoppingListDto): void {
     this.currentList.set(dto);
+    const defaultProductName = this.translationService.translate('shopping.defaultProductName');
+    const defaultCategory = this.translationService.translate('common.other');
     this.items.set((dto.items || []).map((i: ShoppingItemDto) => ({
       id: i.id,
       productId: i.productId || null,
-      name: i.productName || i.name || 'Produkt',
-      categoryName: i.categoryName || i.category || 'Inne',
+      name: i.productName || i.name || defaultProductName,
+      categoryName: i.categoryName || i.category || defaultCategory,
       quantity: Number(i.quantity) || 1,
-      unit: i.unit || 'szt.',
+      unit: toCanonicalUnit(i.unit),
       isChecked: !!i.isBought
     })));
   }
@@ -216,18 +224,19 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     }
   }
 
-  private addItemToCurrentList(name: string, category: string, quantity = 1, unit = 'szt.', productId?: string | null): void {
+  private addItemToCurrentList(name: string, category: string, quantity = 1, unit = 'pcs', productId?: string | null): void {
     const list = this.currentList();
     const trimmed = name.trim();
     if (!list || !trimmed) return;
 
+    const canonicalUnit = toCanonicalUnit(unit);
     this.shoppingService.addItem(list.id, {
       productId: productId || undefined,
       customName: productId ? undefined : trimmed,
       productName: trimmed,
       categoryName: category,
       quantity,
-      unit
+      unit: canonicalUnit
     }).subscribe({
       next: created => {
         const added: ShoppingListItem = {
@@ -236,7 +245,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
           name: created.productName || created.name || trimmed,
           categoryName: created.categoryName || category,
           quantity: Number(created.quantity) || quantity,
-          unit: created.unit || unit,
+          unit: toCanonicalUnit(created.unit || canonicalUnit),
           isChecked: !!created.isBought
         };
         this.items.update(curr => [added, ...curr.filter(item => item.id !== added.id)]);
@@ -246,15 +255,21 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
   }
 
   onAddCatalog(prod: CatalogProductDto): void {
-    this.addItemToCurrentList(prod.name, prod.categoryName || prod.category || 'Inne', 1, prod.defaultUnit || 'szt.', prod.id);
+    this.addItemToCurrentList(
+      prod.name,
+      prod.categoryName || prod.category || this.translationService.translate('common.other'),
+      1,
+      toCanonicalUnit(prod.defaultUnit),
+      prod.id
+    );
   }
 
   onAddCustom(name: string): void {
-    this.addItemToCurrentList(name, 'Własne');
+    this.addItemToCurrentList(name, this.translationService.translate('shopping.customCategory'));
   }
 
   onAddSuggestion(sug: RestockSuggestion): void {
-    this.addItemToCurrentList(sug.name, sug.categoryName, 1, 'szt.');
+    this.addItemToCurrentList(sug.name, sug.categoryName, 1, 'pcs');
   }
 
   onToggleCheck(id: string): void {
@@ -315,21 +330,21 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
 
     const itemsToShare = this.items().filter(item => !item.isChecked);
     if (itemsToShare.length === 0) {
-      alert(this.translationService.translate('shopping.nothingToShare', 'Brak pozycji do kupienia na tej liście!'));
+      alert(this.translationService.translate('shopping.nothingToShare'));
       return;
     }
 
-    const header = this.translationService
-      .translate('shopping.shareMessageHeader', '🛒 Lista zakupów: {listName}')
-      .replace('{listName}', list.name);
-    const summary = this.translationService
-      .translate('shopping.shareMessageSummary', 'Łącznie do kupienia: {count}')
-      .replace('{count}', String(itemsToShare.length));
+    const header = this.translationService.translate('shopping.shareMessageHeader', { listName: list.name });
+    const summary = this.translationService.translate('shopping.shareMessageSummary', { count: itemsToShare.length });
 
     const formattedText = [
       header,
       '',
-      ...itemsToShare.map(item => `• ${item.name} (${item.quantity} ${item.unit})`),
+      ...itemsToShare.map(item => {
+        const code = normalizeUnit(item.unit);
+        const unitLabel = this.translationService.tryTranslate(`units.short.${code}`) ?? item.unit;
+        return `• ${item.name} (${item.quantity} ${unitLabel})`;
+      }),
       '',
       summary
     ].join('\n');
@@ -339,16 +354,16 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
         await navigator.share({ title: list.name, text: formattedText });
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
-        alert(this.translationService.translate('shopping.shareError', 'Nie udało się udostępnić listy. Spróbuj ponownie.'));
+        alert(this.translationService.translate('shopping.shareError'));
       }
       return;
     }
 
     try {
       await navigator.clipboard.writeText(formattedText);
-      alert(this.translationService.translate('shopping.copiedToClipboard', 'Skopiowano listę do schowka! Możesz wkleić ją w SMS lub WhatsApp.'));
+      alert(this.translationService.translate('shopping.copiedToClipboard'));
     } catch {
-      alert(this.translationService.translate('shopping.copyError', 'Nie udało się skopiować listy do schowka.'));
+      alert(this.translationService.translate('shopping.copyError'));
     }
   }
 

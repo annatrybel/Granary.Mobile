@@ -19,6 +19,8 @@ import {
   AuthService,
   RecipeMatchDto,
   TranslatePipe,
+  PluralPipe,
+  TranslationKey,
   TranslationService,
   APP_ICONS,
   MediaUrlPipe,
@@ -38,15 +40,15 @@ const STORAGE_ICONS: Record<StorageKind, string> = {
   freezer: '/icons/freezer.svg'
 };
 
-const STORAGE_LABELS: Record<StorageKind, { key: string; fallback: string }> = {
-  fridge: { key: 'inventory.locFridge', fallback: 'Lodówka' },
-  pantry: { key: 'inventory.locPantry', fallback: 'Spiżarnia' },
-  freezer: { key: 'inventory.locFreezer', fallback: 'Zamrażarka' }
+const STORAGE_LABELS: Record<StorageKind, TranslationKey> = {
+  fridge: 'inventory.locFridge',
+  pantry: 'inventory.locPantry',
+  freezer: 'inventory.locFreezer'
 };
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, TranslatePipe, APP_ICONS, DecimalPipe, MediaUrlPipe],
+  imports: [RouterLink, TranslatePipe, PluralPipe, APP_ICONS, DecimalPipe, MediaUrlPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.component.html'
 })
@@ -62,7 +64,7 @@ export class DashboardComponent {
   readonly userName = computed(() => {
     const user = this.authService.currentUser();
     const name = user?.name || user?.userName || (user?.email ? user.email.split('@')[0] : '');
-    return name ? name.toUpperCase() : this.translationService.translate('dashboard.defaultUser', 'W KUCHNI');
+    return name ? name.toUpperCase() : this.translationService.translate('dashboard.defaultUser');
   });
 
   readonly recipes = signal<RecipeMatchDto[]>([]);
@@ -174,19 +176,16 @@ export class DashboardComponent {
   }
 
   private storageLabel(kind: StorageKind): string {
-    const { key, fallback } = STORAGE_LABELS[kind];
-    return this.translationService.translate(key, fallback);
+    return this.translationService.translate(STORAGE_LABELS[kind]);
   }
 
   private formatTimeLeft(days: number): string {
-    if (days < 0) return this.translationService.translate('dashboard.expired', 'Po terminie');
-    if (days === 0) return this.translationService.translate('dashboard.today', 'Dzisiaj!');
-    if (days === 1) return this.translationService.translate('dashboard.hours24', 'Zostało 24h');
-    if (days === 2) return this.translationService.translate('dashboard.hours48', 'Zostało 48h');
+    if (days < 0) return this.translationService.translate('dashboard.expired');
+    if (days === 0) return this.translationService.translate('dashboard.today');
+    if (days === 1) return this.translationService.translate('dashboard.hours24');
+    if (days === 2) return this.translationService.translate('dashboard.hours48');
 
-    const daysLabel = this.translationService.translate('common.days', 'dni');
-    const leftLabel = this.translationService.translate('dashboard.leftPrefix', 'Zostało');
-    return `${leftLabel} ${days} ${daysLabel}`;
+    return this.translationService.plural('dashboard.daysLeft', days);
   }
 
   onProductImageError(event: Event, fallbackImageUrl?: string | null): void {

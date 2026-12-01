@@ -99,20 +99,19 @@ export class ProfileComponent implements OnInit {
 
   readonly selectedDietLabel = computed(() => {
     const currentId = this.selectedDietId();
-    if (!currentId) return 'Standard';
+    const fallback = this.translationService.translate('diet.standard');
+    if (!currentId) return fallback;
     const found = this.diets().find(d => d.id === currentId);
-    return found ? found.name : 'Standard';
+    return found ? found.name : fallback;
   });
 
   readonly fallbackAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' fill='%23FAF9F5' viewBox='0 0 24 24'><rect width='24' height='24' fill='%23FAF9F5'/><circle cx='12' cy='8' r='4' fill='%23D4D4D4'/><path d='M4 20c0-4 4-6 8-6s8 2 8 6' fill='%23D4D4D4'/></svg>";
 
   constructor() {
     effect(() => {
-      const currentLang = this.translationService.currentLang();
-      this.translationService.dictionary();
-      
+      this.translationService.currentLang();
       untracked(() => {
-        this.loadDiets(currentLang);
+        this.loadDiets();
       });
       this.cdr.markForCheck();
     });
@@ -137,12 +136,11 @@ export class ProfileComponent implements OnInit {
       this.isLoading.set(false);
     }
 
-    this.loadDiets(this.translationService.currentLang() || 'pl');
     this.loadUserProfile();
   }
 
-  loadDiets(lang = 'pl'): void {
-    this.recipeService.getDiets(lang).subscribe({
+  loadDiets(): void {
+    this.recipeService.getDiets().subscribe({
       next: (diets) => {
         this.diets.set(diets || []);
         this.cdr.markForCheck();
@@ -155,7 +153,10 @@ export class ProfileComponent implements OnInit {
     this.profilePreferencesService.getProfile().subscribe({
       next: (data: UserProfileDto) => {
         if (data) {
-          const resolvedName = data.name || data.userName || (data.email ? data.email.split('@')[0] : 'Użytkownik');
+          const resolvedName =
+            data.name ||
+            data.userName ||
+            (data.email ? data.email.split('@')[0] : this.translationService.translate('profile.defaultUser'));
           this.name.set(resolvedName);
           this.email.set(data.email || '');
           this.hasPassword.set(!!data.hasPassword);
@@ -176,7 +177,7 @@ export class ProfileComponent implements OnInit {
         this.cdr.markForCheck();
       },
       error: () => {
-        if (!this.name()) this.name.set('Użytkownik');
+        if (!this.name()) this.name.set(this.translationService.translate('profile.defaultUser'));
         this.isLoading.set(false);
         this.cdr.markForCheck();
       }
@@ -224,7 +225,9 @@ export class ProfileComponent implements OnInit {
       },
       error: (err) => {
         this.isSubmittingEmailChange.set(false);
-        this.emailChangeError.set(extractApiError(err, 'Nie udało się wysłać linku potwierdzającego zmianę e-maila.'));
+        this.emailChangeError.set(
+          extractApiError(err, this.translationService.translate('profile.emailChangeError'))
+        );
         this.cdr.markForCheck();
       }
     });
@@ -300,7 +303,7 @@ export class ProfileComponent implements OnInit {
     } catch (error) {
       this.avatarUrl.set(previousAvatarUrl);
       console.error('Błąd przygotowania zdjęcia profilowego:', error);
-      alert('Nie udało się przetworzyć wybranego zdjęcia.');
+      alert(this.translationService.translate('profile.avatarProcessError'));
       this.cdr.markForCheck();
     } finally {
       input.value = '';
@@ -415,7 +418,7 @@ export class ProfileComponent implements OnInit {
   }
 
   selectLanguage(code: string): void {
-    this.translationService.setLanguage(code, true);
+    void this.translationService.setLanguage(code, true);
     this.isLanguageDropdownOpen.set(false);
   }
 }

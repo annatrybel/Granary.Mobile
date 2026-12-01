@@ -10,9 +10,24 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RecipeService } from '../../services/recipe.service';
-import { CreateCustomRecipePayload, DietDto, RecipeDetailDto, APP_ICONS, SwipeToCloseDirective, ConfirmModalComponent, TranslatePipe, MediaUrlPipe, compressAndConvertToJpeg, readFileAsDataUrl, extractApiError } from '@granary/shared';
-
-import { CatalogProductDto } from '@granary/shared';
+import {
+  CreateCustomRecipePayload,
+  DietDto,
+  RecipeDetailDto,
+  CatalogProductDto,
+  APP_ICONS,
+  SwipeToCloseDirective,
+  ConfirmModalComponent,
+  TranslatePipe,
+  PluralPipe,
+  TranslationService,
+  MediaUrlPipe,
+  compressAndConvertToJpeg,
+  readFileAsDataUrl,
+  extractApiError,
+  normalizeUnit,
+  toCanonicalUnit,
+} from '@granary/shared';
 import { CatalogSearchBarComponent } from '../../../shared/components/catalog-search-bar/catalog-search-bar.component';
 
 export interface FormIngredientItem {
@@ -37,6 +52,7 @@ export interface FormStepItem {
     CatalogSearchBarComponent,
     ConfirmModalComponent,
     TranslatePipe,
+    PluralPipe,
     MediaUrlPipe,
     APP_ICONS,
     SwipeToCloseDirective,
@@ -47,6 +63,7 @@ export interface FormStepItem {
 })
 export class AddRecipeSheetComponent implements OnInit {
   private readonly recipeService = inject(RecipeService);
+  private readonly translationService = inject(TranslationService);
 
   recipeToEdit = input<RecipeDetailDto | null>(null);
   closeSheet = output<void>();
@@ -63,7 +80,12 @@ export class AddRecipeSheetComponent implements OnInit {
   imageUrl = signal<string | null>(null);
   isGeneratingImage = signal<boolean>(false);
 
-  readonly availableUnits = ['szt.', 'g', 'kg', 'ml', 'L', 'łyżka', 'szklanka', 'szczypta', 'op.'];
+  readonly availableUnits: readonly string[] = ['pcs', 'g', 'kg', 'ml', 'l', 'tbsp', 'cup', 'pinch', 'pkg'];
+
+  formatUnit(unit: string): string {
+    const canonical = normalizeUnit(unit);
+    return this.translationService.tryTranslate(`units.short.${canonical}`) ?? unit;
+  }
 
   ingredients = signal<FormIngredientItem[]>([]);
   ingredientToDelete = signal<FormIngredientItem | null>(null);
@@ -102,7 +124,7 @@ export class AddRecipeSheetComponent implements OnInit {
           productId: i.productId,
           name: i.productName,
           amount: Number(i.quantity) || 1,
-          unit: i.unit || 'szt.'
+          unit: toCanonicalUnit(i.unit)
         })));
       }
 
@@ -154,7 +176,7 @@ export class AddRecipeSheetComponent implements OnInit {
           productId: prod.id,
           name: prod.name,
           amount: 1,
-          unit: prod.defaultUnit || 'szt.'
+          unit: toCanonicalUnit(prod.defaultUnit)
         }
       ]);
     }
@@ -173,7 +195,7 @@ export class AddRecipeSheetComponent implements OnInit {
             productId: prod?.id || '',
             name: prod?.name || trimmed,
             amount: 1,
-            unit: 'szt.'
+            unit: 'pcs'
           }
         ]);
       },
@@ -185,7 +207,7 @@ export class AddRecipeSheetComponent implements OnInit {
             productId: '',
             name: trimmed,
             amount: 1,
-            unit: 'szt.'
+            unit: 'pcs'
           }
         ]);
       }
@@ -249,7 +271,7 @@ export class AddRecipeSheetComponent implements OnInit {
       this.imageUrl.set(await readFileAsDataUrl(compressedFile));
     } catch (error) {
       console.error('Błąd kompresji zdjęcia przepisu:', error);
-      alert('Nie udało się przetworzyć wybranego zdjęcia.');
+      alert(this.translationService.translate('addRecipe.photoProcessError'));
     } finally {
       input.value = '';
     }
@@ -258,7 +280,7 @@ export class AddRecipeSheetComponent implements OnInit {
   generateAiImage(): void {
     const titleVal = this.title().trim();
     if (!titleVal) {
-      alert('Wpisz najpierw nazwę dania!');
+      alert(this.translationService.translate('addRecipe.enterTitleFirst'));
       return;
     }
 
@@ -273,7 +295,7 @@ export class AddRecipeSheetComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.isGeneratingImage.set(false);
-        const msg = extractApiError(err, 'Nie udało się wygenerować zdjęcia.');
+        const msg = extractApiError(err, this.translationService.translate('addRecipe.aiImageError'));
         alert(msg);
         this.imageUrl.set('/icons/food-placeholder.svg');
       }

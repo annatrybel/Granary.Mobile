@@ -1,36 +1,46 @@
-import { Pipe, PipeTransform } from '@angular/core';
+import { Pipe, PipeTransform, inject } from '@angular/core';
+import { TranslationService } from '../../core/services/translation.service';
+import { normalizeUnit } from '../../core/utils/unit-conversion.util';
 
 @Pipe({
   name: 'prettyUnit',
-  standalone: true
+  standalone: true,
+  pure: false,
 })
 export class PrettyUnitPipe implements PipeTransform {
+  private readonly translationService = inject(TranslationService, { optional: true });
+
   transform(quantity: number | string | undefined | null, unit: string | undefined | null): string {
     const qty = typeof quantity === 'string' ? parseFloat(quantity.replace(',', '.')) : (quantity ?? 0);
-    const u = (unit ?? '').trim().toLowerCase().replace('.', '');
+    const canonical = normalizeUnit(unit);
 
-    if (isNaN(qty) || qty <= 0) return `${quantity ?? ''} ${unit ?? ''}`.trim();
-
-    if (u === 'g' && qty >= 1000) {
-      const kg = qty / 1000;
-      return `${parseFloat(kg.toFixed(2))} kg`;
+    if (isNaN(qty) || qty <= 0) {
+      return `${quantity ?? ''} ${this.formatUnit(canonical, unit)}`.trim();
     }
 
-    if (u === 'kg' && qty < 1) {
-      const g = Math.round(qty * 1000);
-      return `${g} g`;
+    if (canonical === 'g' && qty >= 1000) {
+      return `${parseFloat((qty / 1000).toFixed(2))} ${this.formatUnit('kg', 'kg')}`;
     }
 
-    if (u === 'ml' && qty >= 1000) {
-      const l = qty / 1000;
-      return `${parseFloat(l.toFixed(2))} l`;
+    if (canonical === 'kg' && qty < 1) {
+      return `${Math.round(qty * 1000)} ${this.formatUnit('g', 'g')}`;
     }
 
-    if (u === 'l' && qty < 1) {
-      const ml = Math.round(qty * 1000);
-      return `${ml} ml`;
+    if (canonical === 'ml' && qty >= 1000) {
+      return `${parseFloat((qty / 1000).toFixed(2))} ${this.formatUnit('l', 'l')}`;
     }
 
-    return `${parseFloat(qty.toFixed(2))} ${unit ?? ''}`;
+    if (canonical === 'l' && qty < 1) {
+      return `${Math.round(qty * 1000)} ${this.formatUnit('ml', 'ml')}`;
+    }
+
+    const displayUnit = this.formatUnit(canonical, unit);
+    return `${parseFloat(qty.toFixed(2))}${displayUnit ? ' ' + displayUnit : ''}`;
+  }
+
+  private formatUnit(canonical: string, rawUnit: string | undefined | null): string {
+    if (!canonical) return (rawUnit ?? '').trim();
+    const localized = this.translationService?.tryTranslate(`units.short.${canonical}`);
+    return localized ?? (rawUnit ?? canonical).trim();
   }
 }

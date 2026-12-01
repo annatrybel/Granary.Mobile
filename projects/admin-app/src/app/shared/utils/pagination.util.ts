@@ -1,8 +1,20 @@
-export function formatDisplayRange(pageNumber: number, pageSize: number, totalCount: number): string {
-  if (totalCount === 0) return '0 z 0';
+import type { TranslationService } from '@granary/shared';
+
+export function formatDisplayRange(
+  pageNumber: number,
+  pageSize: number,
+  totalCount: number,
+  translationService?: TranslationService
+): string {
+  if (totalCount === 0) {
+    return translationService?.translate('admin.common.rangeEmpty') ?? '0 / 0';
+  }
   const start = (pageNumber - 1) * pageSize + 1;
   const end = Math.min(pageNumber * pageSize, totalCount);
-  return `${start}–${end} z ${totalCount}`;
+  return (
+    translationService?.translate('admin.common.range', { start, end, total: totalCount }) ??
+    `${start}–${end} / ${totalCount}`
+  );
 }
 
 export function buildPagesList(currentPage: number, totalPages: number): (number | string)[] {

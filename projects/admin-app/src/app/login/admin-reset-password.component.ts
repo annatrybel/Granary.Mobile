@@ -2,12 +2,12 @@ import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit, C
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AuthService, extractApiError } from '@granary/shared';
+import { AuthService, TranslatePipe, TranslationService, extractApiError } from '@granary/shared';
 
 @Component({
   selector: 'app-admin-reset-password',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-reset-password.component.html'
 })
@@ -15,6 +15,7 @@ export class AdminResetPasswordComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly translationService = inject(TranslationService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   readonly token = signal<string>('');
@@ -41,7 +42,6 @@ export class AdminResetPasswordComponent implements OnInit {
     this.token.set(params.get('token') ?? '');
     this.email.set(params.get('email') ?? '');
 
-    // Czyścimy token z paska adresu
     this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
   }
 
@@ -67,7 +67,9 @@ export class AdminResetPasswordComponent implements OnInit {
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
-        this.errorMessage.set(extractApiError(err, 'Link wygasł lub jest nieprawidłowy.'));
+        this.errorMessage.set(
+          extractApiError(err, this.translationService.translate('admin.reset.errorFallback'))
+        );
         this.cdr.markForCheck();
       }
     });

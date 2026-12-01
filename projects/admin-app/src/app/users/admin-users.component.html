@@ -1,9 +1,9 @@
 <!-- 1. NAGŁÓWEK STRONY -->
 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
   <div>
-    <h1 class="text-2xl font-extrabold text-neutral-900 dark:text-neutral-100 tracking-tight">Zarządzanie użytkownikami</h1>
+    <h1 class="text-2xl font-extrabold text-neutral-900 dark:text-neutral-100 tracking-tight">{{ 'admin.users.title' | t }}</h1>
     <p class="text-sm text-neutral-500 dark:text-neutral-400 font-medium mt-1">
-      Przeglądaj konta z bazy danych, nadawaj role i zarządzaj blokadami dostępu.
+      {{ 'admin.users.subtitle' | t }}
     </p>
   </div>
   <button
@@ -11,7 +11,7 @@
     (click)="openCreate()"
     class="h-11 px-5 rounded-xl bg-[#536500] hover:bg-[#435200] text-white font-bold text-xs flex items-center gap-2 transition-all cursor-pointer active:scale-95 shadow-md shadow-[#536500]/20 shrink-0 self-start md:self-auto">
     <svg lucideUserPlus [size]="16"></svg>
-    <span>Dodaj użytkownika</span>
+    <span>{{ 'admin.users.addBtn' | t }}</span>
   </button>
 </div>
 
@@ -36,7 +36,7 @@
       [value]="searchQuery()"
       (valueChange)="searchQuery.set($event)"
       (searchSubmit)="onSearch()"
-      placeholder="Szukaj po nazwie lub e-mailu..." />
+      [placeholder]="'admin.users.searchPlaceholder' | t" />
   </div>
 
   <button
@@ -44,7 +44,7 @@
     (click)="onSearch()"
     class="w-full sm:w-auto h-11 px-5 rounded-xl bg-[#536500] hover:bg-[#435200] text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md shadow-[#536500]/20 cursor-pointer active:scale-95">
     <svg lucideSearch [size]="15"></svg>
-    <span>Szukaj</span>
+    <span>{{ 'admin.common.search' | t }}</span>
   </button>
 </div>
 
@@ -52,7 +52,7 @@
 <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200/90 dark:border-neutral-800 shadow-2xs overflow-hidden relative transition-colors">
   @if (isLoading()) {
     <div class="absolute inset-0 bg-white/60 dark:bg-neutral-900/75 backdrop-blur-[1px] flex items-center justify-center z-10 font-bold text-xs text-[#536500] dark:text-lime-400">
-      Ładowanie danych z serwera...
+      {{ 'admin.users.loading' | t }}
     </div>
   }
 
@@ -60,10 +60,10 @@
     <table class="w-full text-left border-collapse text-xs">
       <thead>
         <tr class="bg-neutral-50/80 dark:bg-neutral-800/60 border-b border-neutral-200/80 dark:border-neutral-800 text-[11px] font-extrabold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
-          <th class="py-3.5 px-6">Użytkownik</th>
-          <th class="py-3.5 px-6">Rola</th>
-          <th class="py-3.5 px-6">Status konta</th>
-          <th class="py-3.5 px-6 text-right">Akcje</th>
+          <th class="py-3.5 px-6">{{ 'admin.users.colUser' | t }}</th>
+          <th class="py-3.5 px-6">{{ 'admin.users.colRole' | t }}</th>
+          <th class="py-3.5 px-6">{{ 'admin.users.colStatus' | t }}</th>
+          <th class="py-3.5 px-6 text-right">{{ 'admin.users.colActions' | t }}</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -93,17 +93,17 @@
               @if (user.isLocked) {
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-100/80 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 font-bold text-[11px] border border-rose-200 dark:border-rose-900/60">
                   <span class="w-1.5 h-1.5 rounded-full bg-rose-600 dark:bg-rose-400"></span>
-                  Zablokowany
+                  {{ 'admin.users.statusLocked' | t }}
                 </span>
               } @else if (user.emailConfirmed === false) {
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 font-bold text-[11px] border border-amber-200/80 dark:border-amber-800/50">
                   <span class="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 animate-pulse"></span>
-                  Oczekuje na hasło
+                  {{ 'admin.users.statusPending' | t }}
                 </span>
               } @else {
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 font-bold text-[11px] border border-emerald-200/80 dark:border-emerald-800/50">
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
-                  Aktywny
+                  {{ 'admin.users.statusActive' | t }}
                 </span>
               }
             </td>
@@ -115,17 +115,18 @@
                   <button
                     type="button"
                     (click)="resendLink(user)"
-                    title="Wyślij ponownie link aktywacyjny"
+                    [title]="'admin.users.resendTooltip' | t"
                     class="h-8 px-2.5 rounded-lg text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-200 dark:border-amber-800 flex items-center gap-1 text-[11px] font-bold transition-all cursor-pointer">
                     <svg lucideSend [size]="12"></svg>
-                    <span>Wyślij link</span>
+                    <span>{{ 'admin.users.resendBtn' | t }}</span>
                   </button>
                 }
 
                 <button
                   type="button"
                   (click)="openEdit(user)"
-                  title="Edytuj użytkownika"
+                  [title]="'admin.users.editTooltip' | t"
+                  [attr.aria-label]="'admin.users.editTooltip' | t"
                   class="w-8 h-8 rounded-lg text-neutral-400 dark:text-neutral-500 hover:text-[#536500] dark:hover:text-lime-400 hover:bg-[#536500]/10 dark:hover:bg-lime-500/10 inline-flex items-center justify-center transition-colors cursor-pointer">
                   <svg lucidePencil [size]="15"></svg>
                 </button>
@@ -137,7 +138,7 @@
                   [ngClass]="user.isLocked 
                     ? 'border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50' 
                     : 'border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50'">
-                  {{ user.isLocked ? 'Odblokuj' : 'Zablokuj' }}
+                  {{ (user.isLocked ? 'admin.users.unlock' : 'admin.users.lock') | t }}
                 </button>
               </div>
             </td>
@@ -146,7 +147,7 @@
           @if (!isLoading()) {
             <tr>
               <td colspan="4" class="py-8 text-center text-neutral-400 dark:text-neutral-500 text-xs font-medium">
-                Brak użytkowników do wyświetlenia.
+                {{ 'admin.users.empty' | t }}
               </td>
             </tr>
           }
@@ -158,7 +159,7 @@
   <!-- 4. PAGINACJA -->
   <div class="p-4 px-6 bg-neutral-50/70 dark:bg-neutral-900/80 border-t border-neutral-200/80 dark:border-neutral-800 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
     <span>
-      Strona <strong class="text-neutral-800 dark:text-neutral-100 font-bold">{{ pageIndex() + 1 }}</strong> (Łącznie: {{ totalRecords() }})
+      {{ 'admin.users.pageSummary' | t:{ page: pageIndex() + 1, total: totalRecords() } }}
     </span>
 
     <div class="flex items-center gap-2">
@@ -168,7 +169,7 @@
         [disabled]="pageIndex() === 0"
         class="h-8 px-3 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 disabled:opacity-40 text-neutral-700 dark:text-neutral-200 font-bold flex items-center gap-1 cursor-pointer">
         <svg lucideChevronLeft [size]="14"></svg>
-        Poprzednia
+        {{ 'admin.common.prev' | t }}
       </button>
 
       <button 
@@ -176,7 +177,7 @@
         (click)="nextPage()"
         [disabled]="(pageIndex() + 1) * pageSize() >= totalRecords()"
         class="h-8 px-3 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 disabled:opacity-40 text-neutral-700 dark:text-neutral-200 font-bold flex items-center gap-1 cursor-pointer">
-        Następna
+        {{ 'admin.common.next' | t }}
         <svg lucideChevronRight [size]="14"></svg>
       </button>
     </div>

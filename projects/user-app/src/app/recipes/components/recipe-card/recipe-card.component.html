@@ -12,7 +12,7 @@
     @if (!r.isCustom) {
     <button type="button"
       class="absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center bg-app-surface/90 backdrop-blur-xs border border-app-border/40 shadow-xs cursor-pointer z-10 active:scale-85 transition-transform"
-      (click)="onHeartClick(r.recipeId, $event)" [title]="'recipeCard.saveFavorite' | t:'Zapisz w ulubionych'">
+      (click)="onHeartClick(r.recipeId, $event)" [title]="'recipeCard.saveFavorite' | t" [attr.aria-label]="'recipeCard.saveFavorite' | t">
       <svg lucideHeart [size]="14"
         [class]="isFavorite() ? 'transition-colors text-rose-500 fill-rose-500' : 'transition-colors text-app-muted fill-transparent'"></svg>
     </button>
@@ -22,13 +22,13 @@
     <div class="absolute top-2 right-2 flex items-center gap-1.5 z-10">
       <button type="button"
         class="w-7 h-7 rounded-full flex items-center justify-center bg-app-surface/90 hover:bg-app-surface text-app-text shadow-sm border border-app-border/60 cursor-pointer active:scale-90 transition-all"
-        (click)="onEditClick(r, $event)" [title]="'recipeCard.editRecipe' | t:'Edytuj przepis'">
+        (click)="onEditClick(r, $event)" [title]="'recipeCard.editRecipe' | t" [attr.aria-label]="'recipeCard.editRecipe' | t">
         <svg lucidePencil [size]="13" class="text-app-text"></svg>
       </button>
 
       <button type="button"
         class="w-7 h-7 rounded-full flex items-center justify-center bg-app-surface/90 hover:bg-rose-500/20 text-rose-500 shadow-sm border border-app-border/60 cursor-pointer active:scale-90 transition-all"
-        (click)="onDeleteClick(r, $event)" [title]="'recipeCard.deleteRecipe' | t:'Usuń przepis'">
+        (click)="onDeleteClick(r, $event)" [title]="'recipeCard.deleteRecipe' | t" [attr.aria-label]="'recipeCard.deleteRecipe' | t">
         <svg lucideTrash [size]="13" class="text-rose-500"></svg>
       </button>
     </div>
@@ -38,7 +38,7 @@
       class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full z-10 backdrop-blur-xs text-[9.5px] font-extrabold tracking-tight transition-colors shadow-2xs"
       [class.bg-app-brand]="r.canBeCookedNow" [class.text-white]="r.canBeCookedNow"
       [class.bg-amber-600/90]="!r.canBeCookedNow" [class.text-white]="!r.canBeCookedNow">
-      {{ r.matchPercentage }}{{ 'dashboard.badgeFromPantry' | t:'% ze spiżarni' }}
+      {{ 'dashboard.badgeFromPantry' | t:{ percent: r.matchPercentage } }}
     </div>
   </div>
 
@@ -64,13 +64,11 @@
     <div class="flex items-center gap-2.5">
       <div class="flex items-center gap-1">
         <svg lucideClock [size]="12" class="text-app-muted shrink-0"></svg>
-        <span class="text-[10.5px] font-semibold text-app-muted">{{ r.prepTimeMinutes }} {{ 'common.min' | t:'min'
-          }}</span>
+        <span class="text-[10.5px] font-semibold text-app-muted">{{ r.prepTimeMinutes }} {{ 'common.min' | t }}</span>
       </div>
       <div class="flex items-center gap-1">
         <svg lucideUsers [size]="12" class="text-app-muted shrink-0"></svg>
-        <span class="text-[10.5px] font-semibold text-app-muted">{{ r.servings }} {{ 'common.servingsPlural' |
-          t:'porcje' }}</span>
+        <span class="text-[10.5px] font-semibold text-app-muted">{{ 'common.servings' | tPlural:r.servings }}</span>
       </div>
     </div>
 
@@ -78,9 +76,9 @@
     <div
       class="flex items-center justify-between bg-app-surface-variant hover:brightness-105 border border-app-border/40 py-1 px-1.5 pl-2 rounded-lg mt-0.5 cursor-pointer transition-colors"
       (click)="onAddMissingClick($event)"
-      [title]="'recipeCard.addMissingTooltip' | t:'Dodaj brakujące do listy zakupów'">
+      [title]="'recipeCard.addMissingTooltip' | t">
       <span class="text-[10px] font-bold text-rose-500">
-        {{ 'recipeCard.missingPrefix' | t:'Brakuje:' }} {{ r.missingIngredients.length }}
+        {{ 'recipeCard.missingCount' | t:{ count: r.missingIngredients.length } }}
       </span>
       <div class="p-0.5 text-app-brand flex items-center justify-center">
         <svg lucideShoppingBasket [size]="14"></svg>

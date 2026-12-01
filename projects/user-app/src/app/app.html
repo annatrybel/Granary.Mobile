@@ -7,11 +7,11 @@
     <svg lucideSparkles [size]="20"></svg>
   </div>
   <span class="min-w-0 flex-1 text-sm font-semibold">
-    {{ 'pwa.updateAvailable' | t:'Dostępna nowa wersja aplikacji' }}
+    {{ 'pwa.updateAvailable' | t }}
   </span>
   <button type="button" (click)="pwaUpdateService.applyUpdate()"
     class="shrink-0 rounded-xl border-none bg-app-brand px-4 py-2 text-sm font-bold text-white shadow-xs transition-opacity hover:opacity-90">
-    {{ 'pwa.refresh' | t:'Odśwież' }}
+    {{ 'pwa.refresh' | t }}
   </button>
 </div>
 }

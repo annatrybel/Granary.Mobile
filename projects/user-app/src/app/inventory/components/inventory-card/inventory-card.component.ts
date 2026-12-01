@@ -1,12 +1,12 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ProductItem } from '../../../core/db/app-database';
-import { TranslatePipe, APP_ICONS, MediaUrlPipe, PrettyUnitPipe } from '@granary/shared';
+import { TranslatePipe, PluralPipe, APP_ICONS, MediaUrlPipe, PrettyUnitPipe } from '@granary/shared';
 
 @Component({
   selector: 'app-inventory-card',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, MediaUrlPipe, PrettyUnitPipe, APP_ICONS],
+  imports: [CommonModule, TranslatePipe, PluralPipe, MediaUrlPipe, PrettyUnitPipe, APP_ICONS],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './inventory-card.component.html'
 })

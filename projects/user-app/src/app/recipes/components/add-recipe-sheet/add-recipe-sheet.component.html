@@ -6,13 +6,12 @@
 
   <header class="flex items-center justify-between px-5 py-2 shrink-0">
     <h2 class="m-0 text-lg font-extrabold text-app-text tracking-tight">
-      {{ (recipeToEdit() ? 'addRecipe.titleEdit' : 'addRecipe.titleNew') | t:(recipeToEdit() ? 'Edytuj przepis' : 'Nowy
-      przepis') }}
+      {{ (recipeToEdit() ? 'addRecipe.titleEdit' : 'addRecipe.titleNew') | t }}
     </h2>
 
     <button type="button"
       class="w-8 h-8 rounded-full bg-app-surface-variant hover:bg-app-border text-app-muted hover:text-app-text border border-app-border flex items-center justify-center cursor-pointer shadow-2xs active:scale-90 transition-all"
-      (click)="sheet.requestClose()" aria-label="Zamknij formularz">
+      (click)="sheet.requestClose()" [attr.aria-label]="'addRecipe.closeAria' | t">
       <svg lucideX [size]="16"></svg>
     </button>
   </header>
@@ -27,11 +26,12 @@
           @if (imageUrl()) {
           <div
             class="relative w-full h-32 rounded-xl overflow-hidden bg-app-surface border border-app-border shadow-2xs">
-            <img [src]="(imageUrl() | mediaUrl)!" alt="Podgląd dania" referrerpolicy="no-referrer"
+            <img [src]="(imageUrl() | mediaUrl)!" [alt]="'addRecipe.previewAlt' | t" referrerpolicy="no-referrer"
               class="w-full h-full object-cover" (error)="$any($event.target).style.display = 'none'" />
             <button type="button" (click)="imageUrl.set(null)"
               class="absolute top-1.5 right-1.5 bg-black/65 border-none rounded-full w-7 h-7 flex items-center justify-center cursor-pointer active:scale-90 text-white"
-              [title]="'addRecipe.removePhoto' | t:'Usuń zdjęcie'">
+              [title]="'addRecipe.removePhoto' | t"
+              [attr.aria-label]="'addRecipe.removePhoto' | t">
               <svg lucideTrash [size]="14"></svg>
             </button>
           </div>
@@ -40,14 +40,13 @@
             class="w-full bg-app-brand/15 text-app-brand text-xs font-bold py-2.5 px-3 rounded-xl border border-app-brand/25 flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 disabled:opacity-50"
             (click)="generateAiImage()">
             <svg lucideSparkles [size]="15"></svg>
-            <span>{{ (isGeneratingImage() ? 'addRecipe.generatingAi' : 'addRecipe.generateAiBtn') | t:'Wygeneruj zdjęcie
-              potrawy przez AI' }}</span>
+            <span>{{ (isGeneratingImage() ? 'addRecipe.generatingAi' : 'addRecipe.generateAiBtn') | t }}</span>
           </button>
 
           <label
             class="text-[11px] font-semibold text-app-muted flex items-center gap-1.5 p-1 cursor-pointer hover:text-app-text">
             <svg lucideImage [size]="14"></svg>
-            <span>{{ 'addRecipe.uploadPhoto' | t:'lub wgraj własne zdjęcie z telefonu' }}</span>
+            <span>{{ 'addRecipe.uploadPhoto' | t }}</span>
             <input type="file" accept="image/*" class="hidden" (change)="onImageFileChange($event)" />
           </label>
           }
@@ -55,11 +54,11 @@
 
         <div class="flex flex-col gap-1">
           <label class="text-xs font-bold text-app-text" for="recipe-title">
-            {{ 'addRecipe.nameLabel' | t:'Nazwa dania' }} <span class="text-app-brand">*</span>
+            {{ 'addRecipe.nameLabel' | t }} <span class="text-app-brand">*</span>
           </label>
           <input id="recipe-title" type="text"
             class="h-11 bg-app-surface-variant border border-app-border rounded-xl px-3.5 text-[13.5px] font-semibold text-app-text outline-none focus:border-app-brand"
-            [placeholder]="'addRecipe.namePlaceholder' | t:'np. Szarlotka z jabłkami i cynamonem'" [value]="title()"
+            [placeholder]="'addRecipe.namePlaceholder' | t" [value]="title()"
             (input)="title.set($any($event.target).value)" required autocomplete="off" />
         </div>
 
@@ -68,20 +67,18 @@
           <div class="bg-app-surface-variant border border-app-border rounded-xl p-2 flex items-center justify-between">
             <button type="button"
               class="w-8 h-8 rounded-lg bg-app-surface border border-app-border flex items-center justify-center active:scale-90 text-app-text cursor-pointer"
-              (click)="changeServings(-1)" aria-label="Zmniejsz porcje">
+              (click)="changeServings(-1)" [attr.aria-label]="'addRecipe.decreaseServingsAria' | t">
               <svg lucideMinus [size]="14"></svg>
             </button>
             <div class="flex flex-col items-center">
-              <span class="text-[10px] font-bold text-app-muted uppercase tracking-wide">{{ 'addRecipe.servings' |
-                t:'Porcje' }}</span>
+              <span class="text-[10px] font-bold text-app-muted uppercase tracking-wide">{{ 'addRecipe.servings' | t }}</span>
               <span class="text-xs font-extrabold text-app-text">
-                {{ servings() }} {{ (servings() === 1 ? 'common.servingsSingular' : 'common.servingsPlural') |
-                t:'porcje' }}
+                {{ 'common.servings' | tPlural:servings() }}
               </span>
             </div>
             <button type="button"
               class="w-8 h-8 rounded-lg bg-app-surface border border-app-border flex items-center justify-center active:scale-90 text-app-text cursor-pointer"
-              (click)="changeServings(1)" aria-label="Zwiększ porcje">
+              (click)="changeServings(1)" [attr.aria-label]="'addRecipe.increaseServingsAria' | t">
               <svg lucidePlus [size]="14"></svg>
             </button>
           </div>
@@ -89,18 +86,16 @@
           <div class="bg-app-surface-variant border border-app-border rounded-xl p-2 flex items-center justify-between">
             <button type="button"
               class="w-8 h-8 rounded-lg bg-app-surface border border-app-border flex items-center justify-center active:scale-90 text-app-text cursor-pointer"
-              (click)="changeTime(-5)" aria-label="Zmniejsz czas">
+              (click)="changeTime(-5)" [attr.aria-label]="'addRecipe.decreaseTimeAria' | t">
               <svg lucideMinus [size]="14"></svg>
             </button>
             <div class="flex flex-col items-center">
-              <span class="text-[10px] font-bold text-app-muted uppercase tracking-wide">{{ 'addRecipe.time' | t:'Czas'
-                }}</span>
-              <span class="text-xs font-extrabold text-app-text">{{ prepTimeMinutes() }} {{ 'common.min' | t:'min'
-                }}</span>
+              <span class="text-[10px] font-bold text-app-muted uppercase tracking-wide">{{ 'addRecipe.time' | t }}</span>
+              <span class="text-xs font-extrabold text-app-text">{{ prepTimeMinutes() }} {{ 'common.min' | t }}</span>
             </div>
             <button type="button"
               class="w-8 h-8 rounded-lg bg-app-surface border border-app-border flex items-center justify-center active:scale-90 text-app-text cursor-pointer"
-              (click)="changeTime(5)" aria-label="Zwiększ czas">
+              (click)="changeTime(5)" [attr.aria-label]="'addRecipe.increaseTimeAria' | t">
               <svg lucidePlus [size]="14"></svg>
             </button>
           </div>
@@ -110,14 +105,14 @@
           <label class="text-xs font-bold text-app-text flex items-center justify-between" for="recipe-calories">
             <span class="flex items-center gap-1.5">
               <svg lucideFlame [size]="14" class="text-amber-500"></svg>
-              <span>{{ 'addRecipe.caloriesLabel' | t:'Wartość energetyczna' }}</span>
+              <span>{{ 'addRecipe.caloriesLabel' | t }}</span>
             </span>
-            <span class="text-[11px] text-app-muted font-normal">{{ 'common.optional' | t:'(opcjonalnie)' }}</span>
+            <span class="text-[11px] text-app-muted font-normal">{{ 'common.optional' | t }}</span>
           </label>
           <div class="relative flex items-center">
             <input id="recipe-calories" type="number" min="0" max="5000" step="10"
               class="h-11 w-full bg-app-surface-variant border border-app-border rounded-xl px-3.5 pr-12 text-[13.5px] font-semibold text-app-text outline-none focus:border-app-brand"
-              [placeholder]="'addRecipe.caloriesPlaceholder' | t:'np. 450'" [value]="calories() ?? ''"
+              [placeholder]="'addRecipe.caloriesPlaceholder' | t" [value]="calories() ?? ''"
               (input)="onCaloriesInput($event)" />
             <span class="absolute right-3.5 text-xs font-bold text-app-muted pointer-events-none">kcal</span>
           </div>
@@ -127,14 +122,14 @@
 
       <section class="flex flex-col gap-2 pt-2 border-t border-app-border">
         <label class="text-xs font-bold text-app-text" for="custom-recipe-diet">
-          {{ 'recipeFilters.diet' | t:'Dieta' }}
+          {{ 'recipeFilters.diet' | t }}
         </label>
         <select id="custom-recipe-diet"
           class="h-11 w-full px-3 rounded-xl border border-app-border bg-app-surface-variant text-[13px] font-semibold text-app-text outline-none focus:border-app-brand"
           [ngModel]="selectedDietId()"
           (ngModelChange)="selectedDietId.set($event)">
           <option [ngValue]="null">
-            {{ 'diet.none' | t:'Brak / Standardowa' }}
+            {{ 'diet.none' | t }}
           </option>
           @for (d of diets(); track d.id) {
           <option [ngValue]="d.id">{{ d.name }}</option>
@@ -146,7 +141,7 @@
       <section class="flex flex-col gap-2.5 pt-2 border-t border-app-border">
         <div class="flex items-center justify-between">
           <h3 class="m-0 text-[13.5px] font-bold text-app-text flex items-center gap-1.5">
-            <span>{{ 'addRecipe.ingredientsTitle' | t:'Składniki' }}</span>
+            <span>{{ 'addRecipe.ingredientsTitle' | t }}</span>
             @if (ingredients().length > 0) {
             <span
               class="text-[11px] bg-app-brand/15 text-app-brand font-bold px-2 py-0.5 rounded-full border border-app-brand/20">
@@ -154,8 +149,7 @@
             </span>
             }
           </h3>
-          <span class="text-[11px] text-app-muted font-medium">{{ 'addRecipe.ingredientsSubtitle' | t:'Co będzie
-            potrzebne?' }}</span>
+          <span class="text-[11px] text-app-muted font-medium">{{ 'addRecipe.ingredientsSubtitle' | t }}</span>
         </div>
 
         @if (ingredients().length > 0) {
@@ -179,13 +173,13 @@
                 class="h-8 text-xs font-bold text-app-text bg-app-surface border border-app-border rounded-lg px-2 outline-none cursor-pointer"
                 [value]="ing.unit" (change)="updateIngredientUnit(ing.id, $any($event.target).value)">
                 @for (u of availableUnits; track u) {
-                <option class="bg-app-surface text-app-text" [value]="u">{{ u }}</option>
+                <option class="bg-app-surface text-app-text" [value]="u">{{ formatUnit(u) }}</option>
                 }
               </select>
 
               <button type="button"
                 class="w-8 h-8 rounded-lg text-app-muted hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center cursor-pointer border-none bg-transparent active:scale-90"
-                (click)="askDeleteIngredient(ing)" [attr.aria-label]="'addRecipe.deleteIngredient' | t:'Usuń składnik'">
+                (click)="askDeleteIngredient(ing)" [attr.aria-label]="'addRecipe.deleteIngredient' | t">
                 <svg lucideTrash [size]="15"></svg>
               </button>
             </div>
@@ -196,17 +190,16 @@
         }
 
         <app-catalog-search-bar [placeholderKey]="'addRecipe.searchIngredientPlaceholder'"
-          [fallbackPlaceholder]="'Wyszukaj kolejny składnik...'" (selectProduct)="onSelectCatalogProduct($event)"
+          (selectProduct)="onSelectCatalogProduct($event)"
           (createCustom)="onCreateCustomProduct($event)" />
       </section>
 
       <!-- Kroki przygotowania -->
       <section class="flex flex-col gap-2.5 pt-2 border-t border-app-border">
         <div class="flex items-center justify-between">
-          <h3 class="m-0 text-[13.5px] font-bold text-app-text">{{ 'addRecipe.stepsTitle' | t:'Kroki przygotowania' }}
+          <h3 class="m-0 text-[13.5px] font-bold text-app-text">{{ 'addRecipe.stepsTitle' | t }}
           </h3>
-          <span class="text-[11px] text-app-muted font-medium">{{ 'addRecipe.stepsSubtitle' | t:'Instrukcja gotowania'
-            }}</span>
+          <span class="text-[11px] text-app-muted font-medium">{{ 'addRecipe.stepsSubtitle' | t }}</span>
         </div>
 
         <div class="flex flex-col gap-2">
@@ -221,13 +214,13 @@
             <div class="flex-1 min-w-0">
               <textarea
                 class="w-full text-xs font-medium text-app-text outline-none resize-none bg-transparent border-none leading-relaxed cursor-text caret-app-brand block p-0 placeholder:text-app-muted"
-                rows="2" [placeholder]="'addRecipe.stepPlaceholder' | t:'Opisz ten krok przygotowania...'"
+                rows="2" [placeholder]="'addRecipe.stepPlaceholder' | t"
                 [value]="step.text" (input)="updateStep(step.id, $any($event.target).value)"></textarea>
             </div>
 
             <button type="button"
               class="w-7 h-7 rounded-lg text-app-muted hover:text-rose-500 flex items-center justify-center shrink-0 border-none bg-transparent cursor-pointer active:scale-90"
-              (click)="removeStep(step.id)" [attr.aria-label]="'addRecipe.deleteStep' | t:'Usuń krok'">
+              (click)="removeStep(step.id)" [attr.aria-label]="'addRecipe.deleteStep' | t">
               <svg lucideTrash [size]="14"></svg>
             </button>
           </div>
@@ -237,7 +230,7 @@
             class="text-app-brand text-xs font-bold flex items-center gap-1.5 p-1 cursor-pointer w-fit active:scale-95 border-none bg-transparent"
             (click)="addStep()">
             <svg lucidePlus [size]="15"></svg>
-            <span>{{ 'addRecipe.addStep' | t:'Dodaj kolejny krok' }}</span>
+            <span>{{ 'addRecipe.addStep' | t }}</span>
           </button>
         </div>
       </section>
@@ -249,7 +242,7 @@
     <button type="button" [disabled]="!title().trim()" (click)="onSubmit()"
       class="w-full h-11 bg-app-brand text-white text-xs font-bold rounded-full border-none flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-110">
       <svg lucideCheck [size]="16"></svg>
-      <span>{{ 'addRecipe.saveBtn' | t:'Zapisz przepis' }}</span>
+      <span>{{ 'addRecipe.saveBtn' | t }}</span>
     </button>
   </footer>
 
@@ -257,10 +250,10 @@
 
 @if (ingredientToDelete(); as target) {
 <app-confirm-modal
-  [title]="'confirmModal.title' | t:'Usunąć produkt?'"
-  [message]="('confirmModal.descPrefix' | t:'Czy na pewno chcesz usunąć') + ' „' + target.name + '” ' + ('addRecipe.deleteIngredientContext' | t:'z tego przepisu') + '?'"
-  [confirmText]="'confirmModal.confirm' | t:'Usuń'"
-  [cancelText]="'confirmModal.cancel' | t:'Anuluj'"
+  [title]="'addRecipe.confirmDeleteIngredientTitle' | t"
+  [message]="'addRecipe.confirmDeleteIngredientMessage' | t:{ name: target.name }"
+  [confirmText]="'confirmModal.confirm' | t"
+  [cancelText]="'confirmModal.cancel' | t"
   [isDestructive]="true"
   (cancel)="cancelDeleteIngredient()"
   (confirm)="confirmDeleteIngredient()" />

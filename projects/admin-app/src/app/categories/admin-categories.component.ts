@@ -1,9 +1,9 @@
-import { Component, ChangeDetectionStrategy, OnInit, OnDestroy, inject, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminModalComponent } from '../shared/components/admin-modal/admin-modal.component';
-import { APP_ICONS, extractApiError, validateImageFile } from '@granary/shared';
-import { AdminCategoriesService, AdminCategory } from './services/admin-categories.service';
+import { APP_ICONS, TranslatePipe, TranslationService, extractApiError, validateImageFile } from '@granary/shared';
+import { AdminCategoriesService, AdminCategory, AdminCategoryUpdate } from './services/admin-categories.service';
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const PLACEHOLDER_IMAGE = '/icons/food-placeholder.svg';
@@ -11,7 +11,7 @@ const PLACEHOLDER_IMAGE = '/icons/food-placeholder.svg';
 @Component({
   selector: 'app-admin-categories',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, AdminModalComponent, APP_ICONS],
+  imports: [CommonModule, ReactiveFormsModule, AdminModalComponent, TranslatePipe, APP_ICONS],
   templateUrl: './admin-categories.component.html',
   styleUrl: './admin-categories.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -19,6 +19,7 @@ const PLACEHOLDER_IMAGE = '/icons/food-placeholder.svg';
 export class AdminCategoriesComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly categoriesService = inject(AdminCategoriesService);
+  private readonly translationService = inject(TranslationService);
 
   readonly placeholderImage = PLACEHOLDER_IMAGE;
   readonly categories = signal<AdminCategory[]>([]);
@@ -29,6 +30,10 @@ export class AdminCategoriesComponent implements OnInit, OnDestroy {
   readonly isSaving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly editorError = signal<string | null>(null);
+  readonly translations = signal<Partial<Record<string, string>>>({});
+  readonly targetLanguages = computed(() =>
+    this.translationService.availableLanguages().filter(l => !l.isDefault)
+  );
 
   readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
@@ -60,7 +65,9 @@ export class AdminCategoriesComponent implements OnInit, OnDestroy {
         this.isLoading.set(false);
       },
       error: (error) => {
-        this.errorMessage.set(extractApiError(error, 'Nie udało się pobrać kategorii.'));
+        this.errorMessage.set(
+          extractApiError(error, this.translationService.translate('admin.categories.loadError'))
+        );
         this.isLoading.set(false);
       }
     });
@@ -76,7 +83,17 @@ export class AdminCategoriesComponent implements OnInit, OnDestroy {
       imageUrl: category.imageUrl ?? '',
       isPantryStaple: category.isPantryStaple ?? false
     });
+    const initialTranslations: Record<string, string> = {};
+    for (const lang of this.targetLanguages()) {
+      initialTranslations[lang.code] = category.translations?.[lang.code] ?? '';
+    }
+    this.translations.set(initialTranslations);
     this.editedCategory.set(category);
+  }
+
+  onTranslationInput(langCode: string, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.translations.update(current => ({ ...current, [langCode]: value }));
   }
 
   closeEditor(): void {
@@ -105,7 +122,11 @@ export class AdminCategoriesComponent implements OnInit, OnDestroy {
 
     const validationError = validateImageFile(file, MAX_FILE_SIZE_BYTES);
     if (validationError) {
-      this.editorError.set(validationError);
+      this.editorError.set(
+        validationError.kind === 'invalidType'
+          ? this.translationService.translate('admin.imagePicker.invalidType')
+          : this.translationService.translate('admin.imagePicker.fileTooLarge', { maxMb: validationError.maxMb })
+      );
       return;
     }
 
@@ -126,11 +147,18 @@ export class AdminCategoriesComponent implements OnInit, OnDestroy {
     }
 
     const value = this.form.getRawValue();
-    const update = {
+    const submittedTranslations: Record<string, string | null> = {};
+    for (const lang of this.targetLanguages()) {
+      const trimmed = (this.translations()[lang.code] ?? '').trim();
+      submittedTranslations[lang.code] = trimmed.length > 0 ? trimmed : null;
+    }
+
+    const update: AdminCategoryUpdate = {
       name: value.name.trim(),
       displayOrder: Number(value.displayOrder),
       imageUrl: value.imageUrl.trim() || null,
-      isPantryStaple: Boolean(value.isPantryStaple)
+      isPantryStaple: Boolean(value.isPantryStaple),
+      translations: submittedTranslations
     };
 
     this.isSaving.set(true);
@@ -150,7 +178,9 @@ export class AdminCategoriesComponent implements OnInit, OnDestroy {
         this.closeEditor();
       },
       error: (error) => {
-        this.editorError.set(extractApiError(error, 'Nie udało się zapisać kategorii.'));
+        this.editorError.set(
+          extractApiError(error, this.translationService.translate('admin.categories.saveError'))
+        );
         this.isSaving.set(false);
       }
     });

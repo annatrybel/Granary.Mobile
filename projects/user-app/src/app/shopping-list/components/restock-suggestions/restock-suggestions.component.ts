@@ -12,7 +12,7 @@ import { TranslatePipe } from '@granary/shared';
     @if (suggestions().length > 0) {
       <section class="flex flex-col gap-2.5 w-full">
         <h2 class="text-sm font-bold text-app-text leading-5 m-0">
-          {{ 'suggestions.title' | t:'Sugerowane do uzupełnienia' }}
+          {{ 'suggestions.title' | t }}
         </h2>
         
         <div class="flex gap-3 overflow-x-auto pb-1 scrollbar-none">
@@ -35,7 +35,7 @@ import { TranslatePipe } from '@granary/shared';
                 class="flex py-1 items-center gap-1.5 text-xs font-bold text-app-brand bg-transparent border-none cursor-pointer active:scale-95 transition-transform"
                 (click)="add.emit(sug)">
                 <svg lucidePlus [size]="14" class="text-app-brand" ></svg>
-                <span>{{ 'suggestions.addBtn' | t:'Dodaj do listy' }}</span>
+                <span>{{ 'suggestions.addBtn' | t }}</span>
               </button>
 
             </article>

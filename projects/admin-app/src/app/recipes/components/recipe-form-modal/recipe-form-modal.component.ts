@@ -1,14 +1,37 @@
-import { Component, ChangeDetectionStrategy, inject, input, output, signal, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, inject, input, output, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { APP_ICONS, DietDto, AdminRecipeEdit, AdminRecipeIngredient, extractApiError } from '@granary/shared';
+import {
+  APP_ICONS,
+  DietDto,
+  AdminRecipeEdit,
+  AdminRecipeEditPayload,
+  AdminRecipeIngredient,
+  AdminRecipeTranslation,
+  TranslatePipe,
+  TranslationKey,
+  TranslationService,
+  extractApiError,
+  toCanonicalUnit,
+} from '@granary/shared';
 import { AdminModalComponent } from '../../../shared/components/admin-modal/admin-modal.component';
 import { AdminImagePickerComponent } from '../../../shared/components/admin-image-picker/admin-image-picker.component';
 import { AdminProductPickerComponent } from '../../../shared/components/admin-product-picker/admin-product-picker.component';
 import { AdminProductsService, CatalogProductDto, CategoryDto } from '../../../products/services/admin-products.service';
 import { AdminRecipesService } from '../../services/admin-recipes.service';
 
-const UNIT_SUGGESTIONS = ['szt.', 'g', 'kg', 'ml', 'l', 'łyżka', 'łyżeczka', 'szklanka', 'szczypta', 'op.'];
+const UNIT_SUGGESTIONS: readonly { readonly code: string; readonly labelKey: TranslationKey }[] = [
+  { code: 'pcs', labelKey: 'units.pcs' },
+  { code: 'g', labelKey: 'units.g' },
+  { code: 'kg', labelKey: 'units.kg' },
+  { code: 'ml', labelKey: 'units.ml' },
+  { code: 'l', labelKey: 'units.l' },
+  { code: 'tbsp', labelKey: 'units.tbsp' },
+  { code: 'tsp', labelKey: 'units.tsp' },
+  { code: 'cup', labelKey: 'units.cup' },
+  { code: 'pinch', labelKey: 'units.pinch' },
+  { code: 'pkg', labelKey: 'units.pkg' },
+];
 
 type IngredientGroup = FormGroup<{
   productId: FormControl<string>;
@@ -27,6 +50,7 @@ type IngredientGroup = FormGroup<{
     AdminModalComponent,
     AdminImagePickerComponent,
     AdminProductPickerComponent,
+    TranslatePipe,
     APP_ICONS
   ],
   templateUrl: './recipe-form-modal.component.html',
@@ -37,6 +61,7 @@ export class RecipeFormModalComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly recipesService = inject(AdminRecipesService);
   private readonly adminProductsService = inject(AdminProductsService);
+  private readonly translationService = inject(TranslationService);
 
   private recipeLoadedWithoutDiets = false;
 
@@ -61,6 +86,10 @@ export class RecipeFormModalComponent implements OnInit {
   readonly quickAddError = signal<string | null>(null);
   readonly isSavingQuickProduct = signal(false);
   readonly catalogCategories = signal<CategoryDto[]>([]);
+  readonly targetLanguages = computed(() =>
+    this.translationService.availableLanguages().filter(l => !l.isDefault)
+  );
+  readonly recipeTranslations = signal<Record<string, { title: string; stepsText: string }>>({});
 
   readonly form = this.fb.group({
     title: ['', [Validators.required, Validators.maxLength(200)]],
@@ -90,6 +119,7 @@ export class RecipeFormModalComponent implements OnInit {
     });
 
     if (id === null) {
+      this.initEmptyTranslations();
       this.addStep();
       return;
     }
@@ -109,7 +139,9 @@ export class RecipeFormModalComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: (err: unknown) => {
-        this.loadError.set(extractApiError(err, 'Nie udało się pobrać dania.'));
+        this.loadError.set(
+          extractApiError(err, this.translationService.translate('admin.recipeForm.loadError'))
+        );
         this.isLoading.set(false);
       }
     });
@@ -151,7 +183,9 @@ export class RecipeFormModalComponent implements OnInit {
 
   addIngredient(product: CatalogProductDto): void {
     if (this.ingredients.controls.some(g => g.controls.productId.value === product.id)) {
-      this.ingredientNotice.set(`„${product.name}” jest już na liście składników.`);
+      this.ingredientNotice.set(
+        this.translationService.translate('admin.recipeForm.duplicateIngredient', { name: product.name })
+      );
       return;
     }
 
@@ -160,7 +194,7 @@ export class RecipeFormModalComponent implements OnInit {
       productId: product.id,
       productName: product.name,
       quantity: 1,
-      unit: product.defaultUnit || 'szt.',
+      unit: toCanonicalUnit(product.defaultUnit),
       isOptional: false
     }));
   }
@@ -207,11 +241,11 @@ export class RecipeFormModalComponent implements OnInit {
     const unit = this.quickAddUnit();
 
     if (!name) {
-      this.quickAddError.set('Nazwa produktu jest wymagana.');
+      this.quickAddError.set(this.translationService.translate('admin.recipeForm.quickAddNameRequired'));
       return;
     }
     if (!categoryId) {
-      this.quickAddError.set('Wybierz kategorię produktu.');
+      this.quickAddError.set(this.translationService.translate('admin.recipeForm.quickAddCategoryRequired'));
       return;
     }
 
@@ -233,7 +267,9 @@ export class RecipeFormModalComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.isSavingQuickProduct.set(false);
-        this.quickAddError.set(extractApiError(err, 'Nie udało się dodać produktu do katalogu.'));
+        this.quickAddError.set(
+          extractApiError(err, this.translationService.translate('admin.recipeForm.quickAddError'))
+        );
       }
     });
   }
@@ -245,12 +281,12 @@ export class RecipeFormModalComponent implements OnInit {
     if (this.form.invalid) return;
 
     if (this.ingredients.length === 0) {
-      this.errorMessage.set('Dodaj co najmniej jeden składnik do dania.');
+      this.errorMessage.set(this.translationService.translate('admin.recipeForm.ingredientsRequired'));
       return;
     }
 
     if (filledSteps.length === 0) {
-      this.errorMessage.set('Dodaj co najmniej jeden krok przygotowania.');
+      this.errorMessage.set(this.translationService.translate('admin.recipeForm.stepsRequired'));
       return;
     }
 
@@ -266,7 +302,18 @@ export class RecipeFormModalComponent implements OnInit {
     this.isSaving.set(true);
     this.errorMessage.set(null);
 
-    const payload = {
+    const submittedTranslations: Record<string, AdminRecipeTranslation> = {};
+    for (const lang of this.targetLanguages()) {
+      const entry = this.recipeTranslations()[lang.code];
+      const title = (entry?.title ?? '').trim();
+      const steps = (entry?.stepsText ?? '')
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line.length > 0);
+      submittedTranslations[lang.code] = { title, steps };
+    }
+
+    const payload: AdminRecipeEditPayload = {
       title: raw.title.trim(),
       imageUrl: this.imageUrl(),
       servings: raw.servings,
@@ -274,7 +321,8 @@ export class RecipeFormModalComponent implements OnInit {
       calories: raw.calories,
       dietIds: finalDietIds,
       steps: filledSteps,
-      ingredients: raw.ingredients.map(i => ({ ...i, unit: i.unit.trim() }))
+      ingredients: raw.ingredients.map(i => ({ ...i, unit: toCanonicalUnit(i.unit) })),
+      translations: submittedTranslations
     };
 
     const id = this.recipeId();
@@ -289,9 +337,41 @@ export class RecipeFormModalComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.isSaving.set(false);
-        this.errorMessage.set(extractApiError(err, 'Nie udało się zapisać dania.'));
+        this.errorMessage.set(
+          extractApiError(err, this.translationService.translate('admin.recipeForm.saveError'))
+        );
       }
     });
+  }
+
+  onTranslationTitleInput(langCode: string, event: Event): void {
+    const title = (event.target as HTMLInputElement).value;
+    this.recipeTranslations.update(current => ({
+      ...current,
+      [langCode]: {
+        title,
+        stepsText: current[langCode]?.stepsText ?? ''
+      }
+    }));
+  }
+
+  onTranslationStepsInput(langCode: string, event: Event): void {
+    const stepsText = (event.target as HTMLTextAreaElement).value;
+    this.recipeTranslations.update(current => ({
+      ...current,
+      [langCode]: {
+        title: current[langCode]?.title ?? '',
+        stepsText
+      }
+    }));
+  }
+
+  private initEmptyTranslations(): void {
+    const empty: Record<string, { title: string; stepsText: string }> = {};
+    for (const lang of this.targetLanguages()) {
+      empty[lang.code] = { title: '', stepsText: '' };
+    }
+    this.recipeTranslations.set(empty);
   }
 
   private applyDefaultStandardDiet(diets: DietDto[]): void {
@@ -310,6 +390,16 @@ export class RecipeFormModalComponent implements OnInit {
     });
     this.imageUrl.set(recipe.imageUrl);
 
+    const mapped: Record<string, { title: string; stepsText: string }> = {};
+    for (const lang of this.targetLanguages()) {
+      const existing = recipe.translations?.[lang.code];
+      mapped[lang.code] = {
+        title: existing?.title ?? '',
+        stepsText: existing?.steps?.join('\n') ?? ''
+      };
+    }
+    this.recipeTranslations.set(mapped);
+
     recipe.steps.forEach((step: string) => this.steps.push(this.createStep(step)));
     recipe.ingredients.forEach((ingredient: AdminRecipeIngredient) => this.ingredients.push(this.createIngredient(ingredient)));
   }
@@ -323,7 +413,7 @@ export class RecipeFormModalComponent implements OnInit {
       productId: [value.productId],
       productName: [value.productName],
       quantity: [value.quantity, [Validators.required, Validators.min(0.01)]],
-      unit: [value.unit, [Validators.required, Validators.maxLength(20)]],
+      unit: [toCanonicalUnit(value.unit), [Validators.required, Validators.maxLength(20)]],
       isOptional: [value.isOptional]
     });
   }

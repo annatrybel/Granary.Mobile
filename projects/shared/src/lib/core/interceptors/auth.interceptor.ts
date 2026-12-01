@@ -9,6 +9,7 @@ import { catchError, switchMap, throwError } from 'rxjs';
 import { API_BASE_URL } from '../tokens/api-base-url.token';
 import { AUTH_LOGIN_ROUTE } from '../tokens/auth-login-route.token';
 import { AuthService } from '../services/auth.service';
+import { TranslationService } from '../services/translation.service';
 
 const RETRIED_AFTER_REFRESH = new HttpContextToken<boolean>(() => false);
 
@@ -25,14 +26,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   const authService = inject(AuthService);
+  const translationService = inject(TranslationService);
   const router = inject(Router, { optional: true });
   const loginRoute = inject(AUTH_LOGIN_ROUTE, { optional: true });
 
   const token = authService.getToken();
-  const currentLang =
-    typeof localStorage !== 'undefined'
-      ? localStorage.getItem('granary_lang') || 'pl'
-      : 'pl';
+  const currentLang = translationService.currentLang();
 
   const headers: Record<string, string> = {
     'Accept-Language': currentLang,
@@ -44,9 +43,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   const authenticatedReq = req.clone({
     setHeaders: headers,
-    params: req.params.has('lang')
-      ? req.params
-      : req.params.set('lang', currentLang),
   });
 
   return next(authenticatedReq).pipe(

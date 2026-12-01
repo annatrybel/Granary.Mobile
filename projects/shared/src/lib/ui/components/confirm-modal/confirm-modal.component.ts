@@ -1,5 +1,6 @@
-import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, inject, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TranslationService } from '../../../core/services/translation.service';
 import { APP_ICONS } from '../../icons';
 
 @Component({
@@ -24,7 +25,7 @@ import { APP_ICONS } from '../../icons';
 
         <div class="flex flex-col gap-1.5">
           <h2 class="text-lg font-extrabold text-app-text tracking-tight m-0">
-            {{ title() }}
+            {{ resolvedTitle() }}
           </h2>
           <p class="text-xs text-app-muted leading-relaxed m-0 font-medium">
             {{ message() }}
@@ -36,7 +37,7 @@ import { APP_ICONS } from '../../icons';
             type="button"
             (click)="cancel.emit()"
             class="flex-1 h-12 rounded-full border border-app-border hover:bg-app-surface-variant active:scale-[0.98] text-app-text font-bold text-xs transition-all cursor-pointer bg-transparent">
-            {{ cancelText() }}
+            {{ resolvedCancelText() }}
           </button>
 
           <button
@@ -44,7 +45,7 @@ import { APP_ICONS } from '../../icons';
             (click)="confirm.emit()"
             [class]="confirmButtonClass()"
             class="flex-1 h-12 rounded-full font-bold text-xs shadow-md active:scale-[0.98] transition-all cursor-pointer border-none flex items-center justify-center gap-1.5 text-white">
-            <span>{{ confirmText() }}</span>
+            <span>{{ resolvedConfirmText() }}</span>
           </button>
         </div>
 
@@ -53,14 +54,26 @@ import { APP_ICONS } from '../../icons';
   `
 })
 export class ConfirmModalComponent {
-  readonly title = input<string>('Czy na pewno?');
+  private readonly translationService = inject(TranslationService);
+
+  readonly title = input<string>();
   readonly message = input<string>('');
-  readonly confirmText = input<string>('Potwierdź');
-  readonly cancelText = input<string>('Anuluj');
+  readonly confirmText = input<string>();
+  readonly cancelText = input<string>();
   readonly isDestructive = input<boolean>(true);
 
   readonly confirm = output<void>();
   readonly cancel = output<void>();
+
+  readonly resolvedTitle = computed(
+    () => this.title() ?? this.translationService.translate('confirmModal.defaultTitle')
+  );
+  readonly resolvedConfirmText = computed(
+    () => this.confirmText() ?? this.translationService.translate('confirmModal.defaultConfirm')
+  );
+  readonly resolvedCancelText = computed(
+    () => this.cancelText() ?? this.translationService.translate('confirmModal.cancel')
+  );
 
   iconBgClass(): string {
     return this.isDestructive() ? 'bg-rose-500/15' : 'bg-app-brand/15';
@@ -71,8 +84,8 @@ export class ConfirmModalComponent {
   }
 
   confirmButtonClass(): string {
-    return this.isDestructive() 
-      ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20' 
+    return this.isDestructive()
+      ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20'
       : 'bg-app-brand hover:brightness-110 shadow-app-brand/20';
   }
 }

@@ -2,20 +2,21 @@ import { Component, ChangeDetectionStrategy, inject, signal, OnInit } from '@ang
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminUsersService, RoleDto, UserDto } from './services/admin-users.service';
-import { APP_ICONS, extractApiError } from '@granary/shared';
+import { APP_ICONS, TranslatePipe, TranslationService, extractApiError } from '@granary/shared';
 import { AdminSearchBarComponent } from '../shared/components/admin-search-bar/admin-search-bar.component';
 import { UserFormModalComponent } from './components/user-form-modal/user-form-modal.component';
 
 @Component({
   selector: 'app-admin-users',
   standalone: true,
-  imports: [CommonModule, FormsModule, AdminSearchBarComponent, UserFormModalComponent, APP_ICONS],
+  imports: [CommonModule, FormsModule, AdminSearchBarComponent, UserFormModalComponent, TranslatePipe, APP_ICONS],
   templateUrl: './admin-users.component.html',
   styleUrl: './admin-users.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminUsersComponent implements OnInit {
   private readonly usersService = inject(AdminUsersService);
+  private readonly translationService = inject(TranslationService);
 
   readonly users = signal<UserDto[]>([]);
   readonly roles = signal<RoleDto[]>([]);
@@ -72,7 +73,9 @@ export class AdminUsersComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.isLoading.set(false);
-        this.errorMessage.set(extractApiError(err, 'Błąd pobierania użytkowników.'));
+        this.errorMessage.set(
+          extractApiError(err, this.translationService.translate('admin.users.loadError'))
+        );
       }
     });
   }
@@ -108,7 +111,7 @@ export class AdminUsersComponent implements OnInit {
         );
       },
       error: (err: unknown) => {
-        alert(extractApiError(err, 'Wystąpił błąd podczas zmiany blokady konta.'));
+        alert(extractApiError(err, this.translationService.translate('admin.users.lockError')));
       }
     });
   }
@@ -119,11 +122,15 @@ export class AdminUsersComponent implements OnInit {
 
     this.usersService.resendSetupLink(user.userId).subscribe({
       next: () => {
-        this.successMessage.set(`Wysłano nowy link aktywacyjny na adres: ${user.email}`);
+        this.successMessage.set(
+          this.translationService.translate('admin.users.resendSuccess', { email: user.email })
+        );
         setTimeout(() => this.successMessage.set(null), 5000);
       },
       error: (err: unknown) => {
-        this.errorMessage.set(extractApiError(err, 'Nie udało się wysłać linku.'));
+        this.errorMessage.set(
+          extractApiError(err, this.translationService.translate('admin.users.resendError'))
+        );
       }
     });
   }

@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PantryService } from './services/pantry.service';
 import { ProductItem } from '../core/db/app-database';
-import { APP_ICONS, ConfirmModalComponent, TranslatePipe } from '@granary/shared';
+import { APP_ICONS, ConfirmModalComponent, TranslatePipe, TranslationKey, TranslationService } from '@granary/shared';
 
 import { InventoryCardComponent } from './components/inventory-card/inventory-card.component';
 import { InventoryRecipeBarComponent } from './components/inventory-recipe-bar/inventory-recipe-bar.component';
@@ -33,6 +33,7 @@ import { CatalogBrowseSheetComponent } from './components/catalog-browse-sheet/c
 })
 export class InventoryComponent {
   private readonly router = inject(Router);
+  private readonly translationService = inject(TranslationService);
   protected readonly pantryService = inject(PantryService);
 
   readonly searchQuery = signal<string>('');
@@ -41,11 +42,11 @@ export class InventoryComponent {
 
   readonly isCatalogSheetOpen = signal<boolean>(false);
 
-  readonly locationFilters = [
-    { key: 'all', label: 'Wszystko' },
-    { key: 'Lodówka', label: 'Lodówka' },
-    { key: 'Zamrażarka', label: 'Zamrażarka' },
-    { key: 'Spiżarnia', label: 'Spiżarnia' }
+  readonly locationFilters: readonly { key: string; labelKey: TranslationKey }[] = [
+    { key: 'all', labelKey: 'inventory.locAll' },
+    { key: 'Lodówka', labelKey: 'inventory.locFridge' },
+    { key: 'Zamrażarka', labelKey: 'inventory.locFreezer' },
+    { key: 'Spiżarnia', labelKey: 'inventory.locPantry' }
   ];
 
   readonly productToDelete = signal<ProductItem | null>(null);
@@ -112,7 +113,7 @@ export class InventoryComponent {
 
     void this.pantryService.updateProduct(item.id, payload).catch(error => {
       console.error('Nie udało się zaktualizować produktu:', error);
-      alert('Nie udało się zaktualizować produktu. Spróbuj ponownie.');
+      alert(this.translationService.translate('inventory.updateError'));
     });
     this.closeDetails();
   }
@@ -120,7 +121,7 @@ export class InventoryComponent {
   resolveItem(item: ProductItem, status: 'consume' | 'waste'): void {
     void this.pantryService.resolveProduct(item.id, status).catch(error => {
       console.error(`Nie udało się ${status === 'consume' ? 'zużyć' : 'wyrzucić'} produktu:`, error);
-      alert('Nie udało się zaktualizować produktu. Spróbuj ponownie.');
+      alert(this.translationService.translate('inventory.updateError'));
     });
   }
 
@@ -145,7 +146,7 @@ export class InventoryComponent {
         this.closeDetails(); 
       }).catch(error => {
         console.error('Nie udało się usunąć produktu:', error);
-        alert('Nie udało się usunąć produktu. Spróbuj ponownie.');
+        alert(this.translationService.translate('inventory.deleteError'));
       });
 
       this.selectedIds.update(ids => {

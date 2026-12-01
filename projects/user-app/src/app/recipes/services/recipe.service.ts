@@ -37,8 +37,8 @@ export class RecipeService {
   private readonly apiBaseUrl = inject(API_BASE_URL);
   private readonly baseUrl = `${this.apiBaseUrl}/recipes`;
 
-  getDiets(lang = 'pl'): Observable<DietDto[]> {
-    return this.http.get<DietDto[]>(`${this.baseUrl}/diets`, { params: { lang } }).pipe(
+  getDiets(): Observable<DietDto[]> {
+    return this.http.get<DietDto[]>(`${this.baseUrl}/diets`).pipe(
       map(res => (Array.isArray(res) ? res : []))
     );
   }
@@ -163,14 +163,13 @@ export class RecipeService {
     });
   }
 
-  cookRecipe(recipeId: string, lang = 'pl'): Observable<DeductedIngredientDto[]> {
+  cookRecipe(recipeId: string): Observable<DeductedIngredientDto[]> {
     return defer(async () => {
       const id = await this.db.resolveId(recipeId);
-      const params = new HttpParams().set('lang', lang);
 
       if (this.network.isOnline()) {
         const data = await firstValueFrom(
-          this.http.post<DeductedIngredientDto[]>(`${this.baseUrl}/${id}/cook`, {}, { params })
+          this.http.post<DeductedIngredientDto[]>(`${this.baseUrl}/${id}/cook`, {})
         );
         return Array.isArray(data) ? data : [];
       }
