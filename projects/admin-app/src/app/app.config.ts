@@ -1,5 +1,6 @@
 import {
   ApplicationConfig,
+  EnvironmentInjector,
   inject,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
@@ -28,8 +29,8 @@ export const appConfig: ApplicationConfig = {
       provide: LOGOUT_CLEANUP,
       multi: true,
       useFactory: () => {
-        const translationSync = inject(AdminTranslationSyncService);
-        return () => translationSync.reset();
+        const injector = inject(EnvironmentInjector);
+        return () => injector.get(AdminTranslationSyncService).reset();
       },
     },
     provideRouter(ADMIN_ROUTES),
