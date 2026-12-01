@@ -23,9 +23,23 @@ const BASE_STATUS: AiTranslationSyncStatus = {
 describe('AdminTranslationSyncService', () => {
   let service: AdminTranslationSyncService;
   let httpMock: HttpTestingController;
+  let storage: Map<string, string>;
 
   beforeEach(async () => {
     vi.useFakeTimers();
+    storage = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        storage.set(key, value);
+      },
+      removeItem: (key: string) => {
+        storage.delete(key);
+      },
+      clear: () => {
+        storage.clear();
+      },
+    });
 
     TestBed.configureTestingModule({
       providers: [
@@ -47,6 +61,7 @@ describe('AdminTranslationSyncService', () => {
   afterEach(() => {
     service.reset();
     httpMock.verify();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 
@@ -111,5 +126,59 @@ describe('AdminTranslationSyncService', () => {
 
     vi.advanceTimersByTime(6000);
     httpMock.expectNone('/api/translations/sync-ai/status');
+  });
+
+  it('auto-hides a Completed banner after 6s and keeps it hidden across page reload', () => {
+    service.triggerSync();
+    httpMock.expectOne('/api/translations/sync-ai').flush({ ...BASE_STATUS, state: 'Queued' });
+
+    vi.advanceTimersByTime(2000);
+    httpMock
+      .expectOne('/api/translations/sync-ai/status')
+      .flush({ ...BASE_STATUS, state: 'Completed', currentStage: null });
+
+    expect(service.showBanner()).toBe(true);
+
+    vi.advanceTimersByTime(6000);
+    expect(service.showBanner()).toBe(false);
+
+    // Simulate page refresh calling loadStatus() for the same completed job
+    service.reset();
+    service.loadStatus();
+    httpMock
+      .expectOne('/api/translations/sync-ai/status')
+      .flush({ ...BASE_STATUS, state: 'Completed', currentStage: null });
+
+    expect(service.showBanner()).toBe(false);
+  });
+
+  it('does not auto-hide CompletedWithErrors, remembers manual dismissal on refresh, and shows a new job', () => {
+    service.loadStatus();
+    httpMock
+      .expectOne('/api/translations/sync-ai/status')
+      .flush({ ...BASE_STATUS, jobId: 'job-err-1', state: 'CompletedWithErrors', errors: ['boom'] });
+
+    expect(service.showBanner()).toBe(true);
+
+    vi.advanceTimersByTime(10000);
+    expect(service.showBanner()).toBe(true);
+
+    service.dismissBanner();
+    expect(service.showBanner()).toBe(false);
+
+    // Same job stays hidden on reload
+    service.reset();
+    service.loadStatus();
+    httpMock
+      .expectOne('/api/translations/sync-ai/status')
+      .flush({ ...BASE_STATUS, jobId: 'job-err-1', state: 'CompletedWithErrors', errors: ['boom'] });
+    expect(service.showBanner()).toBe(false);
+
+    // A new job with a different jobId shows again
+    service.loadStatus();
+    httpMock
+      .expectOne('/api/translations/sync-ai/status')
+      .flush({ ...BASE_STATUS, jobId: 'job-new-2', state: 'Completed', currentStage: null });
+    expect(service.showBanner()).toBe(true);
   });
 });

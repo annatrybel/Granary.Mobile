@@ -29,6 +29,31 @@ export interface AiTranslationSyncStatus {
 
 const POLL_INTERVAL_MS = 2000;
 const MAX_CONSECUTIVE_POLL_ERRORS = 3;
+const AUTO_HIDE_COMPLETED_MS = 6000;
+const DISMISSED_JOB_STORAGE_KEY = 'granary_admin_ai_sync_dismissed_job';
+
+function getJobDismissKey(status: AiTranslationSyncStatus | null): string | null {
+  return status?.jobId ?? status?.completedAtUtc ?? null;
+}
+
+function readDismissedJobKey(): string | null {
+  try {
+    return typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function'
+      ? localStorage.getItem(DISMISSED_JOB_STORAGE_KEY)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDismissedJobKey(key: string): void {
+  try {
+    if (typeof localStorage !== 'undefined' && typeof localStorage.setItem === 'function') {
+      localStorage.setItem(DISMISSED_JOB_STORAGE_KEY, key);
+    }
+  } catch {
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class AdminTranslationSyncService {
@@ -40,6 +65,7 @@ export class AdminTranslationSyncService {
   private readonly syncUrl = `${this.apiBaseUrl}/translations/sync-ai`;
   private readonly statusUrl = `${this.apiBaseUrl}/translations/sync-ai/status`;
   private pollSub: Subscription | null = null;
+  private autoHideTimer: ReturnType<typeof setTimeout> | null = null;
   private consecutivePollErrors = 0;
 
   readonly status = signal<AiTranslationSyncStatus | null>(null);
@@ -60,7 +86,10 @@ export class AdminTranslationSyncService {
   });
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.stopPolling());
+    this.destroyRef.onDestroy(() => {
+      this.stopPolling();
+      this.clearAutoHideTimer();
+    });
   }
 
   loadStatus(): void {
@@ -68,8 +97,22 @@ export class AdminTranslationSyncService {
       next: (status) => {
         this.status.set(status);
         if (status.state === 'Queued' || status.state === 'Running') {
+          this.clearAutoHideTimer();
           this.bannerDismissed.set(false);
           this.startPolling();
+          return;
+        }
+
+        const dismissKey = getJobDismissKey(status);
+        if (status.state !== 'Idle' && dismissKey && dismissKey === readDismissedJobKey()) {
+          this.clearAutoHideTimer();
+          this.bannerDismissed.set(true);
+          return;
+        }
+
+        if (status.state === 'Completed') {
+          this.bannerDismissed.set(false);
+          this.scheduleAutoHideForCompleted(status);
         }
       },
       error: () => {
@@ -81,6 +124,7 @@ export class AdminTranslationSyncService {
   triggerSync(): void {
     if (this.isTriggering() || this.isRunning()) return;
 
+    this.clearAutoHideTimer();
     this.isTriggering.set(true);
     this.errorMessage.set(null);
     this.bannerDismissed.set(false);
@@ -91,6 +135,8 @@ export class AdminTranslationSyncService {
         this.status.set(status);
         if (status.state === 'Queued' || status.state === 'Running') {
           this.startPolling();
+        } else if (status.state === 'Completed') {
+          this.scheduleAutoHideForCompleted(status);
         }
       },
       error: (err: unknown) => {
@@ -103,12 +149,18 @@ export class AdminTranslationSyncService {
   }
 
   dismissBanner(): void {
+    this.clearAutoHideTimer();
+    const dismissKey = getJobDismissKey(this.status());
+    if (dismissKey) {
+      writeDismissedJobKey(dismissKey);
+    }
     this.bannerDismissed.set(true);
     this.errorMessage.set(null);
   }
 
   reset(): void {
     this.stopPolling();
+    this.clearAutoHideTimer();
     this.consecutivePollErrors = 0;
     this.status.set(null);
     this.isTriggering.set(false);
@@ -150,9 +202,31 @@ export class AdminTranslationSyncService {
           this.status.set(status);
           if (status.state !== 'Queued' && status.state !== 'Running') {
             this.stopPolling();
+            if (status.state === 'Completed') {
+              this.scheduleAutoHideForCompleted(status);
+            }
           }
         },
       });
+  }
+
+  private scheduleAutoHideForCompleted(status: AiTranslationSyncStatus): void {
+    this.clearAutoHideTimer();
+    if (status.state !== 'Completed') return;
+
+    this.autoHideTimer = setTimeout(() => {
+      this.autoHideTimer = null;
+      if (this.status()?.state === 'Completed') {
+        this.dismissBanner();
+      }
+    }, AUTO_HIDE_COMPLETED_MS);
+  }
+
+  private clearAutoHideTimer(): void {
+    if (this.autoHideTimer !== null) {
+      clearTimeout(this.autoHideTimer);
+      this.autoHideTimer = null;
+    }
   }
 
   private stopPolling(): void {
