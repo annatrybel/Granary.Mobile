@@ -17,6 +17,7 @@ export * from './lib/ui/icons';
 export * from './lib/models/profile.models';
 export * from './lib/models/recipe.models';
 export * from './lib/ui/components/confirm-modal/confirm-modal.component';
+export * from './lib/ui/components/language-flag/language-flag.component';
 export * from './lib/ui/components/success-check-overlay/success-check-overlay.component';
 export * from './lib/models/common.models';
 export * from './lib/ui/pipes/media-url.pipe';

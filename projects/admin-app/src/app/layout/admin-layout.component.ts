@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, OnInit, inject, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, HostListener, OnInit, inject, signal } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import {
@@ -6,8 +6,10 @@ import {
   APP_ICONS,
   ThemeService,
   TranslationService,
+  SupportedLang,
   TranslatePipe,
   ConfirmModalComponent,
+  LanguageFlagComponent,
 } from '@granary/shared';
 import { AdminTranslationSyncService } from '../shared/services/admin-translation-sync.service';
 
@@ -22,6 +24,7 @@ import { AdminTranslationSyncService } from '../shared/services/admin-translatio
     APP_ICONS,
     TranslatePipe,
     ConfirmModalComponent,
+    LanguageFlagComponent,
   ],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss',
@@ -36,6 +39,7 @@ export class AdminLayoutComponent implements OnInit {
 
   readonly isCollapsed = signal<boolean>(false);
   readonly isLogoutModalOpen = signal<boolean>(false);
+  readonly isLanguageDropdownOpen = signal<boolean>(false);
 
   ngOnInit(): void {
     this.translationSync.loadStatus();
@@ -64,9 +68,25 @@ export class AdminLayoutComponent implements OnInit {
     this.themeService.setTheme(nextMode, true);
   }
 
-  toggleLanguage(): void {
-    const nextLang = this.translationService.currentLang() === 'pl' ? 'en' : 'pl';
-    void this.translationService.setLanguage(nextLang, true);
+  toggleLanguageDropdown(event?: Event): void {
+    event?.stopPropagation();
+    this.isLanguageDropdownOpen.update((open) => !open);
+  }
+
+  closeLanguageDropdown(): void {
+    this.isLanguageDropdownOpen.set(false);
+  }
+
+  selectLanguage(code: SupportedLang): void {
+    this.isLanguageDropdownOpen.set(false);
+    void this.translationService.setLanguage(code, true);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.isLanguageDropdownOpen()) {
+      this.isLanguageDropdownOpen.set(false);
+    }
   }
 
   openLogoutModal(): void {

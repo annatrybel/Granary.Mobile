@@ -2,7 +2,14 @@ import { Component, ChangeDetectionStrategy, OnInit, OnDestroy, computed, inject
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminModalComponent } from '../shared/components/admin-modal/admin-modal.component';
-import { APP_ICONS, TranslatePipe, TranslationService, extractApiError, validateImageFile } from '@granary/shared';
+import {
+  APP_ICONS,
+  LanguageFlagComponent,
+  TranslatePipe,
+  TranslationService,
+  extractApiError,
+  validateImageFile,
+} from '@granary/shared';
 import { AdminCategoriesService, AdminCategory, AdminCategoryUpdate } from './services/admin-categories.service';
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
@@ -11,7 +18,14 @@ const PLACEHOLDER_IMAGE = '/icons/food-placeholder.svg';
 @Component({
   selector: 'app-admin-categories',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, AdminModalComponent, TranslatePipe, APP_ICONS],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    AdminModalComponent,
+    LanguageFlagComponent,
+    TranslatePipe,
+    APP_ICONS,
+  ],
   templateUrl: './admin-categories.component.html',
   styleUrl: './admin-categories.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush

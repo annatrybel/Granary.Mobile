@@ -237,7 +237,9 @@
           <div class="flex items-center gap-2">
             <span
               class="px-2.5 py-0.5 rounded-full border border-app-border bg-app-bg text-app-text text-xs font-bold flex items-center gap-1.5 shadow-2xs">
-              <span>{{ translationService.currentLanguageDetails()?.flagEmoji }}</span>
+              <app-language-flag
+                [code]="translationService.currentLang()"
+                [fallbackEmoji]="translationService.currentLanguageDetails()?.flagEmoji ?? ''" />
               <span>{{ translationService.currentLanguageDetails()?.name || translationService.currentLang() }}</span>
             </span>
 
@@ -264,7 +266,7 @@
             [class.hover:bg-app-surface-variant]="translationService.currentLang() !== lang.code">
 
             <span class="flex items-center gap-2">
-              <span class="text-base leading-none">{{ lang.flagEmoji }}</span>
+              <app-language-flag [code]="lang.code" [fallbackEmoji]="lang.flagEmoji" />
               <span>{{ lang.name }}</span>
             </span>
 
@@ -449,6 +451,7 @@
     [confirmText]="'profile.logoutConfirm' | t"
     [cancelText]="'common.cancel' | t"
     [isDestructive]="true"
+    icon="logout"
     (confirm)="performLogout()"
     (cancel)="closeLogoutModal()"
   />

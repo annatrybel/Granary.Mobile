@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { TranslationService } from '../../../core/services/translation.service';
 import { APP_ICONS } from '../../icons';
 
+export type ConfirmModalIcon = 'alert' | 'logout' | 'lock' | 'unlock' | 'trash';
+
 @Component({
   selector: 'app-confirm-modal',
   standalone: true,
@@ -16,10 +18,26 @@ import { APP_ICONS } from '../../icons';
       <div class="relative bg-app-surface border border-app-border rounded-[28px] p-6 shadow-2xl max-w-sm w-full flex flex-col items-center text-center gap-4 z-10 animate-in zoom-in-95 duration-200">
         
         <div [class]="iconBgClass()" class="w-14 h-14 rounded-2xl flex items-center justify-center shadow-xs">
-          @if (isDestructive()) {
-            <svg lucideLogOut [size]="26" [class]="iconColorClass()"></svg>
-          } @else {
-            <svg lucideCircleAlert [size]="26" [class]="iconColorClass()"></svg>
+          @switch (icon()) {
+            @case ('logout') {
+              <svg lucideLogOut [size]="26" [class]="iconColorClass()"></svg>
+            }
+            @case ('lock') {
+              <svg lucideLock [size]="26" [class]="iconColorClass()"></svg>
+            }
+            @case ('unlock') {
+              <svg lucideLockOpen [size]="26" [class]="iconColorClass()"></svg>
+            }
+            @case ('trash') {
+              <svg lucideTrash [size]="26" [class]="iconColorClass()"></svg>
+            }
+            @default {
+              @if (isDestructive()) {
+                <svg lucideTriangleAlert [size]="26" [class]="iconColorClass()"></svg>
+              } @else {
+                <svg lucideCircleAlert [size]="26" [class]="iconColorClass()"></svg>
+              }
+            }
           }
         </div>
 
@@ -61,6 +79,7 @@ export class ConfirmModalComponent {
   readonly confirmText = input<string>();
   readonly cancelText = input<string>();
   readonly isDestructive = input<boolean>(true);
+  readonly icon = input<ConfirmModalIcon>('alert');
 
   readonly confirm = output<void>();
   readonly cancel = output<void>();

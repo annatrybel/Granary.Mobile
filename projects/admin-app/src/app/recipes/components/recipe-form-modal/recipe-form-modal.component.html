@@ -195,8 +195,9 @@
 
           @for (lang of targetLanguages(); track lang.code) {
             <div class="flex flex-col gap-2.5 pt-2 border-t border-neutral-200/70 dark:border-neutral-700/60 first:border-t-0 first:pt-0">
-              <span class="text-xs font-extrabold text-neutral-800 dark:text-neutral-200">
-                {{ lang.flagEmoji }} {{ lang.name }} ({{ lang.code }})
+              <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-neutral-800 dark:text-neutral-200">
+                <app-language-flag [code]="lang.code" [fallbackEmoji]="lang.flagEmoji" />
+                <span>{{ lang.name }} ({{ lang.code }})</span>
               </span>
 
               <div class="flex flex-col gap-1">

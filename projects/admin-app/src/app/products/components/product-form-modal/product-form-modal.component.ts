@@ -2,7 +2,12 @@ import { Component, ChangeDetectionStrategy, computed, inject, input, output, si
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminModalComponent } from '../../../shared/components/admin-modal/admin-modal.component';
 import { AdminImagePickerComponent } from '../../../shared/components/admin-image-picker/admin-image-picker.component';
-import { TranslatePipe, TranslationService, extractApiError } from '@granary/shared';
+import {
+  LanguageFlagComponent,
+  TranslatePipe,
+  TranslationService,
+  extractApiError,
+} from '@granary/shared';
 import { AdminProductsService, CatalogProductDto, CategoryDto, ProductFormValue } from '../../services/admin-products.service';
 
 type ProductControl = 'name' | 'defaultUnit' | 'defaultShelfLifeDays' | 'categoryId';
@@ -10,7 +15,13 @@ type ProductControl = 'name' | 'defaultUnit' | 'defaultShelfLifeDays' | 'categor
 @Component({
   selector: 'app-product-form-modal',
   standalone: true,
-  imports: [ReactiveFormsModule, AdminModalComponent, AdminImagePickerComponent, TranslatePipe],
+  imports: [
+    ReactiveFormsModule,
+    AdminModalComponent,
+    AdminImagePickerComponent,
+    LanguageFlagComponent,
+    TranslatePipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-admin-modal
@@ -86,8 +97,9 @@ type ProductControl = 'name' | 'defaultUnit' | 'defaultShelfLifeDays' | 'categor
             </div>
             @for (lang of targetLanguages(); track lang.code) {
               <div class="flex flex-col gap-1">
-                <label [for]="'product-trans-' + lang.code" class="text-xs font-bold text-neutral-700 dark:text-neutral-300">
-                  {{ lang.flagEmoji }} {{ lang.name }} ({{ lang.code }})
+                <label [for]="'product-trans-' + lang.code" class="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                  <app-language-flag [code]="lang.code" [fallbackEmoji]="lang.flagEmoji" />
+                  <span>{{ lang.name }} ({{ lang.code }})</span>
                 </label>
                 <input
                   [id]="'product-trans-' + lang.code"

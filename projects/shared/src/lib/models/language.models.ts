@@ -1,6 +1,8 @@
+import { SupportedLang } from '../core/i18n/translation.types';
+
 export interface LanguageDto {
-  id: string;
-  code: string;
+  id: SupportedLang;
+  code: SupportedLang;
   name: string;
   flagEmoji: string;
   isDefault: boolean;

@@ -57,10 +57,13 @@
               {{ category.displayOrder }}
             </td>
 
-            <td class="py-3 px-6 text-right">
-              <button type="button" (click)="editCategory(category)" [attr.aria-label]="'admin.categories.editAria' | t:{ name: category.name }"
-                class="w-9 h-9 rounded-xl text-neutral-400 dark:text-neutral-500 hover:text-[#536500] dark:hover:text-lime-400 hover:bg-[#536500]/10 dark:hover:bg-lime-500/10 inline-flex items-center justify-center transition-colors cursor-pointer">
-                <svg lucidePencil [size]="15"></svg>
+            <td class="py-3 px-6 text-right whitespace-nowrap">
+              <button type="button" (click)="editCategory(category)"
+                [title]="'admin.categories.editAria' | t:{ name: category.name }"
+                [attr.aria-label]="'admin.categories.editAria' | t:{ name: category.name }"
+                class="h-8 w-8 sm:w-auto sm:px-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-[#536500]/50 dark:hover:border-lime-500/50 hover:text-[#536500] dark:hover:text-lime-300 hover:bg-[#536500]/5 dark:hover:bg-lime-500/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536500]">
+                <svg lucidePencil [size]="14" class="shrink-0"></svg>
+                <span class="hidden sm:inline">{{ 'admin.common.edit' | t }}</span>
               </button>
             </td>
           </tr>
@@ -147,8 +150,9 @@
           </div>
           @for (lang of targetLanguages(); track lang.code) {
             <div class="flex flex-col gap-1">
-              <label [for]="'category-trans-' + lang.code" class="text-xs font-bold text-neutral-700 dark:text-neutral-300">
-                {{ lang.flagEmoji }} {{ lang.name }} ({{ lang.code }})
+              <label [for]="'category-trans-' + lang.code" class="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                <app-language-flag [code]="lang.code" [fallbackEmoji]="lang.flagEmoji" />
+                <span>{{ lang.name }} ({{ lang.code }})</span>
               </label>
               <input
                 [id]="'category-trans-' + lang.code"

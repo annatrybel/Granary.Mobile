@@ -18,10 +18,12 @@ import {
   AuthService, 
   UserProfileDto, 
   DietDto, 
-  TranslationService, 
+  TranslationService,
+  SupportedLang,
   TranslatePipe, 
   MediaUrlPipe,
   ConfirmModalComponent,
+  LanguageFlagComponent,
   ThemeService,
   compressAndConvertToJpeg,
   readFileAsDataUrl,
@@ -43,6 +45,7 @@ import { RecipeService } from '../recipes/services/recipe.service';
     TranslatePipe,
     MediaUrlPipe,
     ConfirmModalComponent,
+    LanguageFlagComponent,
     APP_ICONS,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -417,7 +420,7 @@ export class ProfileComponent implements OnInit {
     this.isLanguageDropdownOpen.update(v => !v);
   }
 
-  selectLanguage(code: string): void {
+  selectLanguage(code: SupportedLang): void {
     void this.translationService.setLanguage(code, true);
     this.isLanguageDropdownOpen.set(false);
   }

@@ -241,14 +241,16 @@
             <div class="flex items-center justify-end gap-1.5">
               <button type="button" (click)="editRecipe(recipe)" [title]="'admin.recipes.editTooltip' | t"
                 [attr.aria-label]="'admin.recipes.editTooltip' | t"
-                class="w-9 h-9 rounded-xl text-neutral-500 dark:text-neutral-400 hover:text-[#536500] dark:hover:text-lime-400 hover:bg-[#536500]/10 dark:hover:bg-lime-500/10 inline-flex items-center justify-center transition-colors cursor-pointer">
-                <svg lucidePencil [size]="16"></svg>
+                class="h-8 w-8 sm:w-auto sm:px-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-[#536500]/50 dark:hover:border-lime-500/50 hover:text-[#536500] dark:hover:text-lime-300 hover:bg-[#536500]/5 dark:hover:bg-lime-500/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536500]">
+                <svg lucidePencil [size]="14" class="shrink-0"></svg>
+                <span class="hidden sm:inline">{{ 'admin.common.edit' | t }}</span>
               </button>
 
               <button type="button" (click)="askDeleteRecipe(recipe)" [title]="'admin.recipes.deleteTooltip' | t"
                 [attr.aria-label]="'admin.recipes.deleteTooltip' | t"
-                class="w-9 h-9 rounded-xl text-neutral-500 dark:text-neutral-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 inline-flex items-center justify-center transition-colors cursor-pointer">
-                <svg lucideTrash [size]="16"></svg>
+                class="h-8 w-8 sm:w-auto sm:px-2.5 rounded-lg border border-rose-300 dark:border-rose-800 bg-white dark:bg-neutral-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">
+                <svg lucideTrash [size]="14" class="shrink-0"></svg>
+                <span class="hidden sm:inline">{{ 'admin.common.delete' | t }}</span>
               </button>
             </div>
           </td>
@@ -314,13 +316,14 @@
 
       <div class="flex items-center justify-end gap-2 pt-1">
         <button type="button" (click)="editRecipe(recipe)"
-          class="flex-1 h-9 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-700 font-bold text-xs text-neutral-700 dark:text-neutral-200 flex items-center justify-center gap-1.5">
+          class="flex-1 h-9 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-700 font-bold text-xs text-neutral-700 dark:text-neutral-200 flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536500]">
           <svg lucidePencil [size]="14"></svg>
           <span>{{ 'admin.common.edit' | t }}</span>
         </button>
         <button type="button" (click)="askDeleteRecipe(recipe)" [attr.aria-label]="'admin.recipes.deleteTooltip' | t"
-          class="h-9 px-3 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold text-xs flex items-center justify-center">
+          class="h-9 px-3.5 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">
           <svg lucideTrash [size]="14"></svg>
+          <span>{{ 'admin.common.delete' | t }}</span>
         </button>
       </div>
     </div>
@@ -379,6 +382,7 @@
   [confirmText]="'confirmModal.confirm' | t"
   [cancelText]="'common.cancel' | t"
   [isDestructive]="true"
+  icon="trash"
   (cancel)="cancelDelete()"
   (confirm)="confirmDelete()" />
 }

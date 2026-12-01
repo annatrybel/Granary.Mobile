@@ -23,7 +23,7 @@
 }
 
 @if (errorMessage()) {
-  <div class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
+  <div role="alert" class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
     <svg lucideCircleAlert [size]="16" class="text-rose-600 shrink-0"></svg>
     <span>{{ errorMessage() }}</span>
   </div>
@@ -77,7 +77,14 @@
                   {{ getInitials(user.userName) }}
                 </div>
                 <div class="flex flex-col min-w-0">
-                  <span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">{{ user.userName }}</span>
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">{{ user.userName }}</span>
+                    @if (isCurrentUser(user)) {
+                      <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-neutral-200/80 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-200 font-extrabold text-[10px] uppercase tracking-wide shrink-0">
+                        {{ 'admin.users.youBadge' | t }}
+                      </span>
+                    }
+                  </div>
                   <span class="text-neutral-500 dark:text-neutral-400 text-[11px] truncate">{{ user.email }}</span>
                 </div>
               </div>
@@ -108,7 +115,7 @@
               }
             </td>
 
-            <td class="py-4 px-6 text-right">
+            <td class="py-4 px-6 text-right whitespace-nowrap">
               <div class="flex items-center justify-end gap-1.5">
                 
                 @if (user.emailConfirmed === false && !user.isLocked) {
@@ -116,9 +123,10 @@
                     type="button"
                     (click)="resendLink(user)"
                     [title]="'admin.users.resendTooltip' | t"
-                    class="h-8 px-2.5 rounded-lg text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-200 dark:border-amber-800 flex items-center gap-1 text-[11px] font-bold transition-all cursor-pointer">
-                    <svg lucideSend [size]="12"></svg>
-                    <span>{{ 'admin.users.resendBtn' | t }}</span>
+                    [attr.aria-label]="'admin.users.resendTooltip' | t"
+                    class="h-8 w-8 sm:w-auto sm:px-2.5 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+                    <svg lucideSend [size]="14" class="shrink-0"></svg>
+                    <span class="hidden sm:inline">{{ 'admin.users.resendBtn' | t }}</span>
                   </button>
                 }
 
@@ -127,19 +135,34 @@
                   (click)="openEdit(user)"
                   [title]="'admin.users.editTooltip' | t"
                   [attr.aria-label]="'admin.users.editTooltip' | t"
-                  class="w-8 h-8 rounded-lg text-neutral-400 dark:text-neutral-500 hover:text-[#536500] dark:hover:text-lime-400 hover:bg-[#536500]/10 dark:hover:bg-lime-500/10 inline-flex items-center justify-center transition-colors cursor-pointer">
-                  <svg lucidePencil [size]="15"></svg>
+                  class="h-8 w-8 sm:w-auto sm:px-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-[#536500]/50 dark:hover:border-lime-500/50 hover:text-[#536500] dark:hover:text-lime-300 hover:bg-[#536500]/5 dark:hover:bg-lime-500/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536500]">
+                  <svg lucidePencil [size]="14" class="shrink-0"></svg>
+                  <span class="hidden sm:inline">{{ 'admin.common.edit' | t }}</span>
                 </button>
 
-                <button 
-                  type="button" 
-                  (click)="toggleLock(user)" 
-                  class="px-3 py-1.5 rounded-lg border font-bold text-xs transition-colors cursor-pointer"
-                  [ngClass]="user.isLocked 
-                    ? 'border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50' 
-                    : 'border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50'">
-                  {{ (user.isLocked ? 'admin.users.unlock' : 'admin.users.lock') | t }}
-                </button>
+                <span
+                  class="inline-flex"
+                  [title]="(isCurrentUser(user) ? 'admin.users.cannotLockSelfTooltip' : (user.isLocked ? 'admin.users.unlock' : 'admin.users.lock')) | t">
+                  <button
+                    type="button"
+                    (click)="askToggleLock(user)"
+                    [disabled]="isCurrentUser(user)"
+                    [attr.aria-disabled]="isCurrentUser(user)"
+                    [attr.aria-label]="(isCurrentUser(user) ? 'admin.users.cannotLockSelfTooltip' : (user.isLocked ? 'admin.users.unlock' : 'admin.users.lock')) | t"
+                    class="h-8 w-8 sm:w-auto sm:px-2.5 rounded-lg border inline-flex items-center justify-center gap-1.5 font-semibold text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 disabled:opacity-45 disabled:cursor-not-allowed"
+                    [ngClass]="isCurrentUser(user)
+                      ? 'border-neutral-200 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800/60 text-neutral-400 dark:text-neutral-500 focus-visible:ring-neutral-400'
+                      : user.isLocked 
+                        ? 'border-emerald-300 dark:border-emerald-800 bg-white dark:bg-neutral-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 focus-visible:ring-emerald-500' 
+                        : 'border-rose-300 dark:border-rose-800 bg-white dark:bg-neutral-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 focus-visible:ring-rose-500'">
+                    @if (user.isLocked) {
+                      <svg lucideLockOpen [size]="14" class="shrink-0"></svg>
+                    } @else {
+                      <svg lucideLock [size]="14" class="shrink-0"></svg>
+                    }
+                    <span class="hidden sm:inline">{{ (user.isLocked ? 'admin.users.unlock' : 'admin.users.lock') | t }}</span>
+                  </button>
+                </span>
               </div>
             </td>
           </tr>
@@ -190,4 +213,16 @@
     [roles]="roles()"
     (saved)="onUserSaved()"
     (cancel)="closeModal()" />
+}
+
+@if (userToToggleLock(); as targetUser) {
+  <app-confirm-modal
+    [title]="(targetUser.isLocked ? 'admin.users.unlockModalTitle' : 'admin.users.lockModalTitle') | t"
+    [message]="(targetUser.isLocked ? 'admin.users.unlockModalMessage' : 'admin.users.lockModalMessage') | t:{ name: targetUser.userName }"
+    [confirmText]="(targetUser.isLocked ? 'admin.users.unlock' : 'admin.users.lock') | t"
+    [cancelText]="'common.cancel' | t"
+    [isDestructive]="!targetUser.isLocked"
+    [icon]="targetUser.isLocked ? 'unlock' : 'lock'"
+    (confirm)="confirmToggleLock()"
+    (cancel)="cancelToggleLock()" />
 }

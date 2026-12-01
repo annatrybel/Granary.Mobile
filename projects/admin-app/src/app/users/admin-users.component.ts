@@ -2,20 +2,36 @@ import { Component, ChangeDetectionStrategy, inject, signal, OnInit } from '@ang
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminUsersService, RoleDto, UserDto } from './services/admin-users.service';
-import { APP_ICONS, TranslatePipe, TranslationService, extractApiError } from '@granary/shared';
+import {
+  APP_ICONS,
+  AuthService,
+  ConfirmModalComponent,
+  TranslatePipe,
+  TranslationService,
+  extractApiError,
+} from '@granary/shared';
 import { AdminSearchBarComponent } from '../shared/components/admin-search-bar/admin-search-bar.component';
 import { UserFormModalComponent } from './components/user-form-modal/user-form-modal.component';
 
 @Component({
   selector: 'app-admin-users',
   standalone: true,
-  imports: [CommonModule, FormsModule, AdminSearchBarComponent, UserFormModalComponent, TranslatePipe, APP_ICONS],
+  imports: [
+    CommonModule,
+    FormsModule,
+    AdminSearchBarComponent,
+    UserFormModalComponent,
+    ConfirmModalComponent,
+    TranslatePipe,
+    APP_ICONS,
+  ],
   templateUrl: './admin-users.component.html',
   styleUrl: './admin-users.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminUsersComponent implements OnInit {
   private readonly usersService = inject(AdminUsersService);
+  private readonly authService = inject(AuthService);
   private readonly translationService = inject(TranslationService);
 
   readonly users = signal<UserDto[]>([]);
@@ -27,6 +43,7 @@ export class AdminUsersComponent implements OnInit {
   readonly successMessage = signal<string | null>(null);
 
   readonly editedUser = signal<UserDto | null | undefined>(undefined);
+  readonly userToToggleLock = signal<UserDto | null>(null);
 
   readonly searchQuery = signal<string>('');
   readonly pageIndex = signal<number>(0); 
@@ -99,19 +116,45 @@ export class AdminUsersComponent implements OnInit {
     }
   }
 
-  toggleLock(user: UserDto): void {
-    const action$ = user.isLocked 
+  isCurrentUser(user: UserDto): boolean {
+    const currentId = this.authService.currentUserId();
+    if (!currentId || !user.userId) return false;
+    return user.userId.toLowerCase() === currentId.toLowerCase();
+  }
+
+  askToggleLock(user: UserDto): void {
+    if (this.isCurrentUser(user)) return;
+    this.userToToggleLock.set(user);
+  }
+
+  cancelToggleLock(): void {
+    this.userToToggleLock.set(null);
+  }
+
+  confirmToggleLock(): void {
+    const user = this.userToToggleLock();
+    if (!user || this.isCurrentUser(user)) {
+      this.userToToggleLock.set(null);
+      return;
+    }
+
+    this.userToToggleLock.set(null);
+    this.errorMessage.set(null);
+
+    const action$ = user.isLocked
       ? this.usersService.unlockUser(user.userId)
       : this.usersService.lockUser(user.userId);
 
     action$.subscribe({
       next: () => {
-        this.users.update(list => 
+        this.users.update(list =>
           list.map(u => u.userId === user.userId ? { ...u, isLocked: !u.isLocked } : u)
         );
       },
       error: (err: unknown) => {
-        alert(extractApiError(err, this.translationService.translate('admin.users.lockError')));
+        this.errorMessage.set(
+          extractApiError(err, this.translationService.translate('admin.users.lockError'))
+        );
       }
     });
   }

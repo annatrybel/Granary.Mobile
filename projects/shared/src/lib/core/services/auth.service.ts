@@ -12,6 +12,36 @@ import {
 } from '../../models/auth.models';
 import { UserProfileDto } from '../../models/profile.models';
 
+type JwtClaims = Readonly<Record<string, unknown>>;
+
+const JWT_CLAIM_KEYS = {
+  id: [
+    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier',
+    'sub',
+    'nameid',
+  ],
+  role: [
+    'role',
+    'roles',
+    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role',
+    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/role',
+  ],
+} as const;
+
+function isJwtClaims(value: unknown): value is JwtClaims {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function decodeBase64UrlUtf8(base64Url: string): string {
+  const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+  const binary = atob(padded);
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return typeof TextDecoder !== 'undefined'
+    ? new TextDecoder().decode(bytes)
+    : binary;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -34,6 +64,19 @@ export class AuthService {
   readonly refreshTokenSignal = signal<string | null>(this.getStoredItem(this.refreshTokenKey));
   readonly isAuthenticated = computed<boolean>(() => !!this.token());
   readonly currentUser = signal<UserProfileDto | null>(this.getStoredUser());
+  readonly currentUserId = computed<string | null>(() => {
+    const claims = this.parseTokenClaims(this.token());
+    if (!claims) return null;
+
+    for (const key of JWT_CLAIM_KEYS.id) {
+      const value = claims[key];
+      if (typeof value === 'string' && value.trim().length > 0) {
+        return value.trim();
+      }
+    }
+
+    return null;
+  });
 
   private refreshInProgress$: Observable<AuthResponseDto> | null = null;
 
@@ -55,12 +98,7 @@ export class AuthService {
     const claims = this.getUnexpiredTokenClaims();
     if (!claims) return false;
 
-    const roleClaims = [
-      claims['role'],
-      claims['roles'],
-      claims['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'],
-      claims['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/role'],
-    ];
+    const roleClaims = JWT_CLAIM_KEYS.role.map((key) => claims[key]);
 
     const roles = roleClaims.flatMap(value =>
       typeof value === 'string'
@@ -73,27 +111,27 @@ export class AuthService {
     return roles.some(role => role.toLowerCase() === requiredRole.trim().toLowerCase());
   }
 
-  private getUnexpiredTokenClaims(): Record<string, unknown> | null {
-    const token = this.getToken();
+  private getUnexpiredTokenClaims(): JwtClaims | null {
+    const tokenClaims = this.parseTokenClaims(this.getToken());
+    if (!tokenClaims) return null;
+
+    const expiration = tokenClaims['exp'];
+    return typeof expiration === 'number' &&
+      Number.isFinite(expiration) &&
+      expiration * 1000 > Date.now()
+      ? tokenClaims
+      : null;
+  }
+
+  private parseTokenClaims(token: string | null): JwtClaims | null {
     if (!token) return null;
 
     const parts = token.split('.');
     if (parts.length !== 3 || parts.some(part => !part)) return null;
 
-    const payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const paddedPayload = payload.padEnd(Math.ceil(payload.length / 4) * 4, '=');
-
     try {
-      const claims: unknown = JSON.parse(atob(paddedPayload));
-      if (typeof claims !== 'object' || claims === null || Array.isArray(claims)) return null;
-
-      const tokenClaims = claims as Record<string, unknown>;
-      const expiration = tokenClaims['exp'];
-      return typeof expiration === 'number' &&
-        Number.isFinite(expiration) &&
-        expiration * 1000 > Date.now()
-        ? tokenClaims
-        : null;
+      const parsed: unknown = JSON.parse(decodeBase64UrlUtf8(parts[1]));
+      return isJwtClaims(parsed) ? parsed : null;
     } catch {
       return null;
     }

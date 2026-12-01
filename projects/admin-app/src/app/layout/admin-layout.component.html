@@ -128,15 +128,54 @@
           <span>{{ (translationSync.isRunning() || translationSync.isTriggering() ? 'admin.aiSync.running' : 'admin.aiSync.button') | t }}</span>
         </button>
 
-        <button
-          type="button"
-          (click)="toggleLanguage()"
-          [title]="'admin.layout.switchLanguage' | t"
-          [attr.aria-label]="'admin.layout.switchLanguage' | t"
-          class="h-9 px-3 rounded-xl border border-neutral-200 dark:border-neutral-700/80 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700/60 flex items-center gap-1.5 text-xs font-bold uppercase transition-all cursor-pointer shadow-2xs active:scale-95">
-          <span>{{ translationService.currentLanguageDetails()?.flagEmoji }}</span>
-          <span>{{ translationService.currentLang() }}</span>
-        </button>
+        <div class="relative">
+          <button
+            type="button"
+            (click)="toggleLanguageDropdown($event)"
+            [title]="'admin.layout.switchLanguage' | t"
+            [attr.aria-label]="'admin.layout.switchLanguage' | t"
+            aria-haspopup="listbox"
+            [attr.aria-expanded]="isLanguageDropdownOpen()"
+            class="h-9 px-3 rounded-xl border border-neutral-200 dark:border-neutral-700/80 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536500] flex items-center gap-2 text-xs font-bold uppercase transition-all cursor-pointer shadow-2xs active:scale-95">
+            <app-language-flag
+              [code]="translationService.currentLang()"
+              [fallbackEmoji]="translationService.currentLanguageDetails()?.flagEmoji ?? ''" />
+            <span>{{ translationService.currentLang() }}</span>
+            <svg lucideChevronDown [size]="13" class="text-neutral-400 dark:text-neutral-500 transition-transform duration-150" [class.rotate-180]="isLanguageDropdownOpen()"></svg>
+          </button>
+
+          @if (isLanguageDropdownOpen()) {
+            <div class="fixed inset-0 z-30 bg-transparent" (click)="closeLanguageDropdown()"></div>
+
+            <div
+              role="listbox"
+              [attr.aria-label]="'admin.layout.languageListAria' | t"
+              (click)="$event.stopPropagation()"
+              class="absolute right-0 top-11 z-40 w-44 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 shadow-lg p-1 flex flex-col gap-0.5">
+              @for (lang of translationService.availableLanguages(); track lang.code) {
+                <button
+                  type="button"
+                  role="option"
+                  [attr.aria-selected]="translationService.currentLang() === lang.code"
+                  (click)="selectLanguage(lang.code)"
+                  class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer border-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536500]"
+                  [ngClass]="translationService.currentLang() === lang.code
+                    ? 'bg-[#536500]/12 dark:bg-lime-500/15 text-[#536500] dark:text-lime-300 font-bold'
+                    : 'bg-transparent text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <app-language-flag [code]="lang.code" [fallbackEmoji]="lang.flagEmoji" />
+                    <span class="truncate">{{ lang.name }}</span>
+                  </span>
+                  @if (translationService.currentLang() === lang.code) {
+                    <svg lucideCheck [size]="14" class="shrink-0"></svg>
+                  } @else {
+                    <span class="text-[10px] font-bold uppercase text-neutral-400 dark:text-neutral-500 shrink-0">{{ lang.code }}</span>
+                  }
+                </button>
+              }
+            </div>
+          }
+        </div>
 
         <button 
           type="button" 
@@ -221,6 +260,7 @@
       [confirmText]="'admin.layout.logoutModalConfirm' | t"
       [cancelText]="'common.cancel' | t"
       [isDestructive]="true"
+      icon="logout"
       (confirm)="confirmLogout()"
       (cancel)="closeLogoutModal()" />
   }

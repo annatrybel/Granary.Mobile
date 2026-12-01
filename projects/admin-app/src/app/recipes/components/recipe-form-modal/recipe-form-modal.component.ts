@@ -4,6 +4,7 @@ import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Va
 import {
   APP_ICONS,
   DietDto,
+  LanguageFlagComponent,
   AdminRecipeEdit,
   AdminRecipeEditPayload,
   AdminRecipeIngredient,
@@ -50,6 +51,7 @@ type IngredientGroup = FormGroup<{
     AdminModalComponent,
     AdminImagePickerComponent,
     AdminProductPickerComponent,
+    LanguageFlagComponent,
     TranslatePipe,
     APP_ICONS
   ],
