@@ -11,7 +11,6 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
 import { USER_ROUTES } from './user.routes';
 import {
-  APP_CONFIG,
   AUTH_LOGIN_ROUTE,
   LANGUAGE_CHANGE_CLEANUP,
   LOGOUT_CLEANUP,
@@ -19,7 +18,6 @@ import {
   ThemeService,
   TranslationService,
   authInterceptor,
-  loadAppConfig,
   provideTranslations,
 } from '@granary/shared';
 import { AppDatabase } from './core/db/app-database';
@@ -84,11 +82,7 @@ export const appConfig: ApplicationConfig = {
     }),
     provideAppInitializer(async () => {
       const injector = inject(EnvironmentInjector);
-      const config = inject(APP_CONFIG);
-      await Promise.all([
-        loadAppConfig(config),
-        injector.get(TranslationService).init(),
-      ]);
+      await injector.get(TranslationService).init();
 
       injector.get(ThemeService);
       injector.get(ProfilePreferencesService);
