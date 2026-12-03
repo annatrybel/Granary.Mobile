@@ -4,15 +4,11 @@ import { appConfig } from './app/app.config';
 import { App } from './app/app';
 
 async function bootstrap() {
-  const config = { backendOrigin: '' };
-  await loadAppConfig(config);
+  const config = await loadAppConfig();
 
   await bootstrapApplication(App, {
     ...appConfig,
-    providers: [
-      ...(appConfig.providers ?? []),
-      { provide: APP_CONFIG, useValue: config },
-    ],
+    providers: [...(appConfig.providers ?? []), { provide: APP_CONFIG, useValue: config }],
   });
 }
 

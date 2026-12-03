@@ -1,7 +1,7 @@
-import { EnvironmentProviders, InjectionToken, inject, provideAppInitializer } from '@angular/core';
+import { InjectionToken } from '@angular/core';
 
 export interface AppConfig {
-  backendOrigin: string;
+  readonly backendOrigin: string;
 }
 
 export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG', {
@@ -9,17 +9,16 @@ export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG', {
   factory: () => ({ backendOrigin: '' }),
 });
 
-export async function loadAppConfig(config: AppConfig, url = '/config.json'): Promise<void> {
+export async function loadAppConfig(url = '/config.json'): Promise<AppConfig> {
   try {
     const response = await fetch(url, { cache: 'no-store' });
-    if (response.ok) {
-      const loaded = (await response.json()) as Partial<AppConfig>;
-      config.backendOrigin = (loaded.backendOrigin ?? '').trim().replace(/\/+$/, '');
+    if (!response.ok) {
+      return { backendOrigin: '' };
     }
-  } catch {
-  }
-}
 
-export function provideAppConfig(url = '/config.json'): EnvironmentProviders {
-  return provideAppInitializer(() => loadAppConfig(inject(APP_CONFIG), url));
+    const loaded = (await response.json()) as Partial<AppConfig>;
+    return { backendOrigin: (loaded.backendOrigin ?? '').trim().replace(/\/+$/, '') };
+  } catch {
+    return { backendOrigin: '' };
+  }
 }
