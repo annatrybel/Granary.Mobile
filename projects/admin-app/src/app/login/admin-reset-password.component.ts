@@ -2,12 +2,21 @@ import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit, C
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AuthService, TranslatePipe, TranslationService, extractApiError } from '@granary/shared';
+import {
+  APP_ICONS,
+  AuthService,
+  LanguageFlagComponent,
+  SupportedLang,
+  ThemeService,
+  TranslatePipe,
+  TranslationService,
+  extractApiError,
+} from '@granary/shared';
 
 @Component({
   selector: 'app-admin-reset-password',
   standalone: true,
-  imports: [CommonModule, RouterLink, TranslatePipe],
+  imports: [CommonModule, RouterLink, TranslatePipe, LanguageFlagComponent, APP_ICONS],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-reset-password.component.html'
 })
@@ -15,8 +24,22 @@ export class AdminResetPasswordComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
-  private readonly translationService = inject(TranslationService);
+  protected readonly translationService = inject(TranslationService);
+  protected readonly themeService = inject(ThemeService);
   private readonly cdr = inject(ChangeDetectorRef);
+
+  readonly languages: readonly { code: SupportedLang; label: string }[] = [
+    { code: 'pl', label: 'PL' },
+    { code: 'en', label: 'EN' },
+  ];
+
+  selectLanguage(code: SupportedLang): void {
+    void this.translationService.setLanguage(code, false);
+  }
+
+  toggleTheme(): void {
+    this.themeService.setTheme(this.themeService.isDark() ? 'light' : 'dark', false);
+  }
 
   readonly token = signal<string>('');
   readonly email = signal<string>('');

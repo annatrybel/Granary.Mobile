@@ -32,4 +32,13 @@ describe('admin-app locale integrity', () => {
       ).toEqual(extractPlaceholders(plValue));
     }
   });
+
+  it('uses unified Granary branding without legacy "Smart Pantry" strings', () => {
+    for (const [key, value] of Object.entries(pl)) {
+      expect(value, `pl.json key "${key}" contains legacy branding`).not.toMatch(/smart pantry/i);
+    }
+    for (const [key, value] of Object.entries(en)) {
+      expect(value, `en.json key "${key}" contains legacy branding`).not.toMatch(/smart pantry/i);
+    }
+  });
 });

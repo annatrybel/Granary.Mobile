@@ -2,19 +2,29 @@ import { Component, ChangeDetectionStrategy, inject, signal, ChangeDetectorRef }
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AuthService, TranslatePipe, TranslationService, extractApiError } from '@granary/shared';
+import {
+  APP_ICONS,
+  AuthService,
+  LanguageFlagComponent,
+  SupportedLang,
+  ThemeService,
+  TranslatePipe,
+  TranslationService,
+  extractApiError,
+} from '@granary/shared';
 
 @Component({
   selector: 'app-admin-login',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [CommonModule, TranslatePipe, LanguageFlagComponent, APP_ICONS],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-login.component.html'
 })
 export class AdminLoginComponent {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
-  private readonly translationService = inject(TranslationService);
+  protected readonly translationService = inject(TranslationService);
+  protected readonly themeService = inject(ThemeService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   readonly identifier = signal<string>('');
@@ -28,6 +38,19 @@ export class AdminLoginComponent {
   readonly isResetLoading = signal<boolean>(false);
   readonly resetSent = signal<boolean>(false);
   readonly resetError = signal<string | null>(null);
+
+  readonly languages: readonly { code: SupportedLang; label: string }[] = [
+    { code: 'pl', label: 'PL' },
+    { code: 'en', label: 'EN' },
+  ];
+
+  selectLanguage(code: SupportedLang): void {
+    void this.translationService.setLanguage(code, false);
+  }
+
+  toggleTheme(): void {
+    this.themeService.setTheme(this.themeService.isDark() ? 'light' : 'dark', false);
+  }
 
   togglePasswordVisibility(): void {
     this.showPassword.update(v => !v);
