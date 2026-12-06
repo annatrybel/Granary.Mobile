@@ -55,6 +55,20 @@ export function toCanonicalUnit(unit: string | null | undefined): string {
   return UNIT_ALIAS_MAP[cleaned] ?? trimmed;
 }
 
+export function getAllowedUnits(
+  unit: string | null | undefined,
+  allowAllUnits = false
+): readonly string[] {
+  if (allowAllUnits) {
+    return CANONICAL_UNITS;
+  }
+
+  const normalized = normalizeUnit(unit);
+  if (normalized === 'g' || normalized === 'kg') return ['g', 'kg'];
+  if (normalized === 'ml' || normalized === 'l') return ['ml', 'l'];
+  return [toCanonicalUnit(unit)];
+}
+
 export function getQuantityStep(unit: string | null | undefined): number {
   const normalized = normalizeUnit(unit);
   if (normalized === 'g' || normalized === 'ml') return 50;

@@ -1,12 +1,13 @@
 import { Component, input, output, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import {
   ShoppingListItem,
   APP_ICONS,
   TranslatePipe,
   TranslationService,
   MAX_ITEM_QUANTITY,
-  CANONICAL_UNITS,
+  getAllowedUnits,
   normalizeUnit,
   toCanonicalUnit,
   getQuantityStep,
@@ -18,7 +19,7 @@ import {
 @Component({
   selector: 'app-shopping-item-card',
   standalone: true,
-  imports: [CommonModule, APP_ICONS, TranslatePipe], 
+  imports: [CommonModule, FormsModule, APP_ICONS, TranslatePipe], 
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article 
@@ -89,8 +90,8 @@ import {
         @if (allowedUnits().length > 1) {
           <div class="flex h-7 items-center rounded-full border border-app-border bg-app-surface-variant px-2">
             <select
-              [value]="canonicalUnit()"
-              (change)="onUnitChange($event)"
+              [ngModel]="canonicalUnit()"
+              (ngModelChange)="onUnitChange($event)"
               class="max-w-14 text-xs font-bold text-app-text bg-transparent border-none outline-none cursor-pointer">
               @for (unit of allowedUnits(); track unit) {
                 <option [value]="unit">{{ formatUnit(unit) }}</option>
@@ -129,14 +130,7 @@ export class ShoppingItemCardComponent {
   }
 
   allowedUnits(): readonly string[] {
-    if (!this.item().productId) {
-      return CANONICAL_UNITS;
-    }
-
-    const unit = normalizeUnit(this.item().unit);
-    if (unit === 'g' || unit === 'kg') return ['g', 'kg'];
-    if (unit === 'ml' || unit === 'l') return ['ml', 'l'];
-    return [toCanonicalUnit(this.item().unit)];
+    return getAllowedUnits(this.item().unit, !this.item().productId);
   }
 
   formatUnit(unit: string): string {
@@ -175,9 +169,7 @@ export class ShoppingItemCardComponent {
     this.emitQuantity(quantity);
   }
 
-  onUnitChange(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    const nextUnit = select.value;
+  onUnitChange(nextUnit: string): void {
     const currentQuantity = Number(this.item().quantity) || 1;
     const quantity = convertQuantityForUnitChange(currentQuantity, this.item().unit, nextUnit, false);
 

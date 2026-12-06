@@ -19,7 +19,7 @@ import {
   readFileAsDataUrl,
   extractApiError,
   MAX_ITEM_QUANTITY,
-  CANONICAL_UNITS,
+  getAllowedUnits,
   normalizeUnit,
   toCanonicalUnit,
   getQuantityStep,
@@ -98,15 +98,9 @@ export class ProductDetailSheetComponent implements OnInit {
     return this.product().isCustom;
   }
 
-  readonly allowedUnits = computed<readonly string[]>(() => {
-    if (this.isCustomProduct) {
-      return CANONICAL_UNITS;
-    }
-    const base = normalizeUnit(this.product().unit);
-    if (base === 'g' || base === 'kg') return ['g', 'kg'];
-    if (base === 'ml' || base === 'l') return ['ml', 'l'];
-    return [toCanonicalUnit(this.product().unit)];
-  });
+  readonly allowedUnits = computed<readonly string[]>(() =>
+    getAllowedUnits(this.product().unit, this.isCustomProduct)
+  );
 
   formatUnitOption(unit: string): string {
     const canonical = normalizeUnit(unit);
