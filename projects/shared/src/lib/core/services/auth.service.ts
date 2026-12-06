@@ -1,6 +1,6 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, firstValueFrom, from, of, throwError } from 'rxjs';
 import { tap, catchError, shareReplay, finalize, map } from 'rxjs/operators';
 import { API_BASE_URL } from '../tokens/api-base-url.token';
 import { LOGOUT_CLEANUP, LogoutCleanupFn } from '../tokens/logout-cleanup.token';
@@ -48,6 +48,7 @@ function decodeBase64UrlUtf8(base64Url: string): string {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly apiBaseUrl = inject(API_BASE_URL);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly logoutCleanups: readonly LogoutCleanupFn[] =
     inject(LOGOUT_CLEANUP, { optional: true }) ?? [];
 
@@ -56,6 +57,7 @@ export class AuthService {
   private readonly userKey = 'granary_user';
   private readonly pendingLoginKey = 'granary_pending_external_login';
   private readonly pendingLoginTtlMs = 10 * 60 * 1000;
+  private readonly refreshLockName = 'granary_auth_refresh_lock';
 
   private readonly _sessionId = signal(0);
   readonly sessionId = this._sessionId.asReadonly();
@@ -80,11 +82,56 @@ export class AuthService {
 
   private refreshInProgress$: Observable<AuthResponseDto> | null = null;
 
+  constructor() {
+    if (typeof window !== 'undefined') {
+      const onStorage = (event: StorageEvent): void => {
+        if (
+          event.key === null ||
+          event.key === this.tokenKey ||
+          event.key === this.refreshTokenKey ||
+          event.key === this.userKey
+        ) {
+          this.syncTokensFromStorage();
+        }
+      };
+
+      window.addEventListener('storage', onStorage);
+      this.destroyRef.onDestroy(() => {
+        window.removeEventListener('storage', onStorage);
+      });
+    }
+  }
+
+  syncTokensFromStorage(): void {
+    if (!this.hasUsableLocalStorage()) return;
+
+    const storedToken = this.getStoredItem(this.tokenKey);
+    const storedRefresh = this.getStoredItem(this.refreshTokenKey);
+    if (storedToken !== this.token()) {
+      this.token.set(storedToken);
+    }
+    if (storedRefresh !== this.refreshTokenSignal()) {
+      this.refreshTokenSignal.set(storedRefresh);
+    }
+    const storedUser = this.getStoredUser();
+    if (!storedToken && this.currentUser() !== null) {
+      this.currentUser.set(null);
+    } else if (storedUser && storedUser.id !== this.currentUser()?.id) {
+      this.currentUser.set(storedUser);
+    }
+  }
+
   getToken(): string | null {
     return this.token();
   }
 
   getRefreshToken(): string | null {
+    if (this.hasUsableLocalStorage()) {
+      const stored = this.getStoredItem(this.refreshTokenKey);
+      if (stored !== this.refreshTokenSignal()) {
+        this.refreshTokenSignal.set(stored);
+      }
+    }
     return this.refreshTokenSignal();
   }
 
@@ -93,10 +140,15 @@ export class AuthService {
   }
 
   hasRole(requiredRole: string): boolean {
-    if (!requiredRole.trim()) return false;
+    return this.hasRoleInClaims(this.getUnexpiredTokenClaims(), requiredRole);
+  }
 
-    const claims = this.getUnexpiredTokenClaims();
-    if (!claims) return false;
+  private hasRoleInCurrentToken(requiredRole: string): boolean {
+    return this.hasRoleInClaims(this.parseTokenClaims(this.getToken()), requiredRole);
+  }
+
+  private hasRoleInClaims(claims: JwtClaims | null, requiredRole: string): boolean {
+    if (!requiredRole.trim() || !claims) return false;
 
     const roleClaims = JWT_CLAIM_KEYS.role.map((key) => claims[key]);
 
@@ -138,6 +190,8 @@ export class AuthService {
   }
 
   ensureValidSession(requiredRole?: string): Observable<boolean> {
+    this.syncTokensFromStorage();
+
     if (this.hasUnexpiredToken()) {
       if (!requiredRole || this.hasRole(requiredRole)) {
         return of(true);
@@ -166,8 +220,10 @@ export class AuthService {
         return false;
       }),
       catchError((err: unknown) => {
-        if (!requiredRole && !this.isAuthRejectionError(err) && !!this.getRefreshToken()) {
-          return of(true);
+        if (this.isTransientNetworkError(err) && !!this.getRefreshToken()) {
+          if (!requiredRole || this.hasRoleInCurrentToken(requiredRole)) {
+            return of(true);
+          }
         }
         return of(false);
       })
@@ -181,8 +237,15 @@ export class AuthService {
     );
   }
 
+  private isTransientNetworkError(err: unknown): boolean {
+    return (
+      err instanceof HttpErrorResponse &&
+      (err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504)
+    );
+  }
+
   setTokens(accessToken: string, refreshToken: string): void {
-    if (typeof localStorage !== 'undefined') {
+    if (this.hasUsableLocalStorage()) {
       localStorage.setItem(this.tokenKey, accessToken);
       localStorage.setItem(this.refreshTokenKey, refreshToken);
     }
@@ -192,7 +255,7 @@ export class AuthService {
 
   saveCurrentUser(user: UserProfileDto): void {
     try {
-      if (typeof localStorage !== 'undefined') {
+      if (this.hasUsableLocalStorage()) {
         localStorage.setItem(this.userKey, JSON.stringify(user));
       }
       this.currentUser.set(user);
@@ -201,9 +264,18 @@ export class AuthService {
     }
   }
 
+  private hasUsableLocalStorage(): boolean {
+    return (
+      typeof localStorage !== 'undefined' &&
+      typeof localStorage.getItem === 'function' &&
+      typeof localStorage.setItem === 'function' &&
+      typeof localStorage.removeItem === 'function'
+    );
+  }
+
   private getStoredUser(): UserProfileDto | null {
     try {
-      if (typeof localStorage === 'undefined') return null;
+      if (!this.hasUsableLocalStorage()) return null;
       const data = localStorage.getItem(this.userKey);
       return data ? (JSON.parse(data) as UserProfileDto) : null;
     } catch {
@@ -212,7 +284,7 @@ export class AuthService {
   }
 
   private getStoredItem(key: string): string | null {
-    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+    return this.hasUsableLocalStorage() ? localStorage.getItem(key) : null;
   }
 
   login(credentials: LoginDto): Observable<AuthResponseDto> {
@@ -242,24 +314,56 @@ export class AuthService {
       return this.refreshInProgress$;
     }
 
-    const currentRefreshToken = this.getRefreshToken();
-    if (!currentRefreshToken) {
+    this.syncTokensFromStorage();
+    const tokenBeforeLock = this.getToken();
+    const initialRefreshToken = this.getRefreshToken();
+    if (!initialRefreshToken) {
       this.logout();
       return throwError(() => new Error('Brak tokena odświeżającego.'));
     }
 
-    this.refreshInProgress$ = this.http.post<AuthResponseDto>(`${this.apiBaseUrl}/authentication/refresh-token`, {
-      refreshToken: currentRefreshToken
-    }).pipe(
-      tap(response => {
-        this.setTokens(response.token, response.refreshToken);
-      }),
-      catchError(err => {
-        if (this.isAuthRejectionError(err)) {
-          this.logout();
-        }
-        return throwError(() => err);
-      }),
+    const executeRefresh = (): Observable<AuthResponseDto> => {
+      const latestRefreshToken = this.getStoredItem(this.refreshTokenKey) ?? initialRefreshToken;
+      if (!latestRefreshToken) {
+        this.logout();
+        return throwError(() => new Error('Brak tokena odświeżającego.'));
+      }
+
+      return this.http.post<AuthResponseDto>(`${this.apiBaseUrl}/authentication/refresh-token`, {
+        refreshToken: latestRefreshToken
+      }).pipe(
+        tap(response => {
+          this.setTokens(response.token, response.refreshToken);
+        }),
+        catchError(err => {
+          if (this.isAuthRejectionError(err)) {
+            this.logout();
+          }
+          return throwError(() => err);
+        })
+      );
+    };
+
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    const refreshSource$: Observable<AuthResponseDto> =
+      locks && typeof locks.request === 'function'
+        ? from(
+            (async (): Promise<AuthResponseDto> => {
+              const result = await locks.request(this.refreshLockName, async () => {
+                this.syncTokensFromStorage();
+                const currentToken = this.getToken();
+                const currentRefresh = this.getRefreshToken();
+                if (currentToken && currentToken !== tokenBeforeLock && currentRefresh) {
+                  return { token: currentToken, refreshToken: currentRefresh };
+                }
+                return firstValueFrom(executeRefresh());
+              });
+              return result as AuthResponseDto;
+            })()
+          )
+        : executeRefresh();
+
+    this.refreshInProgress$ = refreshSource$.pipe(
       finalize(() => {
         this.refreshInProgress$ = null;
       }),
@@ -316,7 +420,7 @@ export class AuthService {
     const currentRefreshToken = this.getRefreshToken();
     this._sessionId.update(id => id + 1);
 
-    if (typeof localStorage !== 'undefined') {
+    if (this.hasUsableLocalStorage()) {
       localStorage.removeItem(this.tokenKey);
       localStorage.removeItem(this.refreshTokenKey);
       localStorage.removeItem(this.userKey);

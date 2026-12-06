@@ -190,18 +190,33 @@ describe('authInterceptor', () => {
     expect(logoutCleanupSpy).not.toHaveBeenCalled();
   });
 
-  it('denies admin ensureValidSession offline without wiping refresh token', async () => {
+  it('preserves admin ensureValidSession on transient network errors (0/502/503) when token carries Administrator claim', async () => {
     const expiredAdminJwt = createJwt(-60, 'Administrator');
     authService.setTokens(expiredAdminJwt, 'valid-refresh-token');
 
     const checkPromise = firstValueFrom(authService.ensureValidSession('Administrator'));
 
     const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token');
-    refreshReq.error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+    refreshReq.flush({}, { status: 503, statusText: 'Service Unavailable' });
 
-    expect(await checkPromise).toBe(false);
+    expect(await checkPromise).toBe(true);
     expect(authService.getRefreshToken()).toBe('valid-refresh-token');
     expect(logoutCleanupSpy).not.toHaveBeenCalled();
+  });
+
+  it('denies admin ensureValidSession on 401 rejection and wipes session', async () => {
+    const expiredAdminJwt = createJwt(-60, 'Administrator');
+    authService.setTokens(expiredAdminJwt, 'valid-refresh-token');
+
+    const checkPromise = firstValueFrom(authService.ensureValidSession('Administrator'));
+
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token');
+    refreshReq.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(await checkPromise).toBe(false);
+    expect(authService.getRefreshToken()).toBeNull();
+    expect(logoutCleanupSpy).toHaveBeenCalledTimes(1);
+    httpTestingController.expectOne('/api/authentication/revoke-token').flush({});
   });
 
   it('does not attempt refresh on authentication endpoints', () => {
@@ -247,5 +262,101 @@ describe('authInterceptor', () => {
     expect(usersReq.request.headers.get('Accept-Language')).toBe('en');
     expect(usersReq.request.params.has('lang')).toBe(false);
     usersReq.flush({});
+  });
+
+  it('does not attach expired Authorization header when calling /api/authentication/refresh-token', () => {
+    authService.setTokens('expired-access-token', 'valid-refresh-token');
+
+    httpClient.get('/api/profile/me').subscribe();
+
+    const firstReq = httpTestingController.expectOne('/api/profile/me');
+    firstReq.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token');
+    expect(refreshReq.request.headers.has('Authorization')).toBe(false);
+    refreshReq.flush({ token: 'fresh-access-token', refreshToken: 'fresh-refresh-token' });
+
+    const retryReq = httpTestingController.expectOne('/api/profile/me');
+    expect(retryReq.request.headers.get('Authorization')).toBe('Bearer fresh-access-token');
+    retryReq.flush({ ok: true });
+  });
+
+  it('reuses the already-refreshed token when a second concurrent 401 arrives right after refresh completes', () => {
+    authService.setTokens('expired-access-token', 'refresh-token-1');
+
+    const results: unknown[] = [];
+    httpClient.get('/api/profile/me').subscribe(r => results.push(r));
+    httpClient.get('/api/pantry').subscribe(r => results.push(r));
+
+    const profileReq = httpTestingController.expectOne('/api/profile/me');
+    const pantryReq = httpTestingController.expectOne('/api/pantry');
+
+    // First request fails with 401 and finishes refresh completely
+    profileReq.flush({}, { status: 401, statusText: 'Unauthorized' });
+    const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token');
+    expect(refreshReq.request.body).toEqual({ refreshToken: 'refresh-token-1' });
+    refreshReq.flush({ token: 'fresh-access-token', refreshToken: 'refresh-token-2' });
+
+    const retriedProfile = httpTestingController.expectOne('/api/profile/me');
+    retriedProfile.flush({ profile: true });
+
+    // Second request (sent with the old expired token) returns 401 milliseconds later — must NOT trigger a second refresh!
+    pantryReq.flush({}, { status: 401, statusText: 'Unauthorized' });
+    httpTestingController.expectNone('/api/authentication/refresh-token');
+
+    const retriedPantry = httpTestingController.expectOne('/api/pantry');
+    expect(retriedPantry.request.headers.get('Authorization')).toBe('Bearer fresh-access-token');
+    retriedPantry.flush({ pantry: true });
+
+    expect(results).toEqual([{ profile: true }, { pantry: true }]);
+  });
+
+  it('reads rotated refresh token from localStorage (cross-tab update) instead of replaying a revoked signal value', () => {
+    const store = new Map<string, string>();
+    const storageMock: Storage = {
+      get length() {
+        return store.size;
+      },
+      clear: () => store.clear(),
+      getItem: (key: string) => store.get(key) ?? null,
+      key: (index: number) => Array.from(store.keys())[index] ?? null,
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+    };
+    const originalStorageDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { value: storageMock, configurable: true });
+
+    try {
+      authService.setTokens('expired-access-token', 'old-tab-refresh-token');
+
+      // Another browser tab rotates the refresh token in shared localStorage
+      storageMock.setItem('granary_refresh_token', 'newer-other-tab-refresh-token');
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'granary_refresh_token',
+          oldValue: 'old-tab-refresh-token',
+          newValue: 'newer-other-tab-refresh-token',
+        }),
+      );
+
+      httpClient.get('/api/profile/me').subscribe();
+
+      const firstReq = httpTestingController.expectOne('/api/profile/me');
+      firstReq.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+      const refreshReq = httpTestingController.expectOne('/api/authentication/refresh-token');
+      expect(refreshReq.request.body).toEqual({ refreshToken: 'newer-other-tab-refresh-token' });
+      refreshReq.flush({ token: 'fresh-access-token', refreshToken: 'refresh-token-3' });
+
+      httpTestingController.expectOne('/api/profile/me').flush({ ok: true });
+    } finally {
+      if (originalStorageDescriptor) {
+        Object.defineProperty(globalThis, 'localStorage', originalStorageDescriptor);
+      }
+    }
   });
 });

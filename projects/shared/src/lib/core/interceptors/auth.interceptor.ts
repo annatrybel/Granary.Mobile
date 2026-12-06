@@ -32,12 +32,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   const token = authService.getToken();
   const currentLang = translationService.currentLang();
+  const authEndpoint = isAuthEndpoint(req.url, apiBaseUrl);
 
   const headers: Record<string, string> = {
     'Accept-Language': currentLang,
   };
 
-  if (token) {
+  if (token && !authEndpoint) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
@@ -51,9 +52,21 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         !(err instanceof HttpErrorResponse) ||
         err.status !== 401 ||
         authenticatedReq.context.get(RETRIED_AFTER_REFRESH) ||
-        isAuthEndpoint(authenticatedReq.url, apiBaseUrl)
+        authEndpoint
       ) {
         return throwError(() => err);
+      }
+
+      authService.syncTokensFromStorage();
+      const latestToken = authService.getToken();
+      if (latestToken && latestToken !== token) {
+        const retriedReq = authenticatedReq.clone({
+          context: authenticatedReq.context.set(RETRIED_AFTER_REFRESH, true),
+          setHeaders: {
+            Authorization: `Bearer ${latestToken}`,
+          },
+        });
+        return next(retriedReq);
       }
 
       if (!authService.getRefreshToken()) {
