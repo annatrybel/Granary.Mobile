@@ -17,36 +17,43 @@ import { AdminUsersService, RoleDto, UserDto } from '../../services/admin-users.
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4" novalidate>
         <div class="flex flex-col gap-1.5">
-          <label for="user-name" class="text-xs font-bold text-neutral-700">{{ 'admin.userForm.usernameLabel' | t }}</label>
+          <label for="user-name" class="text-xs font-bold text-neutral-700 dark:text-neutral-300">{{ 'admin.userForm.usernameLabel' | t }}</label>
           <input id="user-name" type="text" formControlName="userName" autocomplete="off"
-                 class="h-11 px-3.5 rounded-xl border bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500]"
+                 class="h-11 px-3.5 rounded-xl border bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-sm outline-none focus:bg-white dark:focus:bg-neutral-900 focus:border-[#536500]"
                  [class.border-rose-400]="isInvalid('userName')"
-                 [class.border-neutral-200]="!isInvalid('userName')" />
+                 [class.border-neutral-200]="!isInvalid('userName')"
+                 [class.dark:border-neutral-700]="!isInvalid('userName')" />
           @if (isInvalid('userName')) {
-            <span class="text-[11px] font-semibold text-rose-600">{{ 'admin.userForm.usernameRequired' | t }}</span>
+            <span class="text-[11px] font-semibold text-rose-600">
+              {{ (form.controls.userName.hasError('pattern') ? 'admin.userForm.usernameInvalid' : 'admin.userForm.usernameRequired') | t }}
+            </span>
+          } @else {
+            <span class="text-[11px] text-neutral-500 dark:text-neutral-400">{{ 'admin.userForm.usernameHint' | t }}</span>
           }
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label for="user-email" class="text-xs font-bold text-neutral-700">{{ 'admin.userForm.emailLabel' | t }}</label>
+          <label for="user-email" class="text-xs font-bold text-neutral-700 dark:text-neutral-300">{{ 'admin.userForm.emailLabel' | t }}</label>
           <input id="user-email" type="email" formControlName="email" autocomplete="off"
-                 class="h-11 px-3.5 rounded-xl border bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500]"
+                 class="h-11 px-3.5 rounded-xl border bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-sm outline-none focus:bg-white dark:focus:bg-neutral-900 focus:border-[#536500]"
                  [class.border-rose-400]="isInvalid('email')"
-                 [class.border-neutral-200]="!isInvalid('email')" />
+                 [class.border-neutral-200]="!isInvalid('email')"
+                 [class.dark:border-neutral-700]="!isInvalid('email')" />
           @if (isInvalid('email')) {
             <span class="text-[11px] font-semibold text-rose-600">{{ 'admin.userForm.emailInvalid' | t }}</span>
           }
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label for="user-role" class="text-xs font-bold text-neutral-700">{{ 'admin.userForm.roleLabel' | t }}</label>
+          <label for="user-role" class="text-xs font-bold text-neutral-700 dark:text-neutral-300">{{ 'admin.userForm.roleLabel' | t }}</label>
           <select id="user-role" formControlName="roleId"
-                  class="h-11 px-3 rounded-xl border bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500] cursor-pointer"
+                  class="h-11 px-3 rounded-xl border bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-sm outline-none focus:bg-white dark:focus:bg-neutral-900 focus:border-[#536500] cursor-pointer"
                   [class.border-rose-400]="isInvalid('roleId')"
-                  [class.border-neutral-200]="!isInvalid('roleId')">
+                  [class.border-neutral-200]="!isInvalid('roleId')"
+                  [class.dark:border-neutral-700]="!isInvalid('roleId')">
             <option value="" disabled>{{ 'admin.userForm.rolePlaceholder' | t }}</option>
             @for (role of roles(); track role.id) {
-              <option [value]="role.id">{{ role.name }}</option>
+              <option [value]="role.id">{{ getRoleLabel(role.name) }}</option>
             }
           </select>
           @if (isInvalid('roleId')) {
@@ -89,12 +96,16 @@ export class UserFormModalComponent implements OnInit {
   readonly errorMessage = signal<string | null>(null);
 
   readonly form = this.fb.group({
-    userName: ['', [Validators.required, Validators.maxLength(256)]],
+    userName: ['', [Validators.required, Validators.maxLength(256), Validators.pattern(/^[a-zA-Z0-9\-._@+]+$/)]],
     email: ['', [Validators.required, Validators.email]],
     roleId: ['', Validators.required]
   });
 
   isEdit = () => this.user() !== null;
+
+  getRoleLabel(roleName: string): string {
+    return this.translationService.tryTranslate(`admin.roles.${roleName}`) ?? roleName;
+  }
 
   ngOnInit(): void {
     const user = this.user();

@@ -22,6 +22,12 @@ function getValidationMessages(value: unknown): string[] {
   });
 }
 
+const DETAIL_PRIORITY_ERROR_TYPES = new Set([
+  'UserMgmt.CreateFailed',
+  'UserMgmt.UpdateFailed',
+  'Auth.CreationFailed',
+]);
+
 export function extractApiError(
   error: unknown,
   fallback: string,
@@ -35,7 +41,13 @@ export function extractApiError(
 
   const lookup = translator ?? activeErrorTranslator;
   const errorType = typeof body['type'] === 'string' ? body['type'].trim() : '';
+  const detail = body['detail'];
+  const detailText = typeof detail === 'string' ? detail.trim() : '';
   const validationErrors = getValidationMessages(body['errors']).join(' ');
+
+  if (DETAIL_PRIORITY_ERROR_TYPES.has(errorType) && detailText) {
+    return detailText;
+  }
 
   if (errorType && errorType !== 'Validation.Failed') {
     const localized = lookup?.(errorType);
@@ -44,12 +56,11 @@ export function extractApiError(
     }
   }
 
-  const detail = body['detail'];
   const title = body['title'];
   const isValidationError =
     errorType === 'Validation.Failed' || title === 'One or more validation errors occurred.';
 
-  if (validationErrors && (isValidationError || typeof detail !== 'string' || !detail.trim())) {
+  if (validationErrors && (isValidationError || !detailText)) {
     return validationErrors;
   }
 

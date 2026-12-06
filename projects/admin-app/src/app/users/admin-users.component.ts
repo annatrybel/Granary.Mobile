@@ -178,6 +178,11 @@ export class AdminUsersComponent implements OnInit {
     });
   }
 
+  getRoleLabel(roleName: string | null | undefined): string {
+    const normalized = (roleName || 'User').trim();
+    return this.translationService.tryTranslate(`admin.roles.${normalized}`) ?? normalized;
+  }
+
   getInitials(name: string): string {
     if (!name) return 'U';
     return name.slice(0, 2).toUpperCase();

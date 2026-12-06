@@ -185,4 +185,22 @@ describe('AdminUsersComponent', () => {
     expect(alertBanner).toBeInstanceOf(HTMLElement);
     expect(alertBanner?.textContent).toContain('Server failed to lock user');
   });
+
+  it('renders localized role labels in both Polish ("Użytkownik") and English ("User")', async () => {
+    const translationService = TestBed.inject(TranslationService);
+    await translationService.setLanguage('pl', false);
+
+    const fixture = TestBed.createComponent(AdminUsersComponent);
+    fixture.detectChanges();
+    flushUsersList();
+    fixture.detectChanges();
+
+    const root = getElement(fixture.nativeElement);
+    expect(root.querySelectorAll('tbody tr')[1]?.textContent ?? '').toContain('Użytkownik');
+
+    await translationService.setLanguage('en', false);
+    fixture.detectChanges();
+
+    expect(root.querySelectorAll('tbody tr')[1]?.textContent ?? '').toContain('User');
+  });
 });
