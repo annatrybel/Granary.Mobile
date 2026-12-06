@@ -16,7 +16,7 @@ import { TranslatePipe, PluralPipe, APP_ICONS, ProfileService, TranslationKey, T
         <div class="flex items-center gap-3">
           <img 
             src="/icons/logo.svg" 
-            alt="Smart Pantry" 
+            alt="Granary" 
             class="w-10 h-10 aspect-square shrink-0 object-contain"
           />
           <h1 class="m-0 text-app-text text-2xl font-bold leading-8 tracking-tight">

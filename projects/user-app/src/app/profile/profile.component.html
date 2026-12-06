@@ -333,6 +333,27 @@
         {{ 'profile.sectionHelp' | t }}
       </span>
 
+      @if (!isLoading() && !hasPassword()) {
+      <button type="button"
+        class="flex items-center justify-between w-full py-1 border-none bg-transparent text-left cursor-pointer"
+        (click)="openSetPasswordModal()">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-app-brand/15 flex items-center justify-center shrink-0">
+            <svg lucideKeyRound [size]="18" class="text-app-brand"></svg>
+          </div>
+          <div class="flex flex-col">
+            <span class="text-sm font-semibold text-app-text">
+              {{ 'profile.setPassword' | t }}
+            </span>
+            <span class="text-xs text-app-muted">
+              {{ 'profile.setPasswordHint' | t }}
+            </span>
+          </div>
+        </div>
+        <svg lucideChevronRight [size]="14" class="text-app-muted"></svg>
+      </button>
+      }
+
       <div class="flex items-center justify-between w-full py-1 cursor-pointer" (click)="isHelpSheetOpen.set(true)">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-app-brand/15 flex items-center justify-center shrink-0">
@@ -370,6 +391,58 @@
 
   @if (isHelpSheetOpen()) {
   <app-help-faq-sheet [userEmail]="email()" [userName]="name()" (closeSheet)="isHelpSheetOpen.set(false)" />
+  }
+
+  @if (isSetPasswordModalOpen()) {
+  <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" (click)="closeSetPasswordModal()">
+    <div class="w-full max-w-sm bg-app-surface border border-app-border rounded-3xl p-6 shadow-xl flex flex-col gap-4"
+      (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 class="m-0 text-base font-extrabold text-app-text">
+          {{ 'profile.setPasswordTitle' | t }}
+        </h3>
+        <button type="button" (click)="closeSetPasswordModal()" [attr.aria-label]="'common.close' | t"
+          class="w-8 h-8 rounded-full bg-app-surface-variant text-app-muted hover:text-app-text border-none cursor-pointer flex items-center justify-center">
+          <svg lucideX [size]="14"></svg>
+        </button>
+      </div>
+
+      <p class="m-0 text-xs leading-5 text-app-muted">
+        {{ 'profile.setPasswordDesc' | t }}
+      </p>
+
+      @if (setPasswordError()) {
+      <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-semibold" role="alert">
+        {{ setPasswordError() }}
+      </div>
+      }
+
+      <form (submit)="$event.preventDefault(); submitSetPassword()" class="flex flex-col gap-3">
+        <div class="flex flex-col gap-1">
+          <label for="profile-new-password" class="text-[11px] font-bold text-app-muted uppercase">
+            {{ 'profile.setPasswordNewLabel' | t }}
+          </label>
+          <input id="profile-new-password" type="password" [value]="newPasswordValue()" (input)="newPasswordValue.set($any($event.target).value)"
+            class="h-11 px-3.5 rounded-xl border border-app-border bg-app-surface-variant text-app-text text-sm outline-none focus:border-app-brand"
+            [placeholder]="'profile.setPasswordPlaceholder' | t" required />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="profile-confirm-password" class="text-[11px] font-bold text-app-muted uppercase">
+            {{ 'profile.setPasswordConfirmLabel' | t }}
+          </label>
+          <input id="profile-confirm-password" type="password" [value]="confirmNewPasswordValue()" (input)="confirmNewPasswordValue.set($any($event.target).value)"
+            class="h-11 px-3.5 rounded-xl border border-app-border bg-app-surface-variant text-app-text text-sm outline-none focus:border-app-brand"
+            [placeholder]="'profile.setPasswordConfirmPlaceholder' | t" required />
+        </div>
+
+        <button type="submit" [disabled]="isSubmittingSetPassword() || !newPasswordValue() || !confirmNewPasswordValue()"
+          class="h-11 w-full rounded-full bg-app-brand text-white text-xs font-bold border-none cursor-pointer disabled:opacity-50 mt-1">
+          {{ (isSubmittingSetPassword() ? 'common.saving' : 'profile.setPasswordSubmit') | t }}
+        </button>
+      </form>
+    </div>
+  </div>
   }
 
   @if (isEmailModalOpen()) {

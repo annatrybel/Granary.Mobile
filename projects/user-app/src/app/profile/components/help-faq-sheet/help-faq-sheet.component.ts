@@ -47,7 +47,7 @@ export class HelpFaqSheetComponent {
   userName = input<string>('');
   closeSheet = output<void>();
 
-  expandedFaqId = signal<string | null>('1');
+  expandedFaqId = signal<string | null>('2');
 
   readonly topics: readonly ContactTopic[] = [
     { id: 'app_issue', labelKey: 'faq.topicIssue' },
@@ -62,7 +62,6 @@ export class HelpFaqSheetComponent {
   errorMessage = signal<string | null>(null);
 
   readonly faqList: readonly FaqItem[] = [
-    { id: '1', questionKey: 'faq.q1', answerKey: 'faq.a1' },
     { id: '2', questionKey: 'faq.q2', answerKey: 'faq.a2' },
     { id: '3', questionKey: 'faq.q3', answerKey: 'faq.a3' },
     { id: '4', questionKey: 'faq.q4', answerKey: 'faq.a4' }

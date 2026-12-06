@@ -84,6 +84,12 @@ export class ProfileComponent implements OnInit {
   emailChangeSuccess = signal<boolean>(false);
   emailChangeError = signal<string | null>(null);
 
+  isSetPasswordModalOpen = signal<boolean>(false);
+  newPasswordValue = signal<string>('');
+  confirmNewPasswordValue = signal<string>('');
+  isSubmittingSetPassword = signal<boolean>(false);
+  setPasswordError = signal<string | null>(null);
+
   isHelpSheetOpen = signal<boolean>(false);
 
   isLogoutModalOpen = signal<boolean>(false);
@@ -209,6 +215,60 @@ export class ProfileComponent implements OnInit {
     this.isEmailModalOpen.set(false);
     this.currentPasswordValue.set('');
     this.emailChangeError.set(null);
+  }
+
+  openSetPasswordModal(): void {
+    if (this.hasPassword()) return;
+    this.newPasswordValue.set('');
+    this.confirmNewPasswordValue.set('');
+    this.setPasswordError.set(null);
+    this.isSetPasswordModalOpen.set(true);
+  }
+
+  closeSetPasswordModal(): void {
+    this.isSetPasswordModalOpen.set(false);
+    this.newPasswordValue.set('');
+    this.confirmNewPasswordValue.set('');
+    this.setPasswordError.set(null);
+  }
+
+  submitSetPassword(): void {
+    const newPassword = this.newPasswordValue();
+    const confirmPassword = this.confirmNewPasswordValue();
+    if (this.isSubmittingSetPassword()) return;
+
+    if (newPassword.length < 8) {
+      this.setPasswordError.set(this.translationService.translate('profile.setPasswordTooShort'));
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      this.setPasswordError.set(this.translationService.translate('profile.setPasswordMismatch'));
+      return;
+    }
+
+    this.isSubmittingSetPassword.set(true);
+    this.setPasswordError.set(null);
+
+    this.profilePreferencesService.setPassword(newPassword).subscribe({
+      next: () => {
+        this.isSubmittingSetPassword.set(false);
+        this.hasPassword.set(true);
+        const cached = this.authService.currentUser();
+        if (cached) {
+          this.authService.saveCurrentUser({ ...cached, hasPassword: true });
+        }
+        this.closeSetPasswordModal();
+        this.cdr.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.isSubmittingSetPassword.set(false);
+        this.setPasswordError.set(
+          extractApiError(err, this.translationService.translate('profile.setPasswordError'))
+        );
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   submitEmailChange(): void {
