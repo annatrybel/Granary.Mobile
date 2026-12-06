@@ -10,6 +10,23 @@
   </div>
 }
 
+<!-- PASEK WYSZUKIWANIA I AKCJI -->
+<div class="bg-white dark:bg-neutral-900 p-3.5 sm:p-4 rounded-2xl border border-neutral-200/90 dark:border-neutral-800 shadow-2xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 transition-colors">
+  <div class="flex-1 min-w-[200px] max-w-sm">
+    <app-admin-search-bar
+      [value]="searchQuery()"
+      (valueChange)="searchQuery.set($event)"
+      (searchSubmit)="onSearch()"
+      [placeholder]="'admin.categories.searchPlaceholder' | t" />
+  </div>
+
+  <button type="button" (click)="openCreateCategory()"
+    class="h-11 px-5 rounded-xl bg-[#536500] hover:bg-[#435200] text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95 shadow-md shadow-[#536500]/20 shrink-0">
+    <svg lucidePlus [size]="16"></svg>
+    <span>{{ 'admin.categories.addBtn' | t }}</span>
+  </button>
+</div>
+
 <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200/90 dark:border-neutral-800 shadow-2xs overflow-hidden relative transition-colors">
   @if (isLoading()) {
     <div class="absolute inset-0 bg-white/70 dark:bg-neutral-900/75 backdrop-blur-[1px] flex items-center justify-center z-10 font-bold text-xs text-[#536500] dark:text-lime-400">
@@ -32,13 +49,13 @@
         @for (category of categories(); track category.id) {
           <tr class="hover:bg-neutral-50/60 dark:hover:bg-neutral-800/40 transition-colors">
             <td class="py-3 px-6">
-              <img [src]="category.imageUrl || placeholderImage" [alt]="category.name"
+              <img [src]="category.imageUrl || placeholderImage" [alt]="getDisplayName(category)"
                 class="w-12 h-12 rounded-xl object-cover border border-neutral-200 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800"
                 (error)="onImageError($event)" />
             </td>
             
             <td class="py-3 px-6 font-bold text-neutral-900 dark:text-neutral-100 text-sm">
-              {{ category.name }}
+              {{ getDisplayName(category) }}
             </td>
 
             <td class="py-3 px-6">
@@ -58,13 +75,23 @@
             </td>
 
             <td class="py-3 px-6 text-right whitespace-nowrap">
-              <button type="button" (click)="editCategory(category)"
-                [title]="'admin.categories.editAria' | t:{ name: category.name }"
-                [attr.aria-label]="'admin.categories.editAria' | t:{ name: category.name }"
-                class="h-8 w-8 sm:w-auto sm:px-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-[#536500]/50 dark:hover:border-lime-500/50 hover:text-[#536500] dark:hover:text-lime-300 hover:bg-[#536500]/5 dark:hover:bg-lime-500/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536500]">
-                <svg lucidePencil [size]="14" class="shrink-0"></svg>
-                <span class="hidden sm:inline">{{ 'admin.common.edit' | t }}</span>
-              </button>
+              <div class="flex items-center justify-end gap-1.5">
+                <button type="button" (click)="editCategory(category)"
+                  [title]="'admin.categories.editAria' | t:{ name: getDisplayName(category) }"
+                  [attr.aria-label]="'admin.categories.editAria' | t:{ name: getDisplayName(category) }"
+                  class="h-8 w-8 sm:w-auto sm:px-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-[#536500]/50 dark:hover:border-lime-500/50 hover:text-[#536500] dark:hover:text-lime-300 hover:bg-[#536500]/5 dark:hover:bg-lime-500/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536500]">
+                  <svg lucidePencil [size]="14" class="shrink-0"></svg>
+                  <span class="hidden sm:inline">{{ 'admin.common.edit' | t }}</span>
+                </button>
+
+                <button type="button" (click)="askDeleteCategory(category)"
+                  [title]="'admin.categories.deleteAria' | t:{ name: getDisplayName(category) }"
+                  [attr.aria-label]="'admin.categories.deleteAria' | t:{ name: getDisplayName(category) }"
+                  class="h-8 w-8 sm:w-auto sm:px-2.5 rounded-lg border border-rose-300 dark:border-rose-800 bg-white dark:bg-neutral-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">
+                  <svg lucideTrash [size]="14" class="shrink-0"></svg>
+                  <span class="hidden sm:inline">{{ 'admin.common.delete' | t }}</span>
+                </button>
+              </div>
             </td>
           </tr>
         } @empty {
@@ -77,11 +104,48 @@
       </tbody>
     </table>
   </div>
+
+  <!-- PAGINACJA -->
+  <div class="p-4 px-6 bg-neutral-50/70 dark:bg-neutral-900/80 border-t border-neutral-200/80 dark:border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-600 dark:text-neutral-400">
+    <span>{{ 'admin.categories.showingCount' | t:{ range: displayRange() } }}</span>
+
+    <div class="flex items-center gap-1.5">
+      <button type="button" (click)="prevPage()" [disabled]="pageNumber() === 1"
+        [attr.aria-label]="'admin.common.prev' | t"
+        class="w-8 h-8 rounded-xl border border-neutral-200/90 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none text-neutral-600 dark:text-neutral-300 flex items-center justify-center transition-all cursor-pointer shadow-2xs">
+        <svg lucideChevronLeft [size]="15"></svg>
+      </button>
+
+      @for (p of pagesList(); track $index) {
+        @if (p === '...') {
+          <span class="w-7 text-center text-neutral-400 font-bold select-none">...</span>
+        } @else {
+          <button type="button" (click)="goToPage(p)"
+            class="w-8 h-8 rounded-xl text-xs flex items-center justify-center transition-all cursor-pointer"
+            [ngClass]="pageNumber() === p
+              ? 'bg-[#536500] text-white font-extrabold shadow-sm'
+              : 'bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 border border-neutral-200/80 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 font-semibold shadow-2xs'">
+            {{ p }}
+          </button>
+        }
+      }
+
+      <button type="button" (click)="nextPage()" [disabled]="pageNumber() >= totalPages()"
+        [attr.aria-label]="'admin.common.next' | t"
+        class="w-8 h-8 rounded-xl border border-neutral-200/90 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none text-neutral-600 dark:text-neutral-300 flex items-center justify-center transition-all cursor-pointer shadow-2xs">
+        <svg lucideChevronRight [size]="15"></svg>
+      </button>
+    </div>
+  </div>
 </div>
 
-<!-- MODAL EDYCJI KATEGORII -->
-@if (editedCategory(); as category) {
-  <app-admin-modal [title]="'admin.categories.modalTitle' | t" [subtitle]="category.name" [maxWidth]="560" (close)="closeEditor()">
+<!-- MODAL TWORZENIA / EDYCJI KATEGORII -->
+@if (editedCategory() !== undefined) {
+  <app-admin-modal
+    [title]="(isCreateMode() ? 'admin.categories.createModalTitle' : 'admin.categories.modalTitle') | t"
+    [subtitle]="editedCategory() ? getDisplayName(editedCategory()!) : ('admin.categories.createSubtitle' | t)"
+    [maxWidth]="560"
+    (close)="closeEditor()">
     <form [formGroup]="form" (ngSubmit)="saveCategory()" class="flex flex-col gap-4" novalidate>
       
       <div class="flex flex-col gap-1.5">
@@ -181,9 +245,21 @@
         </button>
         <button type="submit" [disabled]="isSaving()"
           class="h-10 px-5 rounded-xl bg-[#536500] hover:bg-[#435200] text-white font-bold text-xs shadow-md shadow-[#536500]/20 cursor-pointer disabled:opacity-60">
-          {{ (isSaving() ? 'common.saving' : 'admin.common.saveChanges') | t }}
+          {{ (isSaving() ? 'common.saving' : (isCreateMode() ? 'admin.categories.createSubmit' : 'admin.common.saveChanges')) | t }}
         </button>
       </div>
     </form>
   </app-admin-modal>
+}
+
+@if (categoryToDelete(); as category) {
+  <app-confirm-modal
+    [title]="'admin.categories.deleteModalTitle' | t"
+    [message]="'admin.categories.deleteModalMessage' | t:{ name: getDisplayName(category) }"
+    [confirmText]="'admin.categories.deleteModalConfirm' | t"
+    [cancelText]="'common.cancel' | t"
+    [isDestructive]="true"
+    icon="trash"
+    (cancel)="cancelDelete()"
+    (confirm)="confirmDelete()" />
 }
