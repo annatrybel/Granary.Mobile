@@ -260,7 +260,7 @@ export class ProductFormModalComponent implements OnInit {
     const product = this.product();
     const request$ = product
       ? this.promoteMode()
-        ? this.productsService.promoteProduct(product.id, value)
+        ? this.productsService.promoteProduct(product.id, { ...value, imageUrl: this.imageUrl() ?? '' })
         : this.productsService.updateProduct(product.id, value)
       : this.productsService.createProduct(value);
 

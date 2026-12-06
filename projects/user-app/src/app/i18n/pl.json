@@ -264,7 +264,7 @@
   "recipes.confirmDeleteMessage": "Czy na pewno chcesz usunąć przepis „{name}”?",
   "recipes.saveError": "Nie udało się zapisać przepisu.",
   "recipes.deleteError": "Nie udało się usunąć przepisu.",
-  "recipes.modalBadge": "Inteligentna Spiżarnia",
+  "recipes.modalBadge": "Granary",
   "recipes.modalTitle": "Uzupełnij brakujące składniki",
   "recipes.missingSummary.one": "Do przygotowania „{title}” brakuje Ci {count} pozycji.",
   "recipes.missingSummary.few": "Do przygotowania „{title}” brakuje Ci {count} pozycji.",
