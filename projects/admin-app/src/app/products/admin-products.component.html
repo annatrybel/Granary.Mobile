@@ -123,13 +123,13 @@
               <div
                 class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-neutral-200 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 overflow-hidden">
                 @if (product.imageUrl) {
-                <img [src]="product.imageUrl" [alt]="product.name" class="w-full h-full object-cover" />
+                <img [src]="product.imageUrl" [alt]="getDisplayName(product)" class="w-full h-full object-cover" />
                 } @else {
                 <svg lucidePackage [size]="18"></svg>
                 }
               </div>
               <div class="flex flex-col min-w-0">
-                <span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">{{ product.name }}</span>
+                <span class="font-bold text-neutral-900 dark:text-neutral-100 truncate">{{ getDisplayName(product) }}</span>
                 <span class="text-neutral-500 dark:text-neutral-400 text-[11px] truncate">
                   {{ product.defaultUnit ? (null | prettyUnit:product.defaultUnit) : ('admin.products.standardPack' | t) }}
                 </span>
@@ -156,7 +156,7 @@
           <td class="py-4 px-6">
             <span
               class="inline-flex items-center px-2.5 py-1 rounded-lg font-semibold text-[11px] bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200/80 dark:border-neutral-700/80">
-              {{ product.categoryName || ('admin.products.noCategory' | t) }}
+              {{ getDisplayCategoryName(product) }}
             </span>
           </td>
 
@@ -170,12 +170,21 @@
 
           <td class="py-4 px-6 text-right whitespace-nowrap">
             <div class="flex items-center justify-end gap-1.5">
+              @if (!product.createdByUserId) {
               <button type="button" (click)="editProduct(product)" [title]="'admin.products.editTooltip' | t"
                 [attr.aria-label]="'admin.products.editTooltip' | t"
                 class="h-8 w-8 sm:w-auto sm:px-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-[#536500]/50 dark:hover:border-lime-500/50 hover:text-[#536500] dark:hover:text-lime-300 hover:bg-[#536500]/5 dark:hover:bg-lime-500/10 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536500]">
                 <svg lucidePencil [size]="14" class="shrink-0"></svg>
                 <span class="hidden sm:inline">{{ 'admin.common.edit' | t }}</span>
               </button>
+              } @else {
+              <button type="button" (click)="promoteProduct(product)" [title]="'admin.products.promoteTooltip' | t"
+                [attr.aria-label]="'admin.products.promoteTooltip' | t"
+                class="h-8 w-8 sm:w-auto sm:px-2.5 rounded-lg border border-[#536500]/40 dark:border-lime-600/50 bg-[#536500]/5 dark:bg-lime-950/30 text-[#536500] dark:text-lime-300 hover:bg-[#536500]/15 dark:hover:bg-lime-900/40 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#536500]">
+                <svg lucideSparkles [size]="14" class="shrink-0"></svg>
+                <span class="hidden sm:inline">{{ 'admin.products.promoteBtn' | t }}</span>
+              </button>
+              }
 
               <button type="button" (click)="askDeleteProduct(product)" [title]="'admin.products.deleteTooltip' | t"
                 [attr.aria-label]="'admin.products.deleteTooltip' | t"
@@ -238,14 +247,14 @@
 </div>
 
 @if (editedProduct() !== undefined) {
-<app-product-form-modal [product]="editedProduct() ?? null" [categories]="categories()" (saved)="onProductSaved()"
-  (cancel)="closeProductModal()" />
+<app-product-form-modal [product]="editedProduct() ?? null" [categories]="categories()" [promoteMode]="promoteMode()"
+  (saved)="onProductSaved()" (cancel)="closeProductModal()" />
 }
 
 @if (productToDelete(); as product) {
 <app-confirm-modal
   [title]="'admin.products.deleteModalTitle' | t"
-  [message]="'admin.products.deleteModalMessage' | t:{ name: product.name }"
+  [message]="(product.createdByUserId ? 'admin.products.deleteCustomModalMessage' : 'admin.products.deleteModalMessage') | t:{ name: getDisplayName(product) }"
   [confirmText]="'admin.products.deleteModalConfirm' | t"
   [cancelText]="'common.cancel' | t"
   [isDestructive]="true"

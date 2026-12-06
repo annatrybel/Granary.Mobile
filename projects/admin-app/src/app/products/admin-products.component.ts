@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, effect, untracked, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { 
@@ -42,6 +42,7 @@ export class AdminProductsComponent implements OnInit {
   readonly errorMessage = signal<string | null>(null);
 
   readonly editedProduct = signal<CatalogProductDto | null | undefined>(undefined);
+  readonly promoteMode = signal<boolean>(false);
   
   readonly productToDelete = signal<CatalogProductDto | null>(null);
 
@@ -80,9 +81,43 @@ export class AdminProductsComponent implements OnInit {
   });
   readonly pagesList = computed<(number | string)[]>(() => buildPagesList(this.pageNumber(), this.totalPages()));
 
+  private isFirstLangRun = true;
+
+  constructor() {
+    effect(() => {
+      this.translationService.currentLang();
+      untracked(() => {
+        if (this.isFirstLangRun) {
+          this.isFirstLangRun = false;
+          return;
+        }
+        this.loadCategories();
+        this.loadProducts();
+      });
+    });
+  }
+
   ngOnInit(): void {
     this.loadCategories();
     this.loadProducts();
+  }
+
+  getDisplayName(product: CatalogProductDto): string {
+    if (product.localizedName) return product.localizedName;
+    const lang = this.translationService.currentLang();
+    if (lang !== 'pl' && product.translations?.[lang]) {
+      return product.translations[lang];
+    }
+    return product.name;
+  }
+
+  getDisplayCategoryName(product: CatalogProductDto): string {
+    if (product.localizedCategoryName) return product.localizedCategoryName;
+    if (product.categoryId) {
+      const match = this.categories().find(c => c.id === product.categoryId);
+      if (match?.name) return match.name;
+    }
+    return product.categoryName || this.translationService.translate('admin.products.noCategory');
   }
 
   loadCategories(): void {
@@ -145,14 +180,22 @@ export class AdminProductsComponent implements OnInit {
   }
 
   editProduct(product: CatalogProductDto): void {
+    this.promoteMode.set(false);
+    this.editedProduct.set(product);
+  }
+
+  promoteProduct(product: CatalogProductDto): void {
+    this.promoteMode.set(true);
     this.editedProduct.set(product);
   }
 
   openCreateProduct(): void {
+    this.promoteMode.set(false);
     this.editedProduct.set(null);
   }
 
   closeProductModal(): void {
+    this.promoteMode.set(false);
     this.editedProduct.set(undefined);
   }
 

@@ -117,6 +117,7 @@ export interface AdminRecipeIngredient {
 export interface AdminRecipeItem {
   id: string;
   title: string;
+  localizedTitle?: string;
   imageUrl?: string | null;
   prepTimeMinutes: number;
   servings: number;

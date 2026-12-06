@@ -6,9 +6,11 @@ import { API_BASE_URL, PagedResult } from '@granary/shared';
 export interface CatalogProductDto {
   id: string;
   name: string;
+  localizedName?: string;
   defaultUnit?: string;
   categoryId?: string;
   categoryName?: string;
+  localizedCategoryName?: string;
   defaultShelfLifeDays?: number;
   imageUrl?: string;
   createdByUserId?: string | null;
@@ -86,6 +88,10 @@ export class AdminProductsService {
 
   updateProduct(id: string, value: ProductFormValue): Observable<CatalogProductDto> {
     return this.http.put<CatalogProductDto>(`${this.adminCatalogUrl}/${id}`, value);
+  }
+
+  promoteProduct(id: string, value: ProductFormValue): Observable<CatalogProductDto> {
+    return this.http.post<CatalogProductDto>(`${this.adminCatalogUrl}/${id}/promote`, value);
   }
 
   deleteProduct(id: string): Observable<boolean> {

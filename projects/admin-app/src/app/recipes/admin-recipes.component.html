@@ -174,10 +174,10 @@
 
           <td class="py-3.5 px-5">
             <div class="flex items-center gap-3.5">
-              <img [src]="recipe.imageUrl || '/icons/food-placeholder.svg'" [alt]="recipe.title"
+              <img [src]="recipe.imageUrl || '/icons/food-placeholder.svg'" [alt]="recipe.localizedTitle || recipe.title"
                 class="w-11 h-11 rounded-xl object-cover border border-neutral-200 dark:border-neutral-700 shrink-0 bg-neutral-100 dark:bg-neutral-800" />
               <div class="flex flex-col min-w-0">
-                <span class="font-bold text-neutral-900 dark:text-neutral-100 truncate text-sm">{{ recipe.title }}</span>
+                <span class="font-bold text-neutral-900 dark:text-neutral-100 truncate text-sm">{{ recipe.localizedTitle || recipe.title }}</span>
                 <div class="flex items-center gap-1.5 mt-0.5 text-neutral-500 dark:text-neutral-400 text-[11px]">
                   <span>{{ 'admin.recipes.ingredientsCount' | tPlural:recipe.ingredientsCount }}</span>
                   @if (recipe.calories) {
@@ -272,10 +272,10 @@
     @for (recipe of recipes(); track recipe.id) {
     <div class="p-4 flex flex-col gap-3" [ngClass]="{ 'bg-amber-50/30 dark:bg-amber-950/20': recipe.needsAttention }">
       <div class="flex items-start gap-3">
-        <img [src]="recipe.imageUrl || '/icons/food-placeholder.svg'" [alt]="recipe.title"
+        <img [src]="recipe.imageUrl || '/icons/food-placeholder.svg'" [alt]="recipe.localizedTitle || recipe.title"
           class="w-14 h-14 rounded-xl object-cover border border-neutral-200 dark:border-neutral-700 shrink-0 bg-neutral-100 dark:bg-neutral-800" />
         <div class="flex-1 min-w-0">
-          <h3 class="font-bold text-neutral-900 dark:text-neutral-100 text-sm truncate">{{ recipe.title }}</h3>
+          <h3 class="font-bold text-neutral-900 dark:text-neutral-100 text-sm truncate">{{ recipe.localizedTitle || recipe.title }}</h3>
 
           <div class="flex flex-wrap gap-1 mt-1">
             @for (diet of recipe.diets; track diet.id) {

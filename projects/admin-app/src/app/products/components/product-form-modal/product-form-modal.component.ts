@@ -3,10 +3,13 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminModalComponent } from '../../../shared/components/admin-modal/admin-modal.component';
 import { AdminImagePickerComponent } from '../../../shared/components/admin-image-picker/admin-image-picker.component';
 import {
+  CANONICAL_UNITS,
   LanguageFlagComponent,
   TranslatePipe,
+  TranslationKey,
   TranslationService,
   extractApiError,
+  toCanonicalUnit,
 } from '@granary/shared';
 import { AdminProductsService, CatalogProductDto, CategoryDto, ProductFormValue } from '../../services/admin-products.service';
 
@@ -25,29 +28,31 @@ type ProductControl = 'name' | 'defaultUnit' | 'defaultShelfLifeDays' | 'categor
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-admin-modal
-      [title]="(isEdit() ? 'admin.productForm.titleEdit' : 'admin.productForm.titleCreate') | t"
-      [subtitle]="isEdit() ? product()!.name : ('admin.productForm.createSubtitle' | t)"
+      [title]="modalTitle() | t"
+      [subtitle]="modalSubtitle()"
       [maxWidth]="560"
       (close)="cancel.emit()">
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4" novalidate>
         <div class="flex flex-col gap-1.5">
-          <label for="product-name" class="text-xs font-bold text-neutral-700">{{ 'admin.productForm.nameLabel' | t }}</label>
+          <label for="product-name" class="text-xs font-bold text-neutral-700 dark:text-neutral-300">{{ 'admin.productForm.nameLabel' | t }}</label>
           <input id="product-name" type="text" formControlName="name" autocomplete="off"
-                 class="h-11 px-3.5 rounded-xl border bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500]"
+                 class="h-11 px-3.5 rounded-xl border bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-sm outline-none focus:bg-white dark:focus:bg-neutral-900 focus:border-[#536500]"
                  [class.border-rose-400]="isInvalid('name')"
-                 [class.border-neutral-200]="!isInvalid('name')" />
+                 [class.border-neutral-200]="!isInvalid('name')"
+                 [class.dark:border-neutral-700]="!isInvalid('name')" />
           @if (isInvalid('name')) {
             <span class="text-[11px] font-semibold text-rose-600">{{ 'admin.productForm.nameInvalid' | t }}</span>
           }
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label for="product-category" class="text-xs font-bold text-neutral-700">{{ 'admin.productForm.categoryLabel' | t }}</label>
+          <label for="product-category" class="text-xs font-bold text-neutral-700 dark:text-neutral-300">{{ 'admin.productForm.categoryLabel' | t }}</label>
           <select id="product-category" formControlName="categoryId"
-                  class="h-11 px-3 rounded-xl border bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500] cursor-pointer"
+                  class="h-11 px-3 rounded-xl border bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-sm outline-none focus:bg-white dark:focus:bg-neutral-900 focus:border-[#536500] cursor-pointer"
                   [class.border-rose-400]="isInvalid('categoryId')"
-                  [class.border-neutral-200]="!isInvalid('categoryId')">
+                  [class.border-neutral-200]="!isInvalid('categoryId')"
+                  [class.dark:border-neutral-700]="!isInvalid('categoryId')">
             <option value="" disabled>{{ 'admin.productForm.categoryPlaceholder' | t }}</option>
             @for (category of categories(); track category.id) {
               <option [value]="category.id">{{ category.name }}</option>
@@ -60,22 +65,28 @@ type ProductControl = 'name' | 'defaultUnit' | 'defaultShelfLifeDays' | 'categor
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="flex flex-col gap-1.5">
-            <label for="product-unit" class="text-xs font-bold text-neutral-700">{{ 'admin.productForm.unitLabel' | t }}</label>
-            <input id="product-unit" type="text" formControlName="defaultUnit" autocomplete="off" [placeholder]="'units.short.pcs' | t"
-                   class="h-11 px-3.5 rounded-xl border bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500]"
-                   [class.border-rose-400]="isInvalid('defaultUnit')"
-                   [class.border-neutral-200]="!isInvalid('defaultUnit')" />
+            <label for="product-unit" class="text-xs font-bold text-neutral-700 dark:text-neutral-300">{{ 'admin.productForm.unitLabel' | t }}</label>
+            <select id="product-unit" formControlName="defaultUnit"
+                    class="h-11 px-3 rounded-xl border bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-sm outline-none focus:bg-white dark:focus:bg-neutral-900 focus:border-[#536500] cursor-pointer"
+                    [class.border-rose-400]="isInvalid('defaultUnit')"
+                    [class.border-neutral-200]="!isInvalid('defaultUnit')"
+                    [class.dark:border-neutral-700]="!isInvalid('defaultUnit')">
+              @for (unit of unitOptions; track unit) {
+                <option [value]="unit">{{ formatUnitLabel(unit) }}</option>
+              }
+            </select>
             @if (isInvalid('defaultUnit')) {
               <span class="text-[11px] font-semibold text-rose-600">{{ 'admin.productForm.unitInvalid' | t }}</span>
             }
           </div>
 
           <div class="flex flex-col gap-1.5">
-            <label for="product-shelf-life" class="text-xs font-bold text-neutral-700">{{ 'admin.productForm.shelfLifeLabel' | t }}</label>
+            <label for="product-shelf-life" class="text-xs font-bold text-neutral-700 dark:text-neutral-300">{{ 'admin.productForm.shelfLifeLabel' | t }}</label>
             <input id="product-shelf-life" type="number" formControlName="defaultShelfLifeDays" min="1" max="3650"
-                   class="h-11 px-3.5 rounded-xl border bg-neutral-50 text-sm outline-none focus:bg-white focus:border-[#536500]"
+                   class="h-11 px-3.5 rounded-xl border bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-sm outline-none focus:bg-white dark:focus:bg-neutral-900 focus:border-[#536500]"
                    [class.border-rose-400]="isInvalid('defaultShelfLifeDays')"
-                   [class.border-neutral-200]="!isInvalid('defaultShelfLifeDays')" />
+                   [class.border-neutral-200]="!isInvalid('defaultShelfLifeDays')"
+                   [class.dark:border-neutral-700]="!isInvalid('defaultShelfLifeDays')" />
             @if (isInvalid('defaultShelfLifeDays')) {
               <span class="text-[11px] font-semibold text-rose-600">{{ 'admin.productForm.shelfLifeInvalid' | t }}</span>
             }
@@ -123,12 +134,12 @@ type ProductControl = 'name' | 'defaultUnit' | 'defaultShelfLifeDays' | 'categor
 
         <div class="flex justify-end gap-2.5 pt-2">
           <button type="button" (click)="cancel.emit()" [disabled]="isSaving()"
-                  class="h-10 px-4 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-700 font-bold text-xs cursor-pointer disabled:opacity-50">
+                  class="h-10 px-4 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 font-bold text-xs cursor-pointer disabled:opacity-50">
             {{ 'common.cancel' | t }}
           </button>
           <button type="submit" [disabled]="isSaving()"
                   class="h-10 px-5 rounded-xl bg-[#536500] hover:bg-[#435200] text-white font-bold text-xs shadow-md shadow-[#536500]/20 cursor-pointer disabled:opacity-60">
-            {{ (isSaving() ? 'common.saving' : (isEdit() ? 'admin.common.saveChanges' : 'admin.productForm.createSubmit')) | t }}
+            {{ (isSaving() ? 'common.saving' : submitLabelKey()) | t }}
           </button>
         </div>
       </form>
@@ -142,10 +153,12 @@ export class ProductFormModalComponent implements OnInit {
 
   readonly product = input<CatalogProductDto | null>(null);
   readonly categories = input<CategoryDto[]>([]);
+  readonly promoteMode = input<boolean>(false);
 
   readonly saved = output<CatalogProductDto>();
   readonly cancel = output<void>();
 
+  readonly unitOptions = CANONICAL_UNITS;
   readonly isSaving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly imageUrl = signal<string | null>(null);
@@ -156,12 +169,40 @@ export class ProductFormModalComponent implements OnInit {
 
   readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
-    defaultUnit: ['pcs', Validators.maxLength(20)],
+    defaultUnit: ['pcs', [Validators.required, Validators.maxLength(20)]],
     defaultShelfLifeDays: [7, [Validators.required, Validators.min(1), Validators.max(3650)]],
     categoryId: ['', Validators.required]
   });
 
-  isEdit = () => this.product() !== null;
+  isEdit = () => this.product() !== null && !this.promoteMode();
+
+  modalTitle(): TranslationKey {
+    if (this.promoteMode()) return 'admin.productForm.titlePromote';
+    return this.product() !== null ? 'admin.productForm.titleEdit' : 'admin.productForm.titleCreate';
+  }
+
+  modalSubtitle(): string {
+    const product = this.product();
+    if (this.promoteMode() && product) {
+      return this.translationService.translate('admin.productForm.promoteSubtitle', {
+        name: product.localizedName || product.name
+      });
+    }
+    return product
+      ? product.localizedName || product.name
+      : this.translationService.translate('admin.productForm.createSubtitle');
+  }
+
+  submitLabelKey(): TranslationKey {
+    if (this.promoteMode()) return 'admin.productForm.promoteSubmit';
+    return this.isEdit() ? 'admin.common.saveChanges' : 'admin.productForm.createSubmit';
+  }
+
+  formatUnitLabel(unit: string): string {
+    return this.translationService.tryTranslate(`units.${unit}`)
+      ?? this.translationService.tryTranslate(`units.short.${unit}`)
+      ?? unit;
+  }
 
   ngOnInit(): void {
     const product = this.product();
@@ -172,9 +213,11 @@ export class ProductFormModalComponent implements OnInit {
     this.translations.set(initialTranslations);
 
     if (product) {
+      const normalized = toCanonicalUnit(product.defaultUnit);
+      const safeUnit = (CANONICAL_UNITS as readonly string[]).includes(normalized) ? normalized : 'pcs';
       this.form.patchValue({
         name: product.name,
-        defaultUnit: product.defaultUnit ?? '',
+        defaultUnit: safeUnit,
         defaultShelfLifeDays: product.defaultShelfLifeDays ?? 7,
         categoryId: product.categoryId ?? ''
       });
@@ -208,7 +251,7 @@ export class ProductFormModalComponent implements OnInit {
     const value: ProductFormValue = {
       name: raw.name.trim(),
       imageUrl: this.imageUrl(),
-      defaultUnit: raw.defaultUnit.trim() || null,
+      defaultUnit: raw.defaultUnit.trim() || 'pcs',
       defaultShelfLifeDays: raw.defaultShelfLifeDays,
       categoryId: raw.categoryId,
       translations: submittedTranslations
@@ -216,7 +259,9 @@ export class ProductFormModalComponent implements OnInit {
 
     const product = this.product();
     const request$ = product
-      ? this.productsService.updateProduct(product.id, value)
+      ? this.promoteMode()
+        ? this.productsService.promoteProduct(product.id, value)
+        : this.productsService.updateProduct(product.id, value)
       : this.productsService.createProduct(value);
 
     this.isSaving.set(true);
