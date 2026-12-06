@@ -323,7 +323,9 @@ export class AuthService {
     }
 
     const executeRefresh = (): Observable<AuthResponseDto> => {
-      const latestRefreshToken = this.getStoredItem(this.refreshTokenKey) ?? initialRefreshToken;
+      const latestRefreshToken = this.hasUsableLocalStorage()
+        ? this.getStoredItem(this.refreshTokenKey)
+        : initialRefreshToken;
       if (!latestRefreshToken) {
         this.logout();
         return throwError(() => new Error('Brak tokena odświeżającego.'));
