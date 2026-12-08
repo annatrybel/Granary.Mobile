@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy, computed, inject, input, output, signal } from '@angular/core';
 import {
   APP_ICONS,
+  IMAGE_FILE_ACCEPT,
   MediaUrlPipe,
   TranslatePipe,
   TranslationService,
@@ -9,8 +10,6 @@ import {
   validateImageFile,
 } from '@granary/shared';
 import { AdminImageKind, AdminImageService } from '../../services/admin-image.service';
-
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
 @Component({
   selector: 'app-admin-image-picker',
@@ -36,7 +35,7 @@ const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
               class="h-9 px-3 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-700 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors">
               <svg lucideImage [size]="14"></svg>
               <span>{{ 'admin.imagePicker.uploadOwn' | t }}</span>
-              <input type="file" accept="image/*" class="hidden" (change)="onFileChange($event)" />
+              <input type="file" [attr.accept]="acceptedImageTypes" class="hidden" (change)="onFileChange($event)" />
             </label>
 
             <button type="button" (click)="generate()" [disabled]="isGenerating() || !prompt().trim()"
@@ -81,6 +80,7 @@ export class AdminImagePickerComponent {
 
   readonly isGenerating = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  readonly acceptedImageTypes = IMAGE_FILE_ACCEPT;
 
   readonly resolvedLabel = computed(
     () => this.label() ?? this.translationService.translate('admin.imagePicker.defaultLabel')
@@ -93,7 +93,7 @@ export class AdminImagePickerComponent {
 
     if (!file) return;
 
-    const validationError = validateImageFile(file, MAX_FILE_SIZE_BYTES);
+    const validationError = validateImageFile(file);
     if (validationError) {
       this.errorMessage.set(
         validationError.kind === 'invalidType'

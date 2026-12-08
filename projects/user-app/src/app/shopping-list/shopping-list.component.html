@@ -17,7 +17,7 @@
           @if (currentList()?.id === list.id) {
             <svg lucideShoppingBasket [size]="14" class="text-white shrink-0"></svg>
           }
-          <span>{{ list.name }}</span>
+          <span>{{ getListDisplayName(list) }}</span>
         </button>
       }
 

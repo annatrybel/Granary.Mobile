@@ -198,7 +198,7 @@
           (error)="onPreviewError($event)" />
         <div class="flex flex-col gap-2">
           <label for="category-image-file" class="text-xs font-bold text-neutral-700 dark:text-neutral-300">{{ 'admin.categories.uploadLabel' | t }}</label>
-          <input id="category-image-file" type="file" accept="image/*" (change)="onFileChange($event)"
+          <input id="category-image-file" type="file" [attr.accept]="acceptedImageTypes" (change)="onFileChange($event)"
             class="text-xs text-neutral-600 dark:text-neutral-400 file:mr-3 file:rounded-lg file:border file:border-neutral-200 dark:file:border-neutral-700 file:bg-white dark:file:bg-neutral-800 file:text-neutral-800 dark:file:text-neutral-200 file:px-3 file:py-2 file:text-xs file:font-bold cursor-pointer" />
           @if (selectedFile()) {
             <span class="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">{{ selectedFile()?.name }}</span>

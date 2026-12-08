@@ -193,7 +193,7 @@
             class="w-full h-10 px-3 pr-8 rounded-xl bg-app-surface-variant border border-app-border text-xs font-bold text-app-text outline-none appearance-none cursor-pointer focus:border-app-brand transition-colors">
             @for (list of userShoppingLists(); track list.id; let first = $first) {
             <option [value]="list.id">
-              {{ list.name }} {{ first ? '★' : '' }}
+              {{ list.isMain ? ('shopping.defaultListName' | t) : list.name }} {{ first ? '★' : '' }}
             </option>
             }
           </select>

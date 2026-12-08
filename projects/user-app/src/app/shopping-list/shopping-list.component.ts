@@ -158,6 +158,12 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     }
   }
 
+  getListDisplayName(list: ShoppingListDto): string {
+    return list.isMain
+      ? this.translationService.translate('shopping.defaultListName')
+      : list.name;
+  }
+
   private sortLists(lists: ShoppingListDto[]): ShoppingListDto[] {
     return [...lists].sort((a, b) => (b.isMain ? 1 : 0) - (a.isMain ? 1 : 0) || (a.name || '').localeCompare(b.name || ''));
   }
@@ -334,7 +340,8 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const header = this.translationService.translate('shopping.shareMessageHeader', { listName: list.name });
+    const listDisplayName = this.getListDisplayName(list);
+    const header = this.translationService.translate('shopping.shareMessageHeader', { listName: listDisplayName });
     const summary = this.translationService.translate('shopping.shareMessageSummary', { count: itemsToShare.length });
 
     const formattedText = [
@@ -351,7 +358,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
 
     if (navigator.share) {
       try {
-        await navigator.share({ title: list.name, text: formattedText });
+        await navigator.share({ title: listDisplayName, text: formattedText });
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
         alert(this.translationService.translate('shopping.shareError'));

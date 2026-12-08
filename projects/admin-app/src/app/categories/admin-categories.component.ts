@@ -6,6 +6,7 @@ import { AdminSearchBarComponent } from '../shared/components/admin-search-bar/a
 import {
   APP_ICONS,
   ConfirmModalComponent,
+  IMAGE_FILE_ACCEPT,
   LanguageFlagComponent,
   TranslatePipe,
   TranslationService,
@@ -15,7 +16,6 @@ import {
 import { AdminCategoriesService, AdminCategory, AdminCategoryUpdate } from './services/admin-categories.service';
 import { buildPagesList, formatDisplayRange } from '../shared/utils/pagination.util';
 
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const PLACEHOLDER_IMAGE = '/icons/food-placeholder.svg';
 
 @Component({
@@ -41,6 +41,7 @@ export class AdminCategoriesComponent implements OnInit, OnDestroy {
   private readonly translationService = inject(TranslationService);
 
   readonly placeholderImage = PLACEHOLDER_IMAGE;
+  readonly acceptedImageTypes = IMAGE_FILE_ACCEPT;
   readonly categories = signal<AdminCategory[]>([]);
   readonly totalCount = signal(0);
   readonly pageNumber = signal(1);
@@ -223,7 +224,7 @@ export class AdminCategoriesComponent implements OnInit, OnDestroy {
     input.value = '';
     if (!file) return;
 
-    const validationError = validateImageFile(file, MAX_FILE_SIZE_BYTES);
+    const validationError = validateImageFile(file);
     if (validationError) {
       this.editorError.set(
         validationError.kind === 'invalidType'
