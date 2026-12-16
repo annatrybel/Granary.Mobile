@@ -5,11 +5,10 @@ import {
   inject,
   OnInit,
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   effect,
   untracked
 } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { 
@@ -39,7 +38,6 @@ import { RecipeService } from '../recipes/services/recipe.service';
   selector: 'app-profile',
   standalone: true,
   imports: [
-    CommonModule,
     RouterLink,
     HelpFaqSheetComponent,
     TranslatePipe,
@@ -59,7 +57,6 @@ export class ProfileComponent implements OnInit {
   private readonly recipeService = inject(RecipeService);
   private readonly authService = inject(AuthService);
   protected readonly themeService = inject(ThemeService);
-  private readonly cdr = inject(ChangeDetectorRef);
   protected readonly translationService = inject(TranslationService);
   protected readonly pwaInstall = inject(PwaInstallService);
   protected readonly pushService = inject(PushNotificationService);
@@ -122,7 +119,6 @@ export class ProfileComponent implements OnInit {
       untracked(() => {
         this.loadDiets();
       });
-      this.cdr.markForCheck();
     });
   }
 
@@ -152,7 +148,6 @@ export class ProfileComponent implements OnInit {
     this.recipeService.getDiets().subscribe({
       next: (diets) => {
         this.diets.set(diets || []);
-        this.cdr.markForCheck();
       },
       error: () => this.diets.set([])
     });
@@ -172,23 +167,16 @@ export class ProfileComponent implements OnInit {
 
           if (data.avatarUrl) this.avatarUrl.set(data.avatarUrl);
 
-          const userDietId = data.dietId ?? null;
-          if (userDietId !== undefined) {
-            this.selectedDietId.set(userDietId);
-          }
+          this.selectedDietId.set(data.dietId ?? null);
 
           if (data.expiryNotifications !== undefined) this.expiryNotifications.set(data.expiryNotifications);
           if (this.expiryNotifications()) void this.pushService.syncIfGranted();
-
-          this.authService.saveCurrentUser(data);
         }
         this.isLoading.set(false);
-        this.cdr.markForCheck();
       },
       error: () => {
         if (!this.name()) this.name.set(this.translationService.translate('profile.defaultUser'));
         this.isLoading.set(false);
-        this.cdr.markForCheck();
       }
     });
   }
@@ -259,14 +247,12 @@ export class ProfileComponent implements OnInit {
           this.authService.saveCurrentUser({ ...cached, hasPassword: true });
         }
         this.closeSetPasswordModal();
-        this.cdr.markForCheck();
       },
       error: (err: unknown) => {
         this.isSubmittingSetPassword.set(false);
         this.setPasswordError.set(
           extractApiError(err, this.translationService.translate('profile.setPasswordError'))
         );
-        this.cdr.markForCheck();
       }
     });
   }
@@ -284,14 +270,12 @@ export class ProfileComponent implements OnInit {
         this.isSubmittingEmailChange.set(false);
         this.emailChangeSuccess.set(true);
         this.currentPasswordValue.set('');
-        this.cdr.markForCheck();
       },
       error: (err) => {
         this.isSubmittingEmailChange.set(false);
         this.emailChangeError.set(
           extractApiError(err, this.translationService.translate('profile.emailChangeError'))
         );
-        this.cdr.markForCheck();
       }
     });
   }
@@ -311,17 +295,13 @@ export class ProfileComponent implements OnInit {
         this.name.set(newName);
         const user = this.authService.currentUser();
         if (user) {
-          user.name = newName;
-          user.userName = newName;
-          this.authService.saveCurrentUser(user);
+          this.authService.saveCurrentUser({ ...user, name: newName, userName: newName });
         }
         this.isEditingName.set(false);
-        this.cdr.markForCheck();
       },
       error: (err) => {
         console.error('Błąd zapisu nazwy:', err);
         this.isEditingName.set(false);
-        this.cdr.markForCheck();
       }
     });
   }
@@ -335,7 +315,6 @@ export class ProfileComponent implements OnInit {
     try {
       const compressedFile = await compressAndConvertToJpeg(file);
       this.avatarUrl.set(await readFileAsDataUrl(compressedFile));
-      this.cdr.markForCheck();
 
       const formData = new FormData();
       formData.append('avatar', compressedFile);
@@ -345,29 +324,24 @@ export class ProfileComponent implements OnInit {
           if (!res?.avatarUrl) {
             this.avatarUrl.set(previousAvatarUrl);
             console.error('API nie zwróciło adresu zapisanego awatara.');
-            this.cdr.markForCheck();
             return;
           }
 
           this.avatarUrl.set(res.avatarUrl);
           const user = this.authService.currentUser();
           if (user) {
-            user.avatarUrl = res.avatarUrl;
-            this.authService.saveCurrentUser(user);
+            this.authService.saveCurrentUser({ ...user, avatarUrl: res.avatarUrl });
           }
-          this.cdr.markForCheck();
         },
         error: (err) => {
           this.avatarUrl.set(previousAvatarUrl);
           console.error('Błąd aktualizacji awatara:', err);
-          this.cdr.markForCheck();
         }
       });
     } catch (error) {
       this.avatarUrl.set(previousAvatarUrl);
       console.error('Błąd przygotowania zdjęcia profilowego:', error);
       alert(this.translationService.translate('profile.avatarProcessError'));
-      this.cdr.markForCheck();
     } finally {
       input.value = '';
     }
@@ -400,7 +374,6 @@ export class ProfileComponent implements OnInit {
       if (nextValue && this.pushService.isSupported) {
         const subscribed = await this.pushService.subscribe();
         if (!subscribed) {
-          this.cdr.markForCheck();
           return;
         }
       }
@@ -418,7 +391,6 @@ export class ProfileComponent implements OnInit {
       console.error('Błąd zapisu preferencji powiadomień:', err);
     } finally {
       this.isUpdatingPush.set(false);
-      this.cdr.markForCheck();
     }
   }
 
@@ -428,10 +400,8 @@ export class ProfileComponent implements OnInit {
         this.selectedDietId.set(dietId);
         const user = this.authService.currentUser();
         if (user) {
-          user.dietId = dietId;
-          this.authService.saveCurrentUser(user);
+          this.authService.saveCurrentUser({ ...user, dietId });
         }
-        this.cdr.markForCheck();
       },
       error: (err) => {
         console.error('Błąd zapisu preferencji dietetycznej:', err);
@@ -454,7 +424,6 @@ export class ProfileComponent implements OnInit {
       const outcome = await this.pwaInstall.promptInstall();
       if (outcome !== 'unavailable') {
         this.isInstallHelpOpen.set(false);
-        this.cdr.markForCheck();
         return;
       }
     }

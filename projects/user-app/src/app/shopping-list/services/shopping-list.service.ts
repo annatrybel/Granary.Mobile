@@ -5,6 +5,8 @@ import { API_BASE_URL } from '@granary/shared';
 import { AppDatabase, OfflineShoppingList, ProductItem } from '../../core/db/app-database';
 import { NetworkService } from '../../core/services/network.service';
 import { SyncService } from '../../core/services/sync.service';
+import { dateAfterDays, daysUntil } from '../../core/utils/expiry-date.util';
+import { toPolishLocationName, toStorageLocationEnum } from '../../core/utils/storage-location.util';
 
 import type {
   ShoppingListDto,
@@ -25,8 +27,6 @@ export type {
   BulkTransferToPantryDto,
   BulkTransferResultDto
 };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Listy zakupów działają offline: każda zmiana trafia najpierw do IndexedDB,
@@ -375,15 +375,12 @@ export class ShoppingListService {
   }
 
   private toProduct(item: ShoppingItemDto, dto: BulkTransferToPantryDto): ProductItem {
-    const location = dto.destinationLocation ?? 'Pantry';
+    const location = toStorageLocationEnum(dto.destinationLocation, 'Pantry');
     const expirationDate = dto.defaultExpirationDate
       ? dto.defaultExpirationDate.slice(0, 10)
-      : new Date(Date.now() + 7 * DAY_MS).toISOString().slice(0, 10);
-    const [year, month, day] = expirationDate.split('-').map(Number);
-    const expiryMs = new Date(year, month - 1, day).getTime();
-    const todayMs = new Date().setHours(0, 0, 0, 0);
-    const expiryDays = Math.round((expiryMs - todayMs) / DAY_MS);
-    const locationName = location === 'Freezer' ? 'Zamrażarka' : location === 'Fridge' ? 'Lodówka' : 'Spiżarnia';
+      : dateAfterDays(7);
+    const expiryDays = daysUntil(expirationDate);
+    const locationName = toPolishLocationName(location, 'Spiżarnia');
 
     return {
       id: this.db.newId(),

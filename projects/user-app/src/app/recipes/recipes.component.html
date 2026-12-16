@@ -1,5 +1,5 @@
 <main
-  class="block w-full min-h-screen bg-app-bg pt-2 pb-[120px] box-border overflow-x-hidden transition-colors duration-200">
+  class="block w-full min-h-screen bg-app-bg pt-2 pb-[168px] box-border overflow-x-hidden transition-colors duration-200">
   <div class="max-w-[560px] mx-auto flex flex-col gap-4 px-4 box-border">
 
     <!-- 1. Wyszukiwarka -->
@@ -126,6 +126,29 @@
     </section>
 
   </div>
+
+  <!-- Pływający przycisk generatora planu posiłków (w stylu paska z magazynu) -->
+  <div class="fixed bottom-24 left-0 right-0 max-w-[560px] mx-auto pointer-events-none px-4 flex justify-end z-30">
+    <button type="button"
+      (click)="isMealPlanOpen.set(true)"
+      class="pointer-events-auto bg-neutral-900 dark:bg-[#32362A] text-white border border-transparent dark:border-white/10 rounded-full py-2 pl-4 pr-2 flex items-center gap-3 shadow-[0_12px_30px_rgba(0,0,0,0.35)] cursor-pointer active:scale-95 transition-all"
+      [title]="'mealPlan.fabAria' | t"
+      [attr.aria-label]="'mealPlan.fabAria' | t">
+      <div class="flex flex-col text-left">
+        <span class="text-xs font-bold leading-4">{{ 'mealPlan.fabTitle' | t }}</span>
+        <span class="text-[10px] text-neutral-400 leading-3">{{ 'mealPlan.fabSubtitle' | t }}</span>
+      </div>
+      <span class="w-10 h-10 rounded-full bg-app-brand hover:brightness-110 flex items-center justify-center shrink-0">
+        <svg lucideSparkles [size]="16" class="text-white"></svg>
+      </span>
+    </button>
+  </div>
+
+  @if (isMealPlanOpen()) {
+  <app-meal-plan-sheet [diets]="diets()" [initialDietId]="activeFilters().dietId"
+    [initialMaxTime]="activeFilters().maxTime" (closeSheet)="isMealPlanOpen.set(false)"
+    (selectRecipe)="openRecipeDetail($event)" />
+  }
 
   @if (isFilterSheetOpen()) {
   <app-recipe-filter-sheet [filters]="activeFilters()" [defaultDietId]="defaultDietId()" [diets]="diets()"

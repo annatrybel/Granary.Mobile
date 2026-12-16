@@ -4,6 +4,8 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { AppDatabase, ProductItem } from '../../core/db/app-database';
 import { NetworkService } from '../../core/services/network.service';
 import { SyncService } from '../../core/services/sync.service';
+import { dateAfterDays, daysUntil } from '../../core/utils/expiry-date.util';
+import { toPolishLocationName, toStorageLocationEnum } from '../../core/utils/storage-location.util';
 import { API_BASE_URL, AuthService, CatalogProductDto, CategoryDto, TranslationService } from '@granary/shared';
 
 export interface ScannedProductDto {
@@ -39,8 +41,6 @@ interface PantryItemApiDto {
   unit?: string;
   expirationDate?: string | null;
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 @Injectable({
   providedIn: 'root'
@@ -146,7 +146,7 @@ export class PantryService {
           await this.db.products.bulkPut(mapped);
         });
         if (!this.isSessionActive(sessionId)) return;
-        this._products.set(mapped.map(p => this.withFreshExpiry(p)));
+        this._products.set(mapped);
       },
       error: (err) => console.error('Błąd pobierania ze spiżarni:', err)
     });
@@ -164,8 +164,8 @@ export class PantryService {
 
   async addProduct(product: Omit<ProductItem, 'id' | 'isSynced' | 'updatedAt'>): Promise<void> {
     const expiryDays = product.expiryDays ?? 7;
-    const expirationDate = product.expirationDate ?? this.dateAfterDays(expiryDays);
-    const storageLocation = this.toLocationEnum(product.locationName);
+    const expirationDate = product.expirationDate ?? dateAfterDays(expiryDays);
+    const storageLocation = toStorageLocationEnum(product.locationName);
 
     const newProduct: ProductItem = {
       ...product,
@@ -183,7 +183,7 @@ export class PantryService {
     const backendDto: Record<string, unknown> = {
       location: storageLocation,
       quantity: newProduct.quantity || 1,
-      unit: newProduct.unit || 'szt.',
+      unit: newProduct.unit || 'pcs',
       expirationDate,
       customImageUrl: newProduct.imageUrl,
       imageUrl: newProduct.imageUrl
@@ -217,16 +217,15 @@ export class PantryService {
     }
   ): Promise<void> {
     const localId = await this.db.resolveId(id);
-    const locEnum = this.toLocationEnum(updates.locationName);
+    const locEnum = toStorageLocationEnum(updates.locationName);
 
     const localUpdates: Partial<ProductItem> = {
       locationName: updates.locationName,
       storageLocation: locEnum,
-      category: updates.locationName.toLowerCase(),
       quantity: updates.quantity,
       unit: updates.unit,
       expirationDate: updates.expirationDate,
-      expiryDays: this.daysUntil(updates.expirationDate),
+      expiryDays: daysUntil(updates.expirationDate),
       isSynced: false,
       updatedAt: Date.now()
     };
@@ -358,7 +357,7 @@ export class PantryService {
 
   generateProductImage(name: string): Observable<string> {
     return this.http.post<string>(
-      `${this.apiBaseUrl}/pantry/items/generate-product-image`,
+      `${this.apiUrl}/generate-product-image`,
       { name }
     );
   }
@@ -379,17 +378,8 @@ export class PantryService {
 
   private mapServerItem(item: PantryItemApiDto): ProductItem {
     const catalogProductId = item.catalogProductId ?? item.productId ?? null;
-    const locStr = (item.storageLocation || '').toString().toLowerCase();
-    let polishLoc = 'Lodówka';
-    let cat = 'lodowka';
-
-    if (locStr.includes('freezer') || locStr.includes('zamraż')) {
-      polishLoc = 'Zamrażarka';
-      cat = 'zamrazarka';
-    } else if (locStr.includes('pantry') || locStr.includes('spiż')) {
-      polishLoc = 'Spiżarnia';
-      cat = 'spizarnia';
-    }
+    const storageLocation = toStorageLocationEnum(item.storageLocation);
+    const locationName = toPolishLocationName(storageLocation);
 
     const expirationDate: string | undefined = item.expirationDate
       ? String(item.expirationDate).slice(0, 10)
@@ -400,16 +390,15 @@ export class PantryService {
       catalogProductId,
       isCustom: item.isCustom === true,
       name: item.productName || item.name || 'Produkt',
-      category: cat,
       categoryName: item.categoryName || 'Inne',
       categoryImageUrl: item.categoryImageUrl ?? null,
-      locationName: polishLoc,
-      storageLocation: item.storageLocation,
+      locationName,
+      storageLocation: item.storageLocation ?? storageLocation,
       imageUrl: item.imageUrl ?? item.customImageUrl ?? null,
       quantity: item.quantity || 1,
-      unit: item.unit || 'szt.',
+      unit: item.unit || 'pcs',
       expirationDate,
-      expiryDays: expirationDate ? this.daysUntil(expirationDate) : 7,
+      expiryDays: expirationDate ? daysUntil(expirationDate) : 7,
       isSynced: true,
       updatedAt: Date.now()
     };
@@ -417,27 +406,7 @@ export class PantryService {
 
   private withFreshExpiry(product: ProductItem): ProductItem {
     return product.expirationDate
-      ? { ...product, expiryDays: this.daysUntil(product.expirationDate) }
+      ? { ...product, expiryDays: daysUntil(product.expirationDate) }
       : product;
-  }
-
-  private daysUntil(isoDate: string): number {
-    const [year, month, day] = isoDate.slice(0, 10).split('-').map(Number);
-    const expiry = new Date(year, month - 1, day).getTime();
-    const today = new Date().setHours(0, 0, 0, 0);
-    return Math.round((expiry - today) / DAY_MS);
-  }
-
-  private dateAfterDays(days: number): string {
-    const date = new Date(Date.now() + days * DAY_MS);
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${date.getFullYear()}-${month}-${day}`;
-  }
-
-  private toLocationEnum(locationName?: string): 'Fridge' | 'Pantry' | 'Freezer' {
-    if (locationName === 'Zamrażarka') return 'Freezer';
-    if (locationName === 'Spiżarnia') return 'Pantry';
-    return 'Fridge';
   }
 }

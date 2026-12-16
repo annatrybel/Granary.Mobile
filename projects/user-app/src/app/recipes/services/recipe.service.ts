@@ -25,6 +25,33 @@ export interface DeductedIngredientDto {
   unit: string;
 }
 
+export interface MealPlanQueryParams {
+  maxCalories: number;
+  dietId?: string | null;
+  maxTime?: number | null;
+}
+
+export interface MealPlanRecipeDto {
+  recipeId: string;
+  title: string;
+  imageUrl?: string | null;
+  prepTimeMinutes: number;
+  servings: number;
+  calories: number;
+  score: number;
+  expiringIngredientsSaved: number;
+  diets: DietDto[];
+}
+
+export interface MealPlanDto {
+  maxCalories: number;
+  totalCalories: number;
+  totalScore: number;
+  expiringIngredientsSavedCount: number;
+  skippedWithoutCaloriesCount: number;
+  recipes: MealPlanRecipeDto[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -41,6 +68,15 @@ export class RecipeService {
     return this.http.get<DietDto[]>(`${this.baseUrl}/diets`).pipe(
       map(res => (Array.isArray(res) ? res : []))
     );
+  }
+
+  generateMealPlan(query: MealPlanQueryParams): Observable<MealPlanDto> {
+    let params = new HttpParams().set('maxCalories', Math.round(query.maxCalories).toString());
+    if (query.dietId) params = params.set('dietId', query.dietId);
+    if (query.maxTime !== undefined && query.maxTime !== null) {
+      params = params.set('maxTime', query.maxTime.toString());
+    }
+    return this.http.get<MealPlanDto>(`${this.baseUrl}/meal-plan`, { params });
   }
 
   getRecipes(filters: RecipeQueryParams): Observable<PagedRecipesResult> {

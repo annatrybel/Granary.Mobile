@@ -14,7 +14,7 @@ import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 
 import { PantryService, ZeroWasteStats } from '../inventory/services/pantry.service';
 import { RecipeService } from '../recipes/services/recipe.service';
-import { ProductItem } from '../core/db/app-database';
+import { StorageKind, toStorageKind } from '../core/utils/storage-location.util';
 import {
   AuthService,
   RecipeMatchDto,
@@ -27,8 +27,6 @@ import {
   MEDIA_BASE_URL
 } from '@granary/shared';
 import { ExpiringItem, StockSection } from './models/dashboard.models';
-
-type StorageKind = 'fridge' | 'pantry' | 'freezer';
 
 const EXPIRING_WITHIN_DAYS = 4;
 const EXPIRING_LIST_LIMIT = 5;
@@ -87,7 +85,7 @@ export class DashboardComponent {
     return this.expiringProducts()
       .slice(0, EXPIRING_LIST_LIMIT)
       .map(product => {
-        const kind = this.storageKind(product);
+        const kind = toStorageKind(product.storageLocation, product.locationName);
         const daysLeft = product.expiryDays ?? 0;
 
         return {
@@ -110,7 +108,7 @@ export class DashboardComponent {
 
     return (['fridge', 'pantry', 'freezer'] as const).map(type => ({
       title: this.storageLabel(type),
-      count: all.filter(p => this.storageKind(p) === type).length,
+      count: all.filter(p => toStorageKind(p.storageLocation, p.locationName) === type).length,
       icon: STORAGE_ICONS[type],
       type
     }));
@@ -166,13 +164,6 @@ export class DashboardComponent {
       const ids = this.expiringCatalogIds();
       untracked(() => this.recipeRequests$.next(ids ? ids.split(',') : []));
     });
-  }
-
-  private storageKind(product: ProductItem): StorageKind {
-    const text = `${product.storageLocation ?? ''} ${product.locationName ?? ''}`.toLowerCase();
-    if (text.includes('freezer') || text.includes('zamraż') || product.storageLocation === '2') return 'freezer';
-    if (text.includes('pantry') || text.includes('spiż') || product.storageLocation === '1') return 'pantry';
-    return 'fridge';
   }
 
   private storageLabel(kind: StorageKind): string {

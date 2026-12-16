@@ -1,5 +1,6 @@
 import {
   Component,
+  input,
   output,
   signal,
   inject,
@@ -13,7 +14,14 @@ import { catchError, debounceTime, switchMap, tap } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { PantryService } from '../../services/pantry.service';
+import {
+  PantryLocationName,
+  normalizeStorageLocation,
+  toPolishLocationName
+} from '../../../core/utils/storage-location.util';
 import { CatalogProductDto, APP_ICONS, SwipeToCloseDirective, TranslatePipe, TranslationService, compressAndConvertToJpeg, extractApiError, toCanonicalUnit } from '@granary/shared';
+
+export type { PantryLocationName };
 
 @Component({
   selector: 'app-catalog-browse-sheet',
@@ -27,6 +35,7 @@ export class CatalogBrowseSheetComponent implements OnInit {
   private readonly pantryService = inject(PantryService);
   private readonly translationService = inject(TranslationService);
 
+  readonly preferredLocation = input<PantryLocationName | null>(null);
   closeSheet = output<void>();
 
   readonly categories = this.pantryService.categories;
@@ -93,10 +102,12 @@ export class CatalogBrowseSheetComponent implements OnInit {
     });
   }
 
-  private inferLocation(categoryName?: string, suggestedLocation?: string): 'Lodówka' | 'Zamrażarka' | 'Spiżarnia' {
-    const suggested = (suggestedLocation || '').toLowerCase();
-    if (suggested.includes('zamraż') || suggested.includes('freezer')) return 'Zamrażarka';
-    if (suggested.includes('spiż') || suggested.includes('pantry')) return 'Spiżarnia';
+  private inferLocation(categoryName?: string, suggestedLocation?: string): PantryLocationName {
+    const preferred = this.preferredLocation();
+    if (preferred) return preferred;
+
+    const normalizedSuggested = normalizeStorageLocation(suggestedLocation);
+    if (normalizedSuggested) return toPolishLocationName(normalizedSuggested);
 
     const cat = (categoryName || '').toLowerCase();
     if (cat.includes('mroż') || cat.includes('frozen')) return 'Zamrażarka';
@@ -138,9 +149,8 @@ export class CatalogBrowseSheetComponent implements OnInit {
         name,
         isCustom: true,
         catalogProductId: null,
-        category: 'ogolne',
         categoryName: this.translationService.translate('common.other'),
-        locationName: 'Lodówka',
+        locationName: this.preferredLocation() ?? 'Lodówka',
         imageUrl: null,
         quantity: 1,
         unit: 'pcs',
@@ -178,7 +188,6 @@ export class CatalogBrowseSheetComponent implements OnInit {
             name: recognized.name,
             catalogProductId: recognized.matchedProductId ?? null,
             isCustom: !recognized.matchedProductId,
-            category: recognized.categoryName.toLowerCase(),
             categoryName: recognized.categoryName,
             categoryId: recognized.categoryId ?? undefined,
             locationName: loc,

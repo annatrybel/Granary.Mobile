@@ -1,0 +1,192 @@
+<div class="sheet-backdrop"></div>
+
+<div class="sheet-container" appSwipeToClose #sheet="swipeToClose" (appSwipeToClose)="closeSheet.emit()">
+
+  <div class="flex flex-col items-center px-6 pt-4 pb-2 shrink-0">
+    <div class="w-12 h-1 bg-app-border rounded-full mb-3 shrink-0"></div>
+    <div class="w-full flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-app-brand/15 border border-app-brand/30 flex items-center justify-center shrink-0">
+          <svg lucideSparkles [size]="16" class="text-app-brand"></svg>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <h2 class="text-lg font-bold text-app-text m-0 leading-tight truncate">{{ 'mealPlan.title' | t }}</h2>
+          <span class="text-[11px] font-medium text-app-muted truncate">{{ 'mealPlan.subtitle' | t }}</span>
+        </div>
+      </div>
+      <button type="button" (click)="sheet.requestClose()"
+        [attr.aria-label]="'common.close' | t"
+        class="w-8 h-8 rounded-full bg-app-surface-variant hover:bg-app-border text-app-muted hover:text-app-text flex items-center justify-center border-none cursor-pointer active:scale-95 transition-all shrink-0">✕</button>
+    </div>
+  </div>
+
+  <div class="flex-1 min-h-0 overflow-y-auto px-6 py-3 pb-8 flex flex-col gap-4 overscroll-contain">
+
+    <!-- Limit kalorii -->
+    <div class="flex flex-col gap-2">
+      <div class="flex items-center justify-between">
+        <label class="text-[11px] font-bold text-app-muted uppercase tracking-[0.5px]" for="meal-plan-kcal">
+          {{ 'mealPlan.maxCaloriesLabel' | t }}
+        </label>
+        <span class="text-[11px] font-bold text-app-brand">{{ maxCalories() }} kcal</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <input id="meal-plan-kcal" type="number" min="100" max="10000" step="50"
+            [ngModel]="maxCalories()" (ngModelChange)="maxCalories.set($event)"
+            (keydown.enter)="generate()"
+            class="w-full h-11 pl-9 pr-12 rounded-xl border border-app-border bg-app-surface-variant text-sm font-bold text-app-text outline-none focus:border-app-brand transition-colors box-border" />
+          <svg lucideFlame [size]="16" class="text-app-brand absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></svg>
+          <span class="text-[11px] font-bold text-app-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">kcal</span>
+        </div>
+        <button type="button" (click)="generate()" [disabled]="isLoading()"
+          class="h-11 px-4 rounded-xl bg-app-brand hover:brightness-110 active:scale-95 text-white text-xs font-bold border-none shadow-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 shrink-0">
+          <svg lucideSparkles [size]="14"></svg>
+          <span>{{ 'mealPlan.generateBtn' | t }}</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 overflow-x-auto pb-0.5 scrollbar-none">
+        @for (preset of caloriePresets; track preset) {
+        <button type="button"
+          class="h-[30px] px-3 rounded-full border text-[11px] font-bold whitespace-nowrap cursor-pointer flex items-center justify-center outline-none active:scale-95 transition-all"
+          [class.bg-app-brand]="maxCalories() === preset" [class.text-white]="maxCalories() === preset"
+          [class.border-app-brand]="maxCalories() === preset"
+          [class.bg-app-surface-variant]="maxCalories() !== preset" [class.text-app-text]="maxCalories() !== preset"
+          [class.border-app-border]="maxCalories() !== preset"
+          (click)="setCaloriePreset(preset)">
+          {{ preset }} kcal
+        </button>
+        }
+      </div>
+    </div>
+
+    <!-- Opcjonalne filtry diety i czasu -->
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-[10px] font-bold text-app-muted uppercase tracking-[0.5px]" for="meal-plan-diet">
+          {{ 'recipeFilters.diet' | t }}
+        </label>
+        <div class="relative">
+          <select id="meal-plan-diet"
+            class="w-full h-10 px-3 pr-8 rounded-xl border border-app-border bg-app-surface-variant text-xs font-semibold text-app-text outline-none focus:border-app-brand appearance-none cursor-pointer"
+            [ngModel]="dietId()" (ngModelChange)="dietId.set($event); generate()">
+            <option [ngValue]="null">{{ 'diet.all' | t }}</option>
+            @for (option of diets(); track option.id) {
+            <option [ngValue]="option.id">{{ option.name }}</option>
+            }
+          </select>
+          <svg lucideChevronDown [size]="14" class="text-app-muted absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></svg>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label class="text-[10px] font-bold text-app-muted uppercase tracking-[0.5px]" for="meal-plan-time">
+          {{ 'recipeFilters.maxTime' | t }}
+        </label>
+        <div class="relative">
+          <select id="meal-plan-time"
+            class="w-full h-10 px-3 pr-8 rounded-xl border border-app-border bg-app-surface-variant text-xs font-semibold text-app-text outline-none focus:border-app-brand appearance-none cursor-pointer"
+            [ngModel]="maxTime()" (ngModelChange)="maxTime.set($event); generate()">
+            @for (t of timeOptions; track t.labelKey) {
+            <option [ngValue]="t.val">{{ t.labelKey | t }}</option>
+            }
+          </select>
+          <svg lucideChevronDown [size]="14" class="text-app-muted absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wyniki -->
+    @if (isLoading()) {
+    <div class="text-center py-10 px-4 text-xs font-semibold text-app-muted animate-pulse">
+      {{ 'mealPlan.loading' | t }}
+    </div>
+    } @else if (errorMessage()) {
+    <div class="p-3.5 rounded-2xl bg-rose-500/10 text-rose-500 border border-rose-500/20 text-center text-xs font-bold">
+      {{ errorMessage() }}
+    </div>
+    } @else if (plan(); as result) {
+
+    <!-- Podsumowanie planu -->
+    <div class="p-3.5 rounded-2xl bg-app-surface-variant border border-app-border flex flex-col gap-2.5">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-bold text-app-text flex items-center gap-1.5">
+          <svg lucideFlame [size]="14" class="text-app-brand"></svg>
+          {{ 'mealPlan.caloriesSummary' | t:{ total: result.totalCalories, max: result.maxCalories } }}
+        </span>
+        <span class="font-extrabold text-app-brand">{{ caloriesProgress() }}%</span>
+      </div>
+
+      <div class="w-full h-2 rounded-full bg-app-border/60 overflow-hidden">
+        <div class="h-full rounded-full bg-app-brand transition-all duration-300" [style.width.%]="caloriesProgress()"></div>
+      </div>
+
+      @if (result.expiringIngredientsSavedCount > 0) {
+      <div class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+        <svg lucideSprout [size]="13" class="shrink-0"></svg>
+        <span>{{ 'mealPlan.expiringSaved' | t:{ count: result.expiringIngredientsSavedCount } }}</span>
+      </div>
+      }
+
+      @if (result.skippedWithoutCaloriesCount > 0) {
+      <div class="text-[11px] font-medium text-app-muted">
+        {{ 'mealPlan.skippedInfo' | t:{ count: result.skippedWithoutCaloriesCount } }}
+      </div>
+      }
+    </div>
+
+    <!-- Lista przepisów w planie -->
+    @if (result.recipes.length > 0) {
+    <div class="flex flex-col gap-2.5">
+      @for (recipe of result.recipes; track recipe.recipeId) {
+      <button type="button" (click)="openRecipe(recipe.recipeId)"
+        class="w-full p-2.5 rounded-2xl bg-app-surface border border-app-border hover:border-app-brand/50 flex items-center gap-3 text-left cursor-pointer active:scale-[0.98] transition-all shadow-2xs">
+
+        @if (recipe.imageUrl) {
+        <img [src]="recipe.imageUrl" [alt]="recipe.title"
+          class="w-14 h-14 rounded-xl object-cover shrink-0 bg-app-surface-variant" />
+        } @else {
+        <div class="w-14 h-14 rounded-xl bg-app-surface-variant border border-app-border flex items-center justify-center shrink-0">
+          <svg lucideUtensils [size]="20" class="text-app-muted"></svg>
+        </div>
+        }
+
+        <div class="flex flex-col gap-1 min-w-0 flex-1">
+          <span class="text-xs font-bold text-app-text leading-4 line-clamp-2">{{ recipe.title }}</span>
+          <div class="flex items-center flex-wrap gap-2 text-[11px] font-semibold text-app-muted">
+            <span class="inline-flex items-center gap-1 text-app-brand font-bold">
+              <svg lucideFlame [size]="12"></svg>
+              {{ recipe.calories }} kcal
+            </span>
+            @if (recipe.prepTimeMinutes > 0) {
+            <span class="inline-flex items-center gap-1">
+              <svg lucideClock [size]="12"></svg>
+              {{ recipe.prepTimeMinutes }} min
+            </span>
+            }
+            @if (recipe.expiringIngredientsSaved > 0) {
+            <span class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold">
+              <svg lucideSprout [size]="12"></svg>
+              {{ recipe.expiringIngredientsSaved }}
+            </span>
+            }
+          </div>
+        </div>
+
+        <svg lucideChevronRight [size]="16" class="text-app-muted shrink-0"></svg>
+      </button>
+      }
+    </div>
+    } @else {
+    <div class="text-center py-8 px-4 text-xs font-medium text-app-muted leading-relaxed">
+      {{ 'mealPlan.empty' | t }}
+    </div>
+    }
+
+    }
+
+  </div>
+
+</div>

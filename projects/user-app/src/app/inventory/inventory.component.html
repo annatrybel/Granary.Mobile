@@ -1,4 +1,4 @@
-<main class="block w-full min-h-screen bg-app-bg pt-0 pb-[120px] transition-colors duration-200">
+<main class="block w-full min-h-screen bg-app-bg pt-0 pb-[168px] transition-colors duration-200">
   <div class="max-w-[560px] mx-auto flex flex-col gap-4 px-4 box-border">
 
     <div class="pt-2">
@@ -44,10 +44,14 @@
 
   </div>
 
-  <div class="fixed bottom-24 left-0 right-0 max-w-[560px] mx-auto pointer-events-none px-4 flex justify-end z-30">
+  <div class="fixed bottom-24 left-0 right-0 max-w-[560px] mx-auto pointer-events-none px-4 flex items-center justify-end gap-3 z-40">
+    @if (selectedCount() > 0) {
+      <app-inventory-recipe-bar class="flex-1 min-w-0" [count]="selectedCount()" [names]="selectedNames()" (generate)="generateRecipe()" />
+    }
+
     <button type="button"
       (click)="isCatalogSheetOpen.set(true)"
-      class="pointer-events-auto w-14 h-14 rounded-full bg-app-brand hover:brightness-110 active:scale-90 text-white shadow-lg flex items-center justify-center cursor-pointer transition-all border-none shadow-[0_4px_16px_rgba(83,101,0,0.35)]"
+      class="pointer-events-auto w-14 h-14 rounded-full bg-app-brand hover:brightness-110 active:scale-90 text-white shadow-lg flex items-center justify-center cursor-pointer transition-all border-none shrink-0 shadow-[0_4px_16px_rgba(83,101,0,0.35)]"
       [title]="'inventory.addFromCatalog' | t"
       [attr.aria-label]="'inventory.addFromCatalog' | t">
       <svg lucidePlus [size]="28" class="text-white"></svg>
@@ -55,11 +59,9 @@
   </div>
 
   @if (isCatalogSheetOpen()) {
-    <app-catalog-browse-sheet (closeSheet)="isCatalogSheetOpen.set(false)" />
-  }
-
-  @if (selectedCount() > 0) {
-    <app-inventory-recipe-bar [count]="selectedCount()" [names]="selectedNames()" (generate)="generateRecipe()" />
+    <app-catalog-browse-sheet
+      [preferredLocation]="activePreferredLocation()"
+      (closeSheet)="isCatalogSheetOpen.set(false)" />
   }
 
   @if (activeProductForDetails(); as product) {

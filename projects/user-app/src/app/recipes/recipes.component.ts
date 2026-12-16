@@ -46,6 +46,7 @@ import { RecipeCardComponent } from './components/recipe-card/recipe-card.compon
 import { RecipeDetailSheetComponent } from './components/recipe-detail-sheet/recipe-detail-sheet.component';
 import { RecipeFilterSheetComponent } from './components/recipe-filter-sheet/recipe-filter-sheet.component';
 import { AddRecipeSheetComponent } from './components/add-recipe-sheet/add-recipe-sheet.component';
+import { MealPlanSheetComponent } from './components/meal-plan-sheet/meal-plan-sheet.component';
 import { ProfilePreferencesService } from '../profile/services/profile-preferences.service';
 
 interface ScopeTabOption {
@@ -69,6 +70,7 @@ const isScope = (s: string | null): s is RecipeTabScope =>
     RecipeDetailSheetComponent,
     RecipeFilterSheetComponent,
     AddRecipeSheetComponent,
+    MealPlanSheetComponent,
     ConfirmModalComponent,
     SuccessCheckOverlayComponent,
     TranslatePipe,
@@ -129,6 +131,7 @@ export class RecipesComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly recipeForShoppingList = signal<RecipeMatchDto | null>(null);
   readonly isFilterSheetOpen = signal<boolean>(false);
   readonly isAddRecipeOpen = signal<boolean>(false);
+  readonly isMealPlanOpen = signal<boolean>(false);
 
   readonly userShoppingLists = signal<ShoppingListDto[]>([]);
   readonly selectedShoppingListId = signal<string | null>(null);

@@ -11,6 +11,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProductItem } from '../../../core/db/app-database';
+import { addDaysToIsoDate, dateAfterDays } from '../../../core/utils/expiry-date.util';
+import { PantryLocationName, toPolishLocationName } from '../../../core/utils/storage-location.util';
 import {
   ProductDetailUpdatePayload,
   APP_ICONS,
@@ -35,7 +37,7 @@ import {
 import { PantryService } from '../../services/pantry.service';
 
 export interface LocationOption {
-  key: 'Lodówka' | 'Zamrażarka' | 'Spiżarnia';
+  key: PantryLocationName;
   labelKey: TranslationKey;
   icon: string;
 }
@@ -84,7 +86,7 @@ export class ProductDetailSheetComponent implements OnInit {
   ];
 
   detailName = signal<string>('');
-  detailLocation = signal<'Lodówka' | 'Zamrażarka' | 'Spiżarnia'>('Lodówka');
+  detailLocation = signal<PantryLocationName>('Lodówka');
   detailCategoryName = signal<string>('');
   detailQuantity = signal<number>(1);
   detailUnit = signal<string>('pcs');
@@ -140,24 +142,12 @@ export class ProductDetailSheetComponent implements OnInit {
 
     const item = this.product();
     this.detailName.set(item.name || '');
-
-    const loc = item.locationName === 'Zamrażarka'
-      ? 'Zamrażarka'
-      : item.locationName === 'Spiżarnia'
-        ? 'Spiżarnia'
-        : 'Lodówka';
-    this.detailLocation.set(loc);
+    this.detailLocation.set(toPolishLocationName(item.locationName));
 
     this.detailCategoryName.set(item.categoryName || this.translationService.translate('common.other'));
     this.detailImageUrl.set(item.imageUrl || null);
 
-    if (item.expirationDate) {
-      this.detailExpirationDate.set(item.expirationDate);
-    } else {
-      const d = new Date();
-      d.setDate(d.getDate() + (item.expiryDays ?? 7));
-      this.detailExpirationDate.set(d.toISOString().split('T')[0]);
-    }
+    this.detailExpirationDate.set(item.expirationDate || dateAfterDays(item.expiryDays ?? 7));
 
     const rawQty = Number(item.quantity) || 1;
     const baseUnit = normalizeUnit(item.unit);
@@ -223,11 +213,7 @@ export class ProductDetailSheetComponent implements OnInit {
   }
 
   addDaysToExpiry(days: number): void {
-    const current = this.detailExpirationDate()
-      ? new Date(this.detailExpirationDate())
-      : new Date();
-    current.setDate(current.getDate() + days);
-    this.detailExpirationDate.set(current.toISOString().split('T')[0]);
+    this.detailExpirationDate.set(addDaysToIsoDate(this.detailExpirationDate(), days));
   }
 
   generateAiProductImage(): void {

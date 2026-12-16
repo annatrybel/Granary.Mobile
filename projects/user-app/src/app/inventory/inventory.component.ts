@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PantryService } from './services/pantry.service';
 import { ProductItem } from '../core/db/app-database';
+import { PantryLocationName, isPantryLocationName } from '../core/utils/storage-location.util';
 import { APP_ICONS, ConfirmModalComponent, TranslatePipe, TranslationKey, TranslationService } from '@granary/shared';
 
 import { InventoryCardComponent } from './components/inventory-card/inventory-card.component';
@@ -41,6 +42,11 @@ export class InventoryComponent {
   readonly selectedIds = signal<Set<string>>(new Set());
 
   readonly isCatalogSheetOpen = signal<boolean>(false);
+
+  readonly activePreferredLocation = computed<PantryLocationName | null>(() => {
+    const loc = this.selectedLocation();
+    return isPantryLocationName(loc) ? loc : null;
+  });
 
   readonly locationFilters: readonly { key: string; labelKey: TranslationKey }[] = [
     { key: 'all', labelKey: 'inventory.locAll' },

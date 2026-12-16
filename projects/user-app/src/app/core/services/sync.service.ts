@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL, AuthService, ShoppingListDto } from '@granary/shared';
 import { AppDatabase, SyncTask } from '../db/app-database';
 import { NetworkService } from './network.service';
+import { normalizeStorageLocation, toPolishLocationName } from '../utils/storage-location.util';
 
 type TaskOutcome = 'done' | 'drop' | 'stop';
 
@@ -43,8 +44,6 @@ interface BulkTransferTaskPayload {
   defaultExpirationDate?: string | null;
   localProducts?: LocalTransferredProduct[];
 }
-
-type StorageLocationEnum = 'Fridge' | 'Pantry' | 'Freezer';
 
 const MAX_RETRIES = 5;
 
@@ -221,7 +220,7 @@ export class SyncService {
         if (!this.isSessionActive(sessionId)) return;
         if (id) {
           const updatedRow = await this.db.products.get(id);
-          const mergedLocation = this.normalizeStorageLocation(
+          const mergedLocation = normalizeStorageLocation(
             server?.storageLocation ?? updatedRow?.storageLocation,
             updatedRow?.locationName
           );
@@ -232,7 +231,7 @@ export class SyncService {
               ...(mergedLocation
                 ? {
                     storageLocation: server?.storageLocation ?? mergedLocation,
-                    locationName: this.toPolishLocationName(mergedLocation)
+                    locationName: toPolishLocationName(mergedLocation)
                   }
                 : {}),
               ...(server && 'imageUrl' in server ? { imageUrl: server.imageUrl } : {})
@@ -245,7 +244,7 @@ export class SyncService {
                 .filter(p =>
                   p.id !== id &&
                   p.catalogProductId === mergedProductId &&
-                  this.normalizeStorageLocation(p.storageLocation, p.locationName) === mergedLocation
+                  normalizeStorageLocation(p.storageLocation, p.locationName) === mergedLocation
                 )
                 .primaryKeys();
               if (duplicates.length > 0) {
@@ -458,12 +457,12 @@ export class SyncService {
 
     const claimedServerIds = new Set<string>();
     for (const local of localProducts) {
-      const localLoc = this.normalizeStorageLocation(local.storageLocation);
+      const localLoc = normalizeStorageLocation(local.storageLocation);
       const localName = local.name.trim().toLowerCase();
 
       const matched = serverItems.find(item => {
         if (!item.id || claimedServerIds.has(item.id)) return false;
-        const serverLoc = this.normalizeStorageLocation(item.storageLocation);
+        const serverLoc = normalizeStorageLocation(item.storageLocation);
         if (localLoc && serverLoc && localLoc !== serverLoc) return false;
         if (local.catalogProductId && item.productId === local.catalogProductId) return true;
         const serverName = (item.productName || item.name || '').trim().toLowerCase();
@@ -478,24 +477,6 @@ export class SyncService {
     }
   }
 
-  private normalizeStorageLocation(
-    storageLocation?: string,
-    locationName?: string
-  ): StorageLocationEnum | null {
-    const text = `${storageLocation ?? ''} ${locationName ?? ''}`.toLowerCase();
-    if (!text.trim()) return null;
-    if (text.includes('freezer') || text.includes('zamraż') || text.includes('zamraz')) return 'Freezer';
-    if (text.includes('pantry') || text.includes('spiż') || text.includes('spiz')) return 'Pantry';
-    if (text.includes('fridge') || text.includes('lodówk') || text.includes('lodowk')) return 'Fridge';
-    return null;
-  }
-
-  private toPolishLocationName(location: StorageLocationEnum): 'Lodówka' | 'Spiżarnia' | 'Zamrażarka' {
-    if (location === 'Freezer') return 'Zamrażarka';
-    if (location === 'Pantry') return 'Spiżarnia';
-    return 'Lodówka';
-  }
-
   private async replaceProductId(localId: string | undefined, server: ServerEntity | undefined): Promise<void> {
     if (!localId) return;
 
@@ -504,7 +485,7 @@ export class SyncService {
 
     if (row) {
       const syncedImageUrl = server && 'imageUrl' in server ? server.imageUrl : row.imageUrl;
-      const normalizedLoc = this.normalizeStorageLocation(
+      const normalizedLoc = normalizeStorageLocation(
         server?.storageLocation ?? row.storageLocation,
         row.locationName
       );
@@ -519,7 +500,7 @@ export class SyncService {
         ...(normalizedLoc
           ? {
               storageLocation: server?.storageLocation ?? normalizedLoc,
-              locationName: this.toPolishLocationName(normalizedLoc)
+              locationName: toPolishLocationName(normalizedLoc)
             }
           : {}),
         imageUrl: syncedImageUrl
