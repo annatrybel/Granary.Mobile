@@ -21,6 +21,7 @@ import {
   TranslationKey,
   TranslationService,
   APP_ICONS,
+  SearchBarComponent,
 } from '@granary/shared';
 import { PantryService } from '../../../inventory/services/pantry.service';
 
@@ -28,7 +29,7 @@ import { PantryService } from '../../../inventory/services/pantry.service';
 @Component({
   selector: 'app-catalog-search-bar',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, APP_ICONS],
+  imports: [CommonModule, TranslatePipe, APP_ICONS, SearchBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './catalog-search-bar.component.html'
 })
@@ -98,8 +99,7 @@ export class CatalogSearchBarComponent {
     }
   }
 
-  onInput(event: Event): void {
-    const val = (event.target as HTMLInputElement).value;
+  onInputValue(val: string): void {
     this.searchQuery.set(val);
 
     if (val.trim().length >= 1) {

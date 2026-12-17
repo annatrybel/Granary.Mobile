@@ -1,22 +1,16 @@
-<main class="block w-full min-h-screen bg-app-bg pt-0 pb-[168px] transition-colors duration-200">
-  <div class="max-w-[560px] mx-auto flex flex-col gap-4 px-4 box-border">
+<main class="block w-full min-h-screen bg-app-bg pt-3 pb-28 overflow-x-hidden transition-colors duration-200">
+  <div class="max-w-6xl mx-auto flex flex-col gap-4 px-4 md:px-6 box-border">
 
-    <div class="pt-2">
-      <div class="relative w-full flex items-center">
-        <input type="text"
-          [ngModel]="searchQuery()"
-          (ngModelChange)="searchQuery.set($event)"
-          [placeholder]="'inventory.searchPlaceholder' | t"
-          class="w-full h-12 pl-11 pr-4 rounded-2xl bg-app-surface-variant border border-app-border text-sm font-semibold text-app-text outline-none focus:border-app-brand transition-colors box-border" />
-        
-        <svg lucideSearch [size]="18" class="absolute left-4 top-1/2 -translate-y-1/2 text-app-muted pointer-events-none"></svg>
-      </div>
-    </div>
+    <granary-search-bar
+      [value]="searchQuery()"
+      [placeholder]="'inventory.searchPlaceholder' | t"
+      [clearLabel]="'search.clearTitle' | t"
+      (valueChange)="searchQuery.set($event)" />
 
-    <div class="flex items-center gap-2 overflow-x-auto pt-0.5 pb-1 scrollbar-none">
+    <div class="flex flex-nowrap items-center gap-1.5 overflow-x-auto pt-0.5 pb-1 scrollbar-none sm:flex-wrap">
       @for (loc of locationFilters; track loc.key) {
       <button type="button"
-        class="h-[34px] px-4 rounded-full border text-xs font-bold whitespace-nowrap cursor-pointer flex items-center justify-center shrink-0 active:scale-95 transition-all outline-none"
+        class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer flex items-center justify-center shrink-0 active:scale-95 transition-all outline-none"
         [class.bg-app-brand]="selectedLocation() === loc.key" [class.text-white]="selectedLocation() === loc.key"
         [class.border-app-brand]="selectedLocation() === loc.key" [class.shadow-xs]="selectedLocation() === loc.key"
         [class.bg-app-surface]="selectedLocation() !== loc.key" [class.text-app-text]="selectedLocation() !== loc.key"
@@ -26,13 +20,13 @@
       }
     </div>
 
-    <section class="grid grid-cols-2 gap-3">
+    <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
       @for (item of filteredItems(); track item.id) {
       <app-inventory-card [item]="item" [isSelected]="isSelected(item.id)" (cardClick)="openDetails($event)"
         (toggleSelect)="toggleSelect(item.id)" (consumeClick)="resolveItem(item, 'consume')"
         (wasteClick)="resolveItem(item, 'waste')" />
       } @empty {
-      <div class="col-span-2 text-center py-12 px-5 text-[13px] text-app-muted leading-relaxed">
+      <div class="col-span-full text-center py-12 px-5 text-[13px] text-app-muted leading-relaxed">
         @if (searchQuery()) {
           {{ 'inventory.emptySearch' | t:{ query: searchQuery() } }}
         } @else {
@@ -44,7 +38,7 @@
 
   </div>
 
-  <div class="fixed bottom-24 left-0 right-0 max-w-[560px] mx-auto pointer-events-none px-4 flex items-center justify-end gap-3 z-40">
+  <div class="fixed bottom-24 left-0 right-0 max-w-6xl mx-auto pointer-events-none px-4 md:px-6 flex items-center justify-end gap-3 z-40">
     @if (selectedCount() > 0) {
       <app-inventory-recipe-bar class="flex-1 min-w-0" [count]="selectedCount()" [names]="selectedNames()" (generate)="generateRecipe()" />
     }

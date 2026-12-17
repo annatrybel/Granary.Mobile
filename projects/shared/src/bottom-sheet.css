@@ -29,9 +29,37 @@
   animation: sheet-slide-up 0.26s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+@media (min-width: 768px) {
+  .sheet-container {
+    top: 50%;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    width: min(calc(100vw - 3rem), 42rem);
+    max-width: 42rem !important;
+    max-height: 90dvh !important;
+    border: 1px solid var(--app-border);
+    border-radius: 24px;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+    animation: sheet-modal-in 0.2s ease-out;
+  }
+}
+
 @keyframes sheet-slide-up {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
+}
+
+@keyframes sheet-modal-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
 }
 
 @keyframes sheet-fade-in {

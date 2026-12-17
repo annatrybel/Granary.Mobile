@@ -3,11 +3,13 @@
   [class.border-app-brand]="isSelected()" [class.ring-1]="isSelected()" [class.ring-app-brand]="isSelected()"
   [class.border-app-border]="!isSelected()" (click)="cardClick.emit(item())">
 
-  <div class="relative h-[120px] overflow-hidden p-2 flex justify-between items-start bg-app-surface-variant shrink-0">
+  <div class="relative h-20 sm:h-28 overflow-hidden p-2 flex justify-between items-start bg-app-surface-variant shrink-0">
     <img [src]="(item().imageUrl | mediaUrl) || item().categoryImageUrl || '/icons/food-placeholder.svg'"
       [attr.data-image-source]="(item().imageUrl | mediaUrl) ? 'product' : item().categoryImageUrl ? 'category' : 'placeholder'"
       referrerpolicy="no-referrer" (error)="onImageError($event)"
-      [alt]="item().name" class="absolute inset-0 w-full h-full object-cover z-0" loading="lazy" />
+      [alt]="item().name"
+      class="absolute inset-0 z-0 h-full w-full object-cover data-[image-source=placeholder]:object-contain data-[image-source=placeholder]:p-1 data-[image-source=placeholder]:bg-app-surface-variant"
+      loading="lazy" />
     
     <div
       class="relative z-10 w-[22px] h-[22px] rounded-full flex items-center justify-center cursor-pointer transition-colors border-[1.5px]"
@@ -18,7 +20,7 @@
       }
     </div>
 
-    <div class="relative z-10 flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold backdrop-blur-md"
+    <div class="relative z-10 flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap backdrop-blur-md"
       [class.bg-[#BA1A1A]/90]="(item().expiryDays ?? 0) <= 3" [class.text-white]="(item().expiryDays ?? 0) <= 3"
       [class.bg-app-surface/90]="(item().expiryDays ?? 0) > 3" [class.text-app-text]="(item().expiryDays ?? 0) > 3">
       <svg lucideClock [size]="11"></svg>
@@ -32,12 +34,12 @@
     </div>
   </div>
 
-  <div class="p-2.5 pb-3 flex flex-col justify-between flex-1">
+  <div class="p-2 sm:p-3 flex flex-col justify-between flex-1">
     <div>
-      <h3 class="m-0 text-[13px] font-bold text-app-text truncate" [title]="item().name">
+      <h3 class="m-0 text-xs sm:text-sm font-semibold leading-tight line-clamp-2 text-app-text" [title]="item().name">
         {{ item().name }}
       </h3>
-      <span class="text-[11px] text-app-muted mt-0.5 mb-2 block">
+      <span class="text-[11px] sm:text-xs text-app-muted mt-0.5 mb-2 block">
         @switch (item().locationName) {
         @case ('Zamrażarka') { {{ 'inventory.locFreezer' | t }} }
         @case ('Spiżarnia') { {{ 'inventory.locPantry' | t }} }
@@ -46,21 +48,21 @@
       </span>
     </div>
 
-    <div class="mt-auto flex items-center justify-between gap-1.5 rounded-full border border-black/[0.06] bg-black/[0.03] p-1 pl-3 pr-1 dark:border-white/[0.08] dark:bg-white/[0.04]">
-      <span class="text-xs font-semibold tracking-tight text-app-text">
+    <div class="mt-auto flex items-center justify-between gap-1 rounded-full border border-black/[0.06] bg-black/[0.03] px-2 py-1 sm:px-3 sm:py-1.5 dark:border-white/[0.08] dark:bg-white/[0.04]">
+      <span class="text-xs sm:text-sm min-w-0 truncate font-semibold tracking-tight text-app-text">
         {{ item().quantity | prettyUnit:item().unit }}
       </span>
 
       <div class="flex items-center gap-1">
         <button type="button"
-          class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-none bg-app-brand/15 p-0 text-app-brand transition-all duration-200 hover:bg-app-brand hover:text-white active:scale-90 dark:bg-app-brand/25"
+          class="flex w-6 h-6 sm:w-7 sm:h-7 shrink-0 items-center justify-center rounded-full border-none bg-app-brand/15 p-0 text-app-brand transition-all duration-200 hover:bg-app-brand hover:text-white active:scale-90 dark:bg-app-brand/25"
           (click)="onResolve($event, 'consume')" [title]="'inventoryCard.consume' | t"
           [attr.aria-label]="'inventoryCard.consume' | t">
           <svg lucideUtensils [size]="13" [strokeWidth]="2.2"></svg>
         </button>
 
         <button type="button"
-          class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-none bg-transparent p-0 text-rose-600/80 transition-all duration-200 hover:bg-rose-500/10 hover:text-rose-600 active:scale-90 dark:text-rose-400"
+          class="flex w-6 h-6 sm:w-7 sm:h-7 shrink-0 items-center justify-center rounded-full border-none bg-transparent p-0 text-rose-600/80 transition-all duration-200 hover:bg-rose-500/10 hover:text-rose-600 active:scale-90 dark:text-rose-400"
           (click)="onResolve($event, 'waste')" [title]="'inventoryCard.waste' | t"
           [attr.aria-label]="'inventoryCard.waste' | t">
           <svg lucideCircleX [size]="14" [strokeWidth]="2.2"></svg>

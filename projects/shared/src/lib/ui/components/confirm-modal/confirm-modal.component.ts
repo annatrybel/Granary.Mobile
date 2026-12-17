@@ -15,7 +15,7 @@ export type ConfirmModalIcon = 'alert' | 'logout' | 'lock' | 'unlock' | 'trash';
       
       <div class="fixed inset-0" (click)="cancel.emit()"></div>
 
-      <div class="relative bg-app-surface border border-app-border rounded-[28px] p-6 shadow-2xl max-w-sm w-full flex flex-col items-center text-center gap-4 z-10 animate-in zoom-in-95 duration-200">
+      <div class="relative bg-app-surface border border-app-border rounded-[28px] p-6 shadow-2xl max-w-sm md:max-w-lg max-h-[90dvh] overflow-y-auto w-full flex flex-col items-center text-center gap-4 z-10 animate-in zoom-in-95 duration-200">
         
         <div [class]="iconBgClass()" class="w-14 h-14 rounded-2xl flex items-center justify-center shadow-xs">
           @switch (icon()) {

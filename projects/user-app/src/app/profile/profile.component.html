@@ -1,7 +1,7 @@
 <main class="block w-full min-h-screen bg-app-bg pt-[68px] pb-[120px] overflow-x-hidden transition-colors duration-200">
 
   <nav
-    class="fixed top-0 inset-x-0 h-14 px-4 flex justify-between items-center border-b border-app-border bg-app-bg/90 backdrop-blur-md z-50 max-w-[480px] mx-auto transition-colors duration-200">
+    class="fixed top-0 inset-x-0 h-14 px-4 md:px-6 flex justify-between items-center border-b border-app-border bg-app-bg/90 backdrop-blur-md z-50 max-w-6xl mx-auto transition-colors duration-200">
     <button type="button"
       class="w-10 h-10 rounded-full flex items-center justify-center border-none bg-transparent hover:bg-black/5 dark:hover:bg-white/10 active:scale-90 cursor-pointer transition-all"
       (click)="goBack()" [attr.aria-label]="'common.back' | t">
@@ -15,7 +15,7 @@
     <div class="w-10 h-10"></div>
   </nav>
 
-  <div class="w-full max-w-[480px] mx-auto px-4 py-3 flex flex-col gap-4">
+  <div class="w-full max-w-2xl mx-auto px-4 md:px-6 py-3 flex flex-col gap-4">
 
     <!-- SEKCJA AWATARA I EDYCJI NAZWY -->
     <section class="flex flex-col items-center pt-4 pb-2 gap-3">

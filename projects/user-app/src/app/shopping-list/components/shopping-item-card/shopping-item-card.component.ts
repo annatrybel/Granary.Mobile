@@ -23,50 +23,46 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article 
-      class="flex p-3.5 justify-between items-center w-full rounded-[22px] border border-app-border bg-app-surface shadow-2xs backdrop-blur-md cursor-pointer transition-all active:scale-[0.99]"
+      class="flex min-w-0 w-full items-center justify-between gap-2 py-1.5 px-2.5 sm:py-2 sm:px-3.5 rounded-[22px] border border-app-border bg-app-surface shadow-2xs backdrop-blur-md cursor-pointer transition-all active:scale-[0.99]"
       [class.opacity-65]="item().isChecked"
       [class.bg-app-surface-variant/80]="item().isChecked"
       (click)="toggle.emit(item().id)">
       
-      <!-- Lewa strona: Checkbox i nazwa -->
-      <div class="flex items-center gap-3 min-w-0">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
         <div 
-          class="w-7 h-7 flex items-center justify-center rounded-full border-2 transition-all shrink-0"
+          class="w-6 h-6 flex items-center justify-center rounded-full border-2 transition-all shrink-0"
           [class.bg-app-brand]="item().isChecked"
           [class.border-app-brand]="item().isChecked"
           [class.text-white]="item().isChecked"
           [class.border-app-border]="!item().isChecked"
           [class.bg-transparent]="!item().isChecked">
           @if (item().isChecked) {
-            <svg lucideCheck [size]="14" ></svg>
+            <svg lucideCheck [size]="13" ></svg>
           }
         </div>
 
-        <div class="flex flex-col gap-0.5 min-w-0">
+        <div class="min-w-0 flex-1">
           <span 
-            class="text-sm font-bold leading-5 text-app-text truncate transition-colors"
+            class="block text-xs sm:text-sm font-semibold leading-tight break-words line-clamp-2 text-app-text transition-colors"
             [class.line-through]="item().isChecked"
             [class.text-app-muted]="item().isChecked"
             [class.font-normal]="item().isChecked">
             {{ item().name }}
           </span>
-          <span class="inline-flex px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold leading-4 self-start">
-            {{ item().categoryName }}
-          </span>
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5 shrink-0" (click)="$event.stopPropagation()">
-        <div class="flex p-0.5 items-center rounded-full border border-app-border bg-app-surface-variant">
-          <button 
-            type="button" 
-            class="w-6 h-6 flex items-center justify-center rounded-full bg-app-surface border border-app-border text-app-text shadow-2xs active:scale-90 transition-transform cursor-pointer"
+      <div class="flex shrink-0 items-center gap-1 sm:gap-1.5" (click)="$event.stopPropagation()">
+        <div class="flex h-6 sm:h-7 items-center rounded-full border border-app-border bg-app-surface-variant p-0.5">
+          <button
+            type="button"
+            class="flex h-5 w-5 items-center justify-center rounded-full border border-app-border bg-app-surface text-[11px] text-app-text shadow-2xs transition-transform active:scale-90 cursor-pointer"
             (click)="changeQuantity(-1)"
             [attr.aria-label]="'itemCard.decreaseAria' | t">
             <svg lucideMinus [size]="10" ></svg>
           </button>
           
-          <div class="flex items-center justify-center gap-1 px-1">
+          <div class="flex items-center justify-center">
             <input
               type="number"
               inputmode="decimal"
@@ -75,12 +71,12 @@ import {
               [max]="maxQuantity"
               [step]="quantityStep()"
               (change)="onQuantityChange($event)"
-              class="w-12 text-center text-xs font-bold text-app-text bg-transparent border-none outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+              class="w-9 sm:w-10 text-[11px] sm:text-xs text-center font-[inherit] font-medium leading-none text-app-text bg-transparent border-none outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
           </div>
 
-          <button 
-            type="button" 
-            class="w-6 h-6 flex items-center justify-center rounded-full bg-app-surface border border-app-border text-app-text shadow-2xs active:scale-90 transition-transform cursor-pointer"
+          <button
+            type="button"
+            class="flex h-5 w-5 items-center justify-center rounded-full border border-app-border bg-app-surface text-[11px] text-app-text shadow-2xs transition-transform active:scale-90 cursor-pointer"
             (click)="changeQuantity(1)"
             [attr.aria-label]="'itemCard.increaseAria' | t">
             <svg lucidePlus [size]="10" ></svg>
@@ -88,23 +84,23 @@ import {
         </div>
 
         @if (allowedUnits().length > 1) {
-          <div class="flex h-7 items-center rounded-full border border-app-border bg-app-surface-variant px-2">
+          <div class="flex h-6 sm:h-7 items-center rounded-full border border-app-border bg-app-surface-variant">
             <select
               [ngModel]="canonicalUnit()"
               (ngModelChange)="onUnitChange($event)"
-              class="max-w-14 text-xs font-bold text-app-text bg-transparent border-none outline-none cursor-pointer">
+              class="h-6 sm:h-7 max-w-14 pl-2 pr-1 text-[11px] sm:text-xs font-[inherit] font-medium leading-none text-app-text bg-transparent border-none outline-none cursor-pointer">
               @for (unit of allowedUnits(); track unit) {
                 <option [value]="unit">{{ formatUnit(unit) }}</option>
               }
             </select>
           </div>
         } @else {
-          <span class="min-w-8 text-center text-xs font-bold text-app-text select-none">{{ formatUnit(item().unit) }}</span>
+          <span class="flex h-6 sm:h-7 min-w-8 items-center justify-center px-2 text-[11px] sm:text-xs font-[inherit] font-medium leading-none text-app-text select-none">{{ formatUnit(item().unit) }}</span>
         }
 
         <button 
           type="button" 
-          class="p-1 flex items-center justify-center text-app-muted hover:text-rose-500 transition-colors cursor-pointer border-none bg-transparent active:scale-90"
+          class="p-1 flex items-center justify-center text-app-muted hover:text-rose-500 transition-colors cursor-pointer border-none bg-transparent active:scale-90 shrink-0"
           (click)="delete.emit()" 
           [title]="'itemCard.deleteTitle' | t"
           [attr.aria-label]="'itemCard.deleteTitle' | t">

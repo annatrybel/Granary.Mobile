@@ -9,8 +9,8 @@ import { APP_ICONS, TranslatePipe } from '@granary/shared';
   imports: [RouterLink, APP_ICONS, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="min-h-screen w-full bg-app-bg text-app-text px-4 py-8">
-      <div class="max-w-xl mx-auto flex flex-col gap-5">
+    <main class="min-h-screen w-full bg-app-bg text-app-text px-4 md:px-6 py-8 md:py-12 overflow-x-hidden">
+      <div class="max-w-5xl mx-auto flex flex-col gap-5">
         <div class="flex items-center gap-3">
           <button
             type="button"
@@ -24,7 +24,7 @@ import { APP_ICONS, TranslatePipe } from '@granary/shared';
           </h1>
         </div>
 
-        <section class="bg-app-surface border border-app-border rounded-3xl p-6 shadow-sm flex flex-col gap-4 text-sm leading-relaxed text-app-muted">
+        <section class="w-full max-w-4xl mx-auto bg-app-surface border border-app-border rounded-3xl p-6 md:p-8 shadow-sm flex flex-col gap-4 text-sm leading-relaxed text-app-muted">
           <p class="m-0 text-app-text font-semibold">
             {{ 'privacy.intro' | t }}
           </p>

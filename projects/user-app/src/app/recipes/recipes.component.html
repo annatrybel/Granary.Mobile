@@ -1,35 +1,51 @@
 <main
   class="block w-full min-h-screen bg-app-bg pt-2 pb-[168px] box-border overflow-x-hidden transition-colors duration-200">
-  <div class="max-w-[560px] mx-auto flex flex-col gap-4 px-4 box-border">
+  <div class="max-w-6xl mx-auto flex flex-col gap-4 px-4 md:px-6 box-border">
 
     <!-- 1. Wyszukiwarka -->
     <app-recipe-search-bar [searchQuery]="searchQuery()" (queryChange)="onSearchChange($event)"
       (openFilters)="isFilterSheetOpen.set(true)" />
 
-    <nav class="flex items-center gap-2 overflow-x-auto pb-0.5 scrollbar-none" [attr.aria-label]="'recipes.scopeAria' | t">
-      @for (tab of scopeTabs; track tab.scope) {
+    <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+      <nav class="flex flex-wrap items-center gap-2 pb-0.5 md:flex-1" [attr.aria-label]="'recipes.scopeAria' | t">
+        @for (tab of scopeTabs; track tab.scope) {
+        <button type="button"
+          class="h-[34px] px-4 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-all outline-none border cursor-pointer"
+          [class.bg-app-brand]="activeScope() === tab.scope" [class.text-white]="activeScope() === tab.scope"
+          [class.border-app-brand]="activeScope() === tab.scope" [class.shadow-xs]="activeScope() === tab.scope"
+          [class.bg-app-surface]="activeScope() !== tab.scope" [class.text-app-text]="activeScope() !== tab.scope"
+          [class.border-app-border]="activeScope() !== tab.scope" (click)="setScope(tab.scope)">
+          @if (tab.icon) {
+          @switch (tab.icon) {
+          @case ('heart') {
+          <svg lucideHeart [size]="13" [class.text-white]="activeScope() === tab.scope"
+            [class.text-app-brand]="activeScope() !== tab.scope"></svg>
+          }
+          @case ('book-open') {
+          <svg lucideBookOpen [size]="13" [class.text-white]="activeScope() === tab.scope"
+            [class.text-app-brand]="activeScope() !== tab.scope"></svg>
+          }
+          }
+          }
+          <span>{{ tab.labelKey | t }}</span>
+        </button>
+        }
+      </nav>
+
       <button type="button"
-        class="h-[34px] px-4 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-all outline-none border cursor-pointer"
-        [class.bg-app-brand]="activeScope() === tab.scope" [class.text-white]="activeScope() === tab.scope"
-        [class.border-app-brand]="activeScope() === tab.scope" [class.shadow-xs]="activeScope() === tab.scope"
-        [class.bg-app-surface]="activeScope() !== tab.scope" [class.text-app-text]="activeScope() !== tab.scope"
-        [class.border-app-border]="activeScope() !== tab.scope" (click)="setScope(tab.scope)">
-        @if (tab.icon) {
-        @switch (tab.icon) {
-        @case ('heart') {
-        <svg lucideHeart [size]="13" [class.text-white]="activeScope() === tab.scope"
-          [class.text-app-brand]="activeScope() !== tab.scope"></svg>
-        }
-        @case ('book-open') {
-        <svg lucideBookOpen [size]="13" [class.text-white]="activeScope() === tab.scope"
-          [class.text-app-brand]="activeScope() !== tab.scope"></svg>
-        }
-        }
-        }
-        <span>{{ tab.labelKey | t }}</span>
+        class="hidden md:flex items-center gap-3 rounded-full border border-transparent bg-neutral-900 py-2 pl-4 pr-2 text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)] transition-all hover:brightness-110 active:scale-95 dark:border-white/10 dark:bg-[#32362A] cursor-pointer"
+        (click)="isMealPlanOpen.set(true)"
+        [title]="'mealPlan.fabAria' | t"
+        [attr.aria-label]="'mealPlan.fabAria' | t">
+        <span class="flex flex-col text-left">
+          <span class="text-xs font-bold leading-4">{{ 'mealPlan.fabTitle' | t }}</span>
+          <span class="text-[10px] text-neutral-400 leading-3">{{ 'mealPlan.fabSubtitle' | t }}</span>
+        </span>
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-app-brand">
+          <svg lucideSparkles [size]="16" class="text-white"></svg>
+        </span>
       </button>
-      }
-    </nav>
+    </div>
 
     <!-- 3. Baner dodawania własnego dania -->
     @if (activeScope() === 'custom') {
@@ -37,11 +53,11 @@
       class="w-full p-4 rounded-2xl bg-app-surface border border-app-border shadow-xs backdrop-blur-md flex items-center justify-between gap-3 text-left cursor-pointer hover:brightness-105 active:scale-[0.98] transition-all"
       (click)="openAddRecipe()">
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-app-brand shadow-xs flex items-center justify-center shrink-0">
           <svg lucidePlus [size]="20" class="text-white"></svg>
         </div>
-        <div class="flex flex-col gap-0.5">
+        <div class="flex flex-col gap-0.5 min-w-0">
           <span class="text-sm font-bold text-app-text leading-5">
             {{ 'recipes.addBannerTitle' | t }}
           </span>
@@ -58,7 +74,7 @@
     <!-- 4. Pigułka filtra z różdżki -->
     @if (selectedItemsFilter()) {
     <div
-      class="flex items-center justify-between bg-app-brand/15 border border-app-brand/30 py-2 px-3.5 rounded-2xl animate-fade-in">
+      class="flex flex-wrap items-center justify-between gap-2 bg-app-brand/15 border border-app-brand/30 py-2 px-3.5 rounded-2xl animate-fade-in">
       <div class="flex items-center gap-2">
         <svg lucideSparkles [size]="16" class="text-app-brand shrink-0"></svg>
         <span class="text-xs font-bold text-app-brand">
@@ -96,14 +112,14 @@
         {{ errorMessage() }}
       </div>
       } @else {
-      <div class="grid grid-cols-2 gap-3 w-full">
+      <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4 w-full">
         @for (recipe of recipes(); track recipe.recipeId) {
         <app-recipe-card [recipe]="recipe" [isFavorite]="recipe.isFavorite"
           (cardClick)="openRecipeDetail(recipe.recipeId, recipe)" (toggleFav)="toggleFavorite(recipe.recipeId)"
           (editRecipe)="openEditRecipe($event)" (deleteRecipe)="askDeleteRecipe($event)"
           (addMissing)="openShoppingListModal(recipe)" />
         } @empty {
-        <div class="text-center py-12 px-4 text-xs font-medium text-app-muted leading-relaxed col-span-2">
+        <div class="text-center py-12 px-4 text-xs font-medium text-app-muted leading-relaxed col-span-full">
           @if (activeScope() === 'custom') {
           {{ 'recipes.emptyCustom' | t }}
           } @else if (activeScope() === 'favorites') {
@@ -128,7 +144,7 @@
   </div>
 
   <!-- Pływający przycisk generatora planu posiłków (w stylu paska z magazynu) -->
-  <div class="fixed bottom-24 left-0 right-0 max-w-[560px] mx-auto pointer-events-none px-4 flex justify-end z-30">
+  <div class="fixed bottom-24 left-0 right-0 max-w-6xl mx-auto pointer-events-none px-4 md:px-6 flex justify-end z-30 md:hidden">
     <button type="button"
       (click)="isMealPlanOpen.set(true)"
       class="pointer-events-auto bg-neutral-900 dark:bg-[#32362A] text-white border border-transparent dark:border-white/10 rounded-full py-2 pl-4 pr-2 flex items-center gap-3 shadow-[0_12px_30px_rgba(0,0,0,0.35)] cursor-pointer active:scale-95 transition-all"
@@ -192,7 +208,7 @@
         {{ 'recipes.modalBadge' | t }}
       </span>
 
-      <h3 class="text-xl font-extrabold text-app-text m-0">
+      <h3 class="text-xl font-extrabold text-app-text m-0 break-words">
         {{ 'recipes.modalTitle' | t }}
       </h3>
 

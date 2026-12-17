@@ -1,9 +1,9 @@
 @if (recipe(); as r) {
 <article
-  class="bg-app-surface rounded-[20px] overflow-hidden border border-app-border shadow-xs flex flex-col h-full cursor-pointer transition-all duration-150 active:scale-[0.98]"
+  class="min-w-0 bg-app-surface rounded-[20px] overflow-hidden border border-app-border shadow-xs flex flex-col h-full cursor-pointer transition-all duration-150 active:scale-[0.98]"
   (click)="cardClick.emit()">
 
-  <div class="relative w-full h-[120px] bg-app-surface-variant overflow-hidden shrink-0">
+  <div class="relative w-full h-24 sm:h-36 bg-app-surface-variant overflow-hidden shrink-0">
     <img [src]="(r.imageUrl | mediaUrl) || '/icons/food-placeholder.svg'" [alt]="r.title" referrerpolicy="no-referrer"
       class="w-full h-full object-cover"
       (error)="$any($event.target).onerror = null; $any($event.target).src = '/icons/food-placeholder.svg'"
@@ -11,7 +11,7 @@
 
     @if (!r.isCustom) {
     <button type="button"
-      class="absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center bg-app-surface/90 backdrop-blur-xs border border-app-border/40 shadow-xs cursor-pointer z-10 active:scale-85 transition-transform"
+      class="absolute top-2 right-2 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center bg-app-surface/90 backdrop-blur-xs border border-app-border/40 shadow-xs cursor-pointer z-10 active:scale-85 transition-transform"
       (click)="onHeartClick(r.recipeId, $event)" [title]="'recipeCard.saveFavorite' | t" [attr.aria-label]="'recipeCard.saveFavorite' | t">
       <svg lucideHeart [size]="14"
         [class]="isFavorite() ? 'transition-colors text-rose-500 fill-rose-500' : 'transition-colors text-app-muted fill-transparent'"></svg>
@@ -35,22 +35,22 @@
     }
 
     <div
-      class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full z-10 backdrop-blur-xs text-[9.5px] font-extrabold tracking-tight transition-colors shadow-2xs"
+      class="absolute bottom-1.5 right-1.5 px-1.5 sm:px-2 py-0.5 rounded-full z-10 backdrop-blur-xs text-[9px] sm:text-[11px] whitespace-nowrap font-extrabold tracking-tight transition-colors shadow-2xs"
       [class.bg-app-brand]="r.canBeCookedNow" [class.text-white]="r.canBeCookedNow"
       [class.bg-amber-600/90]="!r.canBeCookedNow" [class.text-white]="!r.canBeCookedNow">
       {{ 'dashboard.badgeFromPantry' | t:{ percent: r.matchPercentage } }}
     </div>
   </div>
 
-  <div class="p-3 pt-2.5 flex flex-col flex-1 justify-between gap-1.5">
-    <h3 class="m-0 text-[13.5px] font-bold leading-[18px] text-app-text line-clamp-2" [title]="r.title">
+  <div class="p-2.5 sm:p-3.5 flex flex-col flex-1 justify-between gap-1.5">
+    <h3 class="m-0 text-xs sm:text-sm font-bold leading-tight text-app-text line-clamp-2" [title]="r.title">
       {{ r.title }}
     </h3>
 
     <div class="flex flex-wrap gap-1 items-center">
       @for (diet of (r.diets || []).slice(0, 2); track diet.id) {
       <span
-        class="w-fit rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-400">
+        class="max-w-full truncate rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-400">
         {{ diet.name }}
       </span>
       }
@@ -61,23 +61,23 @@
       }
     </div>
 
-    <div class="flex items-center gap-2.5">
+    <div class="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs">
       <div class="flex items-center gap-1">
         <svg lucideClock [size]="12" class="text-app-muted shrink-0"></svg>
-        <span class="text-[10.5px] font-semibold text-app-muted">{{ r.prepTimeMinutes }} {{ 'common.min' | t }}</span>
+        <span class="text-[11px] sm:text-xs font-semibold text-app-muted">{{ r.prepTimeMinutes }} {{ 'common.min' | t }}</span>
       </div>
       <div class="flex items-center gap-1">
         <svg lucideUsers [size]="12" class="text-app-muted shrink-0"></svg>
-        <span class="text-[10.5px] font-semibold text-app-muted">{{ 'common.servings' | tPlural:r.servings }}</span>
+        <span class="text-[11px] sm:text-xs font-semibold text-app-muted">{{ 'common.servings' | tPlural:r.servings }}</span>
       </div>
     </div>
 
     @if (!r.canBeCookedNow && r.missingIngredients.length > 0) {
     <div
-      class="flex items-center justify-between bg-app-surface-variant hover:brightness-105 border border-app-border/40 py-1 px-1.5 pl-2 rounded-lg mt-0.5 cursor-pointer transition-colors"
+      class="flex items-center justify-between bg-app-surface-variant hover:brightness-105 border border-app-border/40 px-2 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs rounded-lg mt-0.5 cursor-pointer transition-colors"
       (click)="onAddMissingClick($event)"
       [title]="'recipeCard.addMissingTooltip' | t">
-      <span class="text-[10px] font-bold text-rose-500">
+      <span class="text-[11px] sm:text-xs font-bold text-rose-500">
         {{ 'recipeCard.missingCount' | t:{ count: r.missingIngredients.length } }}
       </span>
       <div class="p-0.5 text-app-brand flex items-center justify-center">

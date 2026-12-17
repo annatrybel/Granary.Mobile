@@ -28,7 +28,7 @@ import {
 } from '@granary/shared';
 import { ExpiringItem, StockSection } from './models/dashboard.models';
 
-const EXPIRING_WITHIN_DAYS = 4;
+const EXPIRING_WITHIN_DAYS = 3;
 const EXPIRING_LIST_LIMIT = 5;
 const SUGGESTED_RECIPES_LIMIT = 3;
 

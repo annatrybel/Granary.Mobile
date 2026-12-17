@@ -1,29 +1,9 @@
-<div class="relative w-full">
-  <div class="flex h-12 pl-4 pr-1.5 items-center w-full rounded-full border border-app-border bg-app-surface focus-within:border-app-brand shadow-2xs transition-colors box-border">
-    <svg lucideSearch [size]="18" class="text-app-muted shrink-0 mr-2.5"></svg>
-
-    <input 
-      type="text" 
-      class="flex-1 min-w-0 border-none bg-transparent outline-none text-app-text text-sm font-semibold       placeholder:text-app-muted placeholder:font-normal font-['Plus_Jakarta_Sans',sans-serif]"
-      [placeholder]="placeholderKey() | t"
-      [value]="searchQuery()"
-      (input)="onInput($event)"
-      (focus)="onFocus()"
-    />
-
-    @if (hasQuery()) {
-      <button 
-        type="button" 
-        class="bg-transparent border-none text-app-muted hover:text-app-text text-xs cursor-pointer p-1 flex items-center justify-center transition-colors" 
-        (click)="resetSearch()" 
-        [title]="'search.clearTitle' | t"
-        [attr.aria-label]="'search.clearTitle' | t">
-        ✕
-      </button>
-    }
-
-    <ng-content select="[search-actions]"></ng-content>
-  </div>
+<div class="relative w-full" (focusin)="onFocus()">
+  <granary-search-bar
+    [value]="searchQuery()"
+    [placeholder]="placeholderKey() | t"
+    [clearLabel]="'search.clearTitle' | t"
+    (valueChange)="onInputValue($event)" />
 
   @if (showSuggestions() && hasMinQuery()) {
     <div class="absolute top-14 inset-x-0 z-50 bg-app-surface border border-app-border rounded-2xl shadow-xl max-h-70 overflow-y-auto py-2 animate-in fade-in zoom-in-95 scrollbar-none">

@@ -1,4 +1,4 @@
-<main class="bg-app-bg text-app-text min-h-screen w-full flex flex-col justify-between pt-safe pb-safe px-4 py-6 transition-colors duration-200">
+<main class="bg-app-bg text-app-text min-h-screen w-full flex flex-col justify-between pt-safe pb-safe px-4 md:px-6 py-6 md:py-10 overflow-x-hidden transition-colors duration-200">
   
   <div class="w-full max-w-md mx-auto flex flex-col gap-4 my-auto">
     
@@ -43,7 +43,7 @@
     </div>
 
     <!-- 3. KARTA FORMULARZA -->
-    <div class="bg-app-surface backdrop-blur-xl border border-app-border rounded-[28px] p-6 shadow-xl flex flex-col gap-4">
+    <div class="bg-app-surface backdrop-blur-xl border border-app-border rounded-[28px] p-6 md:p-8 shadow-xl flex flex-col gap-4">
       
       @if (errorMessage()) {
         <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2.5 animate-in fade-in">

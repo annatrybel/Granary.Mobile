@@ -11,15 +11,15 @@ import { TranslatePipe, PluralPipe, APP_ICONS, ProfileService, TranslationKey, T
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="fixed top-0 inset-x-0 z-50 bg-app-bg/90 backdrop-blur-md pt-safe border-b border-app-border shadow-2xs transition-colors duration-200">
-      <div class="h-16 px-6 sm:px-8 max-w-2xl mx-auto flex items-center justify-between">
+      <div class="h-16 px-4 md:px-6 max-w-6xl mx-auto flex items-center justify-between">
         
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 min-w-0">
           <img 
             src="/icons/logo.svg" 
             alt="Granary" 
             class="w-10 h-10 aspect-square shrink-0 object-contain"
           />
-          <h1 class="m-0 text-app-text text-2xl font-bold leading-8 tracking-tight">
+          <h1 class="m-0 min-w-0 truncate text-app-text text-2xl font-bold leading-8 tracking-tight">
             {{ pageTitleKey() | t }}
           </h1>
         </div>

@@ -1,11 +1,10 @@
 import { Component, signal, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PantryService } from './services/pantry.service';
 import { ProductItem } from '../core/db/app-database';
 import { PantryLocationName, isPantryLocationName } from '../core/utils/storage-location.util';
-import { APP_ICONS, ConfirmModalComponent, TranslatePipe, TranslationKey, TranslationService } from '@granary/shared';
+import { APP_ICONS, ConfirmModalComponent, SearchBarComponent, TranslatePipe, TranslationKey, TranslationService } from '@granary/shared';
 
 import { InventoryCardComponent } from './components/inventory-card/inventory-card.component';
 import { InventoryRecipeBarComponent } from './components/inventory-recipe-bar/inventory-recipe-bar.component';
@@ -20,8 +19,8 @@ import { CatalogBrowseSheetComponent } from './components/catalog-browse-sheet/c
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
     ConfirmModalComponent,
+    SearchBarComponent,
     InventoryCardComponent,
     InventoryRecipeBarComponent,
     ProductDetailSheetComponent,

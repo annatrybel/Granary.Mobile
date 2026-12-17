@@ -16,6 +16,15 @@
   flex-direction: column !important;
 }
 
+@media (min-width: 768px) {
+  :host ::ng-deep .sheet-container,
+  .sheet-container {
+    height: 85dvh !important;
+    min-height: 0 !important;
+    max-height: 90dvh !important;
+  }
+}
+
 .sheet-header {
   touch-action: none;
 }

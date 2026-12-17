@@ -337,7 +337,7 @@
   "recipeFilters.apply": "Show recipes",
   "recipeFilters.buttonTooltip": "Filters",
 
-  "diet.all": "All (no restrictions)",
+  "diet.all": "All",
   "diet.none": "None / Standard",
   "diet.standard": "Standard",
 

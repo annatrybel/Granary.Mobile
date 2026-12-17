@@ -13,7 +13,7 @@ import { BottomNavComponent } from './bottom-nav.component';
     <app-header />
 
     <!-- Główna zawartość podstron (odsunięta od nagłówka i dolnego menu) -->
-    <main class="min-h-screen pt-16 pb-28">
+    <main class="min-h-screen pt-16 pb-28 md:pb-32 overflow-x-hidden">
       <router-outlet />
     </main>
 

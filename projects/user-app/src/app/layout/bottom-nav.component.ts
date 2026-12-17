@@ -16,7 +16,7 @@ interface NavTab {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav class="fixed bottom-0 w-full z-[60] pb-safe mb-4 flex justify-center pointer-events-none px-3">
-      <div class="pointer-events-auto relative w-full max-w-[342px] h-[72px] bg-app-surface/90 backdrop-blur-2xl rounded-full flex items-center justify-between p-2 shadow-xl border border-app-border transition-colors duration-200">
+      <div class="pointer-events-auto relative w-full max-w-[342px] md:max-w-lg h-[72px] bg-app-surface/90 backdrop-blur-2xl rounded-full flex items-center justify-between p-2 shadow-xl border border-app-border transition-colors duration-200">
         
         @for (tab of tabs; track tab.path) {
           <a [routerLink]="tab.path" 
