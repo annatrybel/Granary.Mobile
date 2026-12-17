@@ -106,4 +106,43 @@ describe('ProfileComponent', () => {
     expect(afterDietSave).not.toBe(afterNameSave);
     expect(afterDietSave?.dietId).toBe('diet-vegan');
   });
+
+  it('clears the dietary preference by selecting no preference', () => {
+    const authService = TestBed.inject(AuthService);
+    authService.saveCurrentUser({
+      id: 'user-1',
+      userName: 'tester',
+      email: 'user@granary.test',
+      dietId: 'diet-keto',
+    });
+
+    const fixture = TestBed.createComponent(ProfileComponent);
+    fixture.detectChanges();
+    httpMock.expectOne('/api/profile/me').flush({
+      userName: 'tester',
+      email: 'user@granary.test',
+      dietId: 'diet-keto',
+    });
+    fixture.detectChanges();
+
+    const dietPreferenceButton = (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[aria-label="Preferencje diety"]');
+    expect(dietPreferenceButton).not.toBeNull();
+    dietPreferenceButton?.click();
+    fixture.detectChanges();
+
+    const noPreferenceButton = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'),
+    ).find(button => button.textContent?.includes('Brak preferencji'));
+    expect(noPreferenceButton).toBeDefined();
+    fixture.componentInstance.selectDietaryPreference(null);
+
+    const request = httpMock.expectOne('/api/profile/dietary-preference');
+    expect(request.request.body).toEqual({ dietId: null });
+    request.flush(true);
+
+    expect(fixture.componentInstance.selectedDietId()).toBeNull();
+    expect(fixture.componentInstance.selectedDietLabel()).toBe('Brak preferencji');
+    expect(authService.currentUser()?.dietId).toBeNull();
+  });
 });

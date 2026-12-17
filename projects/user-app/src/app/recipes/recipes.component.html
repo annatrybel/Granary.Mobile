@@ -145,8 +145,8 @@
   </div>
 
   @if (isMealPlanOpen()) {
-  <app-meal-plan-sheet [diets]="diets()" [initialDietId]="activeFilters().dietId"
-    [initialMaxTime]="activeFilters().maxTime" (closeSheet)="isMealPlanOpen.set(false)"
+  <app-meal-plan-sheet [diets]="diets()" [initialDietId]="defaultDietId()"
+    (closeSheet)="isMealPlanOpen.set(false)"
     (selectRecipe)="openRecipeDetail($event)" />
   }
 

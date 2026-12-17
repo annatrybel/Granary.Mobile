@@ -170,6 +170,20 @@
         <div
           class="absolute right-0 top-12 z-40 w-48 bg-app-surface border border-app-border rounded-2xl shadow-xl p-1.5 flex flex-col gap-1 animate-in fade-in zoom-in-95"
           (click)="$event.stopPropagation()">
+          <button type="button" (click)="selectDietaryPreference(null)"
+            class="flex items-center justify-between px-3 py-2 rounded-xl border-none text-xs font-semibold cursor-pointer transition-all active:scale-98"
+            [class.bg-app-brand/15]="selectedDietId() === null"
+            [class.text-app-brand]="selectedDietId() === null"
+            [class.font-bold]="selectedDietId() === null"
+            [class.bg-transparent]="selectedDietId() !== null"
+            [class.text-app-text]="selectedDietId() !== null"
+            [class.hover:bg-app-surface-variant]="selectedDietId() !== null"
+            [attr.aria-pressed]="selectedDietId() === null">
+            <span>{{ 'profile.noDietPreference' | t }}</span>
+            @if (selectedDietId() === null) {
+            <svg lucideCheck [size]="14" class="text-app-brand"></svg>
+            }
+          </button>
           @for (diet of diets(); track diet.id) {
           <button type="button" (click)="selectDietaryPreference(diet.id)"
             class="flex items-center justify-between px-3 py-2 rounded-xl border-none text-xs font-semibold cursor-pointer transition-all active:scale-98"

@@ -105,7 +105,7 @@ export class ProfileComponent implements OnInit {
 
   readonly selectedDietLabel = computed(() => {
     const currentId = this.selectedDietId();
-    const fallback = this.translationService.translate('diet.standard');
+    const fallback = this.translationService.translate('profile.noDietPreference');
     if (!currentId) return fallback;
     const found = this.diets().find(d => d.id === currentId);
     return found ? found.name : fallback;

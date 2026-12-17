@@ -34,25 +34,45 @@ describe('MealPlanSheetComponent', () => {
     httpMock.verify();
   });
 
-  it('fetches GET /api/recipes/meal-plan with initial filters and renders returned recipes', () => {
+  it('opens with default values without requesting a meal plan', () => {
     const fixture = TestBed.createComponent(MealPlanSheetComponent);
     fixture.componentRef.setInput('initialDietId', 'diet-1');
-    fixture.componentRef.setInput('initialMaxTime', 30);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.maxCalories()).toBe(2000);
+    expect(fixture.componentInstance.dietId()).toBe('diet-1');
+    expect(fixture.componentInstance.maxTime()).toBeNull();
+    expect(fixture.componentInstance.isLoading()).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Wybierz limit kalorii oraz opcjonalne filtry i kliknij Generuj.',
+    );
+    httpMock.expectNone('/api/recipes/meal-plan');
+  });
+
+  it('fetches a meal plan only when generate is called and renders returned recipes', () => {
+    const fixture = TestBed.createComponent(MealPlanSheetComponent);
+    fixture.componentRef.setInput('initialDietId', 'diet-1');
+    fixture.detectChanges();
     const selectSpy = vi.fn();
     fixture.componentInstance.selectRecipe.subscribe(selectSpy);
 
+    fixture.componentInstance.setCaloriePreset(2500);
+    fixture.componentInstance.maxTime.set(30);
     fixture.detectChanges();
+    httpMock.expectNone('/api/recipes/meal-plan');
+
+    fixture.componentInstance.generate();
 
     const req = httpMock.expectOne(
       r =>
         r.method === 'GET' &&
         r.url === '/api/recipes/meal-plan' &&
-        r.params.get('maxCalories') === '2000' &&
+        r.params.get('maxCalories') === '2500' &&
         r.params.get('dietId') === 'diet-1' &&
         r.params.get('maxTime') === '30'
     );
     req.flush({
-      maxCalories: 2000,
+      maxCalories: 2500,
       totalCalories: 1450,
       totalScore: 18,
       expiringIngredientsSavedCount: 2,
@@ -75,7 +95,7 @@ describe('MealPlanSheetComponent', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('1450 / 2000 kcal');
+    expect(el.textContent).toContain('58%');
     expect(el.textContent).toContain('Makaron z pomidorami');
 
     const recipeBtn = Array.from(el.querySelectorAll('button')).find(b =>
@@ -84,5 +104,27 @@ describe('MealPlanSheetComponent', () => {
     expect(recipeBtn).toBeTruthy();
     recipeBtn!.click();
     expect(selectSpy).toHaveBeenCalledWith('rec-1');
+  });
+
+  it('hides the calorie progress summary when the generated plan is empty', () => {
+    const fixture = TestBed.createComponent(MealPlanSheetComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.generate();
+
+    httpMock.expectOne(r => r.url === '/api/recipes/meal-plan').flush({
+      maxCalories: 2000,
+      totalCalories: 0,
+      totalScore: 0,
+      expiringIngredientsSavedCount: 0,
+      skippedWithoutCaloriesCount: 0,
+      recipes: [],
+    });
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const text = element.textContent ?? '';
+    expect(text).not.toContain('0 / 2000 kcal');
+    expect(text).not.toContain('0%');
+    expect(element.querySelector('div.h-2')).toBeNull();
   });
 });

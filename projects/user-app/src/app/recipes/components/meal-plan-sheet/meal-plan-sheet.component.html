@@ -35,7 +35,6 @@
         <div class="relative flex-1">
           <input id="meal-plan-kcal" type="number" min="100" max="10000" step="50"
             [ngModel]="maxCalories()" (ngModelChange)="maxCalories.set($event)"
-            (keydown.enter)="generate()"
             class="w-full h-11 pl-9 pr-12 rounded-xl border border-app-border bg-app-surface-variant text-sm font-bold text-app-text outline-none focus:border-app-brand transition-colors box-border" />
           <svg lucideFlame [size]="16" class="text-app-brand absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></svg>
           <span class="text-[11px] font-bold text-app-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">kcal</span>
@@ -71,7 +70,7 @@
         <div class="relative">
           <select id="meal-plan-diet"
             class="w-full h-10 px-3 pr-8 rounded-xl border border-app-border bg-app-surface-variant text-xs font-semibold text-app-text outline-none focus:border-app-brand appearance-none cursor-pointer"
-            [ngModel]="dietId()" (ngModelChange)="dietId.set($event); generate()">
+            [ngModel]="dietId()" (ngModelChange)="dietId.set($event)">
             <option [ngValue]="null">{{ 'diet.all' | t }}</option>
             @for (option of diets(); track option.id) {
             <option [ngValue]="option.id">{{ option.name }}</option>
@@ -88,7 +87,7 @@
         <div class="relative">
           <select id="meal-plan-time"
             class="w-full h-10 px-3 pr-8 rounded-xl border border-app-border bg-app-surface-variant text-xs font-semibold text-app-text outline-none focus:border-app-brand appearance-none cursor-pointer"
-            [ngModel]="maxTime()" (ngModelChange)="maxTime.set($event); generate()">
+            [ngModel]="maxTime()" (ngModelChange)="maxTime.set($event)">
             @for (t of timeOptions; track t.labelKey) {
             <option [ngValue]="t.val">{{ t.labelKey | t }}</option>
             }
@@ -110,7 +109,9 @@
     } @else if (plan(); as result) {
 
     <!-- Podsumowanie planu -->
+    @if (result.recipes.length > 0 || result.expiringIngredientsSavedCount > 0 || result.skippedWithoutCaloriesCount > 0) {
     <div class="p-3.5 rounded-2xl bg-app-surface-variant border border-app-border flex flex-col gap-2.5">
+      @if (result.recipes.length > 0) {
       <div class="flex items-center justify-between text-xs">
         <span class="font-bold text-app-text flex items-center gap-1.5">
           <svg lucideFlame [size]="14" class="text-app-brand"></svg>
@@ -122,6 +123,7 @@
       <div class="w-full h-2 rounded-full bg-app-border/60 overflow-hidden">
         <div class="h-full rounded-full bg-app-brand transition-all duration-300" [style.width.%]="caloriesProgress()"></div>
       </div>
+      }
 
       @if (result.expiringIngredientsSavedCount > 0) {
       <div class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
@@ -136,6 +138,7 @@
       </div>
       }
     </div>
+    }
 
     <!-- Lista przepisów w planie -->
     @if (result.recipes.length > 0) {
@@ -185,6 +188,10 @@
     </div>
     }
 
+    } @else {
+    <div class="text-center py-6 px-4 text-xs font-medium text-app-muted leading-relaxed">
+      {{ 'mealPlan.instructions' | t }}
+    </div>
     }
 
   </div>

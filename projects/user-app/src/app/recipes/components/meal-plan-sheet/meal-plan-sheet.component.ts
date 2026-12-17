@@ -38,7 +38,6 @@ export class MealPlanSheetComponent implements OnInit, OnDestroy {
 
   diets = input<DietDto[]>([]);
   initialDietId = input<string | null>(null);
-  initialMaxTime = input<number | null>(null);
 
   closeSheet = output<void>();
   selectRecipe = output<string>();
@@ -70,8 +69,7 @@ export class MealPlanSheetComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.dietId.set(this.initialDietId());
-    this.maxTime.set(this.initialMaxTime());
-    this.generate();
+    this.maxTime.set(null);
   }
 
   ngOnDestroy(): void {
@@ -80,7 +78,6 @@ export class MealPlanSheetComponent implements OnInit, OnDestroy {
 
   setCaloriePreset(kcal: number): void {
     this.maxCalories.set(kcal);
-    this.generate();
   }
 
   generate(): void {
